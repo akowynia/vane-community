@@ -26,6 +26,10 @@ const isBuildPhase = process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD;
 // Auto-migrate essential columns if tables were created previously without them
 if (!isBuildPhase) {
   try {
+    sqlite.pragma('journal_mode = WAL');
+    sqlite.pragma('synchronous = NORMAL');
+  } catch {}
+  try {
     sqlite.exec('ALTER TABLE chats ADD COLUMN userId TEXT;');
   } catch {}
   try {

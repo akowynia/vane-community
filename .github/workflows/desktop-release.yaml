@@ -1,0 +1,68 @@
+name: Build Desktop Applications (macOS & Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Version tag override'
+        required: false
+        default: ''
+  release:
+    types: [published]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-desktop:
+    name: Build Desktop App (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target_flag: --mac
+            artifact_name: desktop-macos
+            output_pattern: dist-desktop/*.dmg
+          - os: windows-latest
+            target_flag: --win
+            artifact_name: desktop-windows
+            output_pattern: dist-desktop/*.exe
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install Project Dependencies
+        run: yarn install
+
+      - name: Compile Next.js Standalone Application
+        run: yarn build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+
+      - name: Assemble Desktop Application Bundle
+        run: yarn desktop:bundle
+
+      - name: Package Desktop Executables
+        run: npx electron-builder ${{ matrix.target_flag }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Desktop Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.output_pattern }}
+          if-no-files-found: warn
