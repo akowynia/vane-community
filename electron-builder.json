@@ -6,7 +6,6 @@
   "directories": {
     "output": "dist-desktop"
   },
-  "main": "electron/main.cjs",
   "files": [
     "electron/**/*",
     "package.json"
