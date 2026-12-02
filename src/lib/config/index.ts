@@ -24,6 +24,7 @@ const ALLOWED_CONFIG_KEYS = new Set([
   'preferences.showNewsWidget',
   'preferences.pdfExportStyle',
   'preferences.pdfShowBranding',
+  'preferences.modelSelectorStyle',
   'personalization.systemInstructions',
   'search.searxngURL',
   'search.braveApiKey',
@@ -310,6 +311,26 @@ class ConfigManager {
         description:
           'Include Vane logo, header badge, and community attribution in exported PDF documents.',
         default: true,
+        scope: 'client',
+      },
+      {
+        name: 'Chat Model Selector View',
+        key: 'modelSelectorStyle',
+        type: 'select',
+        options: [
+          {
+            name: 'Compact List (Dropdown)',
+            value: 'dropdown',
+          },
+          {
+            name: 'Modal Dialog (Grid & Filters)',
+            value: 'modal',
+          },
+        ],
+        required: false,
+        description:
+          'Choose how the AI model picker is displayed during chat (compact dropdown list or full modal dialog with provider tabs and limits).',
+        default: 'dropdown',
         scope: 'client',
       },
     ],
@@ -866,6 +887,12 @@ class ConfigManager {
       if (!allowedThemes.has(val)) {
         throw new Error(
           `Theme must be one of: ${Array.from(allowedThemes).join(', ')}.`,
+        );
+      }
+    } else if (key === 'preferences.modelSelectorStyle') {
+      if (val !== 'dropdown' && val !== 'modal') {
+        throw new Error(
+          'Model selector style must be either "dropdown" or "modal".',
         );
       }
     } else if (key === 'preferences.language') {

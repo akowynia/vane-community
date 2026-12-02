@@ -28,6 +28,7 @@ const fieldTitleKeys: Record<string, string> = {
   presentations: 'settings.betaPresentations',
   pdfExportStyle: 'settings.pdfExportStyle',
   pdfShowBranding: 'settings.pdfShowBranding',
+  modelSelectorStyle: 'settings.modelSelectorStyle',
 };
 
 const fieldDescKeys: Record<string, string> = {
@@ -44,6 +45,7 @@ const fieldDescKeys: Record<string, string> = {
   presentations: 'settings.betaPresentationsDesc',
   pdfExportStyle: 'settings.pdfExportStyleDesc',
   pdfShowBranding: 'settings.pdfShowBrandingDesc',
+  modelSelectorStyle: 'settings.modelSelectorStyleDesc',
 };
 
 const optionLabelKeys: Record<string, string> = {
@@ -61,6 +63,8 @@ const optionLabelKeys: Record<string, string> = {
   minimal: 'settings.pdfExportStyleMinimal',
   corporate: 'settings.pdfExportStyleCorporate',
   academic: 'settings.pdfExportStyleAcademic',
+  dropdown: 'settings.modelSelectorDropdown',
+  modal: 'settings.modelSelectorModal',
 };
 
 const emitClientConfigChanged = () => {
@@ -385,6 +389,109 @@ const PdfExportStyleCards = ({
   );
 };
 
+const ModelSelectorStyleCards = ({
+  currentStyle,
+  onSelectStyle,
+  loading,
+}: {
+  currentStyle: string;
+  onSelectStyle: (styleId: 'dropdown' | 'modal') => void;
+  loading: boolean;
+}) => {
+  const { t } = useTranslation();
+
+  const items: Array<{
+    id: 'dropdown' | 'modal';
+    nameKey: string;
+    descKey: string;
+    badgeKey: string;
+  }> = [
+    {
+      id: 'dropdown',
+      nameKey: 'settings.modelSelectorDropdown',
+      descKey: 'settings.modelSelectorDropdownDesc',
+      badgeKey: 'settings.modelSelectorBadgeCompact',
+    },
+    {
+      id: 'modal',
+      nameKey: 'settings.modelSelectorModal',
+      descKey: 'settings.modelSelectorModalDesc',
+      badgeKey: 'settings.modelSelectorBadgeSpacious',
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+      {items.map((item) => {
+        const isSelected = (currentStyle || 'dropdown') === item.id;
+        const name = t(item.nameKey as any) || item.id;
+        const desc = t(item.descKey as any) || '';
+        const badge = t(item.badgeKey as any) || item.id;
+
+        return (
+          <button
+            key={item.id}
+            type="button"
+            disabled={loading}
+            onClick={() => onSelectStyle(item.id)}
+            className={`group relative flex flex-col justify-between text-left p-3 rounded-xl border transition-all duration-200 ${
+              isSelected
+                ? 'border-bronze-500 ring-2 ring-bronze-500/40 bg-light-secondary dark:bg-dark-secondary shadow-md scale-[1.01]'
+                : 'border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 bg-light-primary dark:bg-dark-primary/60 hover:bg-light-secondary/60 dark:hover:bg-dark-secondary/60'
+            }`}
+          >
+            <div>
+              <div className="flex items-center justify-between gap-1 mb-2">
+                <span className="font-semibold text-xs sm:text-sm text-black dark:text-white truncate">
+                  {name}
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[9.5px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-light-200 dark:bg-dark-200 text-black/70 dark:text-white/70 border border-light-300 dark:border-dark-300">
+                    {badge}
+                  </span>
+                  {isSelected && (
+                    <span className="flex items-center justify-center w-4 h-4 rounded-full bg-bronze-500 text-white">
+                      <Check size={11} strokeWidth={3} />
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Miniature layout preview */}
+              <div className="w-full h-16 rounded-lg border border-light-200 dark:border-dark-200 bg-light-secondary/80 dark:bg-dark-secondary/80 p-2 flex items-center justify-center overflow-hidden shadow-inner mb-2">
+                {item.id === 'dropdown' ? (
+                  <div className="w-28 h-full rounded border border-light-300 dark:border-dark-300 bg-light-primary dark:bg-dark-primary p-1.5 flex flex-col gap-1">
+                    <div className="w-full h-2 rounded-sm bg-light-200 dark:bg-dark-200" />
+                    <div className="w-4/5 h-1.5 rounded-sm bg-bronze-500/70" />
+                    <div className="w-3/4 h-1.5 rounded-sm bg-black/15 dark:bg-white/15" />
+                  </div>
+                ) : (
+                  <div className="w-full h-full rounded border border-bronze-500/40 bg-light-primary dark:bg-dark-primary p-1.5 flex flex-col gap-1">
+                    <div className="flex items-center gap-1">
+                      <div className="w-12 h-1.5 rounded-sm bg-light-200 dark:bg-dark-200" />
+                      <div className="w-6 h-1.5 rounded-full bg-bronze-500/60" />
+                      <div className="w-6 h-1.5 rounded-full bg-light-200 dark:bg-dark-200" />
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 flex-1">
+                      <div className="rounded bg-bronze-500/20 border border-bronze-500/60" />
+                      <div className="rounded bg-light-200/70 dark:bg-dark-200/70" />
+                      <div className="rounded bg-light-200/70 dark:bg-dark-200/70" />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <p className="text-[11px] text-black/60 dark:text-white/60 line-clamp-2 leading-relaxed">
+                {desc}
+              </p>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
 const SettingsSelect = ({
   field,
   value,
@@ -440,6 +547,7 @@ const SettingsSelect = ({
 
   const isThemeField = field.key === 'theme';
   const isPdfStyleField = field.key === 'pdfExportStyle';
+  const isModelSelectorField = field.key === 'modelSelectorStyle';
   const activeValue = isThemeField ? (theme || value || 'dark') : value;
 
   return (
@@ -470,7 +578,15 @@ const SettingsSelect = ({
           />
         )}
 
-        <div className={isThemeField || isPdfStyleField ? 'pt-2' : ''}>
+        {isModelSelectorField && (
+          <ModelSelectorStyleCards
+            currentStyle={activeValue}
+            onSelectStyle={(styleId) => handleSave(styleId)}
+            loading={loading}
+          />
+        )}
+
+        <div className={isThemeField || isPdfStyleField || isModelSelectorField ? 'pt-2' : ''}>
           {isThemeField && (
             <label className="block text-[11px] uppercase tracking-wider text-black/40 dark:text-white/40 mb-1.5 font-semibold">
               {t('settings.themeLabel' as any) || 'Dropdown Selection'}
@@ -479,6 +595,11 @@ const SettingsSelect = ({
           {isPdfStyleField && (
             <label className="block text-[11px] uppercase tracking-wider text-black/40 dark:text-white/40 mb-1.5 font-semibold">
               {t('settings.pdfExportStyleDropdown' as any) || 'Select Style Variant'}
+            </label>
+          )}
+          {isModelSelectorField && (
+            <label className="block text-[11px] uppercase tracking-wider text-black/40 dark:text-white/40 mb-1.5 font-semibold">
+              {t('settings.modelSelectorStyleDropdown' as any) || 'Select View Mode'}
             </label>
           )}
           <Select

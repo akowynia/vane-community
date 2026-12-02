@@ -2,7 +2,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { resolveRequestUser, checkTokenUsage } from '@/lib/security/rbac';
+import {
+  resolveRequestUser,
+  getUserUsageAndLimitsSummary,
+} from '@/lib/security/rbac';
 import configManager from '@/lib/config';
 
 export const GET = async (req: NextRequest) => {
@@ -30,7 +33,12 @@ export const GET = async (req: NextRequest) => {
       );
     }
 
-    const tokenStats = await checkTokenUsage(user);
+    const {
+      effectiveLimits,
+      effectiveModelLimits,
+      modelUsage,
+      tokenStats,
+    } = await getUserUsageAndLimitsSummary(user);
 
     return NextResponse.json(
       {
@@ -46,6 +54,10 @@ export const GET = async (req: NextRequest) => {
           allowedProviders: user.allowedProviders,
           allowedModels: user.allowedModels,
           modelLimits: user.modelLimits || {},
+          effectiveLimits,
+          effectiveModelLimits,
+          modelUsage,
+          limitsEnforced: user.role !== 'admin',
           tokenLimit5h: user.tokenLimit5h,
           tokenLimitWeekly: user.tokenLimitWeekly,
           tokenLimitPerDay: user.tokenLimitPerDay,

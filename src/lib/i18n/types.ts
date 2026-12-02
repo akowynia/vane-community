@@ -70,6 +70,7 @@ export interface Translations {
     of?: string;
     enabled?: string;
     disabled?: string;
+    resetFilters?: string;
   };
   navigation: {
     home: string;
@@ -240,6 +241,17 @@ export interface Translations {
     pdfExportStyleAcademicDesc?: string;
     pdfShowBranding?: string;
     pdfShowBrandingDesc?: string;
+    modelSelectorStyle?: string;
+    modelSelectorStyleDesc?: string;
+    modelSelectorStyleDropdown?: string;
+    modelSelectorDropdown?: string;
+    modelSelectorDropdownDesc?: string;
+    modelSelectorModal?: string;
+    modelSelectorModalDesc?: string;
+    modelSelectorBadgeCompact?: string;
+    modelSelectorBadgeSpacious?: string;
+    switchToListView?: string;
+    switchToModalView?: string;
     systemInstructions: string;
     systemInstructionsDesc: string;
     systemInstructionsPlaceholder: string;
@@ -590,7 +602,14 @@ export interface Translations {
   };
   modelUsage?: {
     usage5h: string;
+    usageDaily?: string;
     usageWeekly: string;
+    usageMonthly?: string;
+    short5h?: string;
+    shortDaily?: string;
+    shortWeekly?: string;
+    shortPerReq?: string;
+    filterWithLimits?: string;
     tokensUsed: string;
     limitReached: string;
     unlimited: string;

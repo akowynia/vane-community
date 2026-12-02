@@ -6,6 +6,19 @@ import { users, modelStats } from '@/lib/db/schema';
 import { eq, gte, and, sql } from 'drizzle-orm';
 import configManager from '@/lib/config';
 
+export interface ModelLimitConfig {
+  tokenLimit5h?: number | null;
+  tokenLimitWeekly?: number | null;
+  tokenLimitPerDay?: number | null;
+  maxTokensPerRequest?: number | null;
+}
+
+export interface ModelWindowUsage {
+  tokensLast5h: number;
+  tokensLast24h: number;
+  tokensWeekly: number;
+}
+
 export interface AuthUser {
   id: string;
   username: string;
@@ -13,15 +26,7 @@ export interface AuthUser {
   role: 'admin' | 'member' | 'guest';
   allowedProviders?: string[];
   allowedModels?: string[];
-  modelLimits?: Record<
-    string,
-    {
-      tokenLimit5h?: number | null;
-      tokenLimitWeekly?: number | null;
-      tokenLimitPerDay?: number | null;
-      maxTokensPerRequest?: number | null;
-    }
-  >;
+  modelLimits?: Record<string, ModelLimitConfig>;
   tokenLimit5h?: number | null;
   tokenLimitWeekly?: number | null;
   tokenLimitPerDay?: number | null;
@@ -246,6 +251,160 @@ export function canAccessModel(user: AuthUser, modelKey?: string): boolean {
   );
 }
 
+const hasNumericLimit = (val: unknown): val is number =>
+  typeof val === 'number' && Number.isFinite(val) && val >= 0;
+
+/**
+ * Resolve effective general token limits for a user (falling back to globalLimits for non-admins)
+ */
+export function resolveEffectiveLimits(user: AuthUser): {
+  tokenLimit5h: number | null;
+  tokenLimitWeekly: number | null;
+  tokenLimitPerDay: number | null;
+  tokenLimitPerMonth: number | null;
+  maxTokensPerRequest: number | null;
+} {
+  const isAdmin = user.role === 'admin';
+  const globalLimits = configManager.getConfig('globalLimits', null);
+
+  return {
+    tokenLimit5h: user.tokenLimit5h ?? (isAdmin ? null : (globalLimits?.tokenLimit5h ?? null)),
+    tokenLimitWeekly: user.tokenLimitWeekly ?? (isAdmin ? null : (globalLimits?.tokenLimitWeekly ?? null)),
+    tokenLimitPerDay: user.tokenLimitPerDay ?? (isAdmin ? null : (globalLimits?.tokenLimitPerDay ?? null)),
+    tokenLimitPerMonth: user.tokenLimitPerMonth ?? (isAdmin ? null : (globalLimits?.tokenLimitPerMonth ?? null)),
+    maxTokensPerRequest: user.maxTokensPerRequest ?? (isAdmin ? null : (globalLimits?.maxTokensPerRequest ?? null)),
+  };
+}
+
+/**
+ * Resolve effective per-model token limits for a user (merging user overrides with globalLimits.modelLimits)
+ */
+export function resolveEffectiveModelLimits(user: AuthUser): Record<string, ModelLimitConfig> {
+  const isAdmin = user.role === 'admin';
+  const globalModelLimits = (configManager.getConfig('globalLimits.modelLimits', {}) || {}) as Record<
+    string,
+    ModelLimitConfig
+  >;
+  const userModelLimits = (user.modelLimits || {}) as Record<string, ModelLimitConfig>;
+
+  const allModelKeys = new Set<string>([
+    ...Object.keys(userModelLimits),
+    ...Object.keys(globalModelLimits),
+  ]);
+
+  const resolved: Record<string, ModelLimitConfig> = {};
+
+  for (const key of allModelKeys) {
+    const userLimit = userModelLimits[key];
+    const globalLimit = globalModelLimits[key];
+
+    const tokenLimit5h = userLimit?.tokenLimit5h ?? globalLimit?.tokenLimit5h ?? null;
+    const tokenLimitWeekly = userLimit?.tokenLimitWeekly ?? globalLimit?.tokenLimitWeekly ?? null;
+    const tokenLimitPerDay = userLimit?.tokenLimitPerDay ?? globalLimit?.tokenLimitPerDay ?? null;
+    const maxTokensPerRequest = userLimit?.maxTokensPerRequest ?? globalLimit?.maxTokensPerRequest ?? null;
+
+    if (
+      hasNumericLimit(tokenLimit5h) ||
+      hasNumericLimit(tokenLimitWeekly) ||
+      hasNumericLimit(tokenLimitPerDay) ||
+      hasNumericLimit(maxTokensPerRequest)
+    ) {
+      resolved[key] = {
+        ...(hasNumericLimit(tokenLimit5h) ? { tokenLimit5h } : {}),
+        ...(hasNumericLimit(tokenLimitWeekly) ? { tokenLimitWeekly } : {}),
+        ...(hasNumericLimit(tokenLimitPerDay) ? { tokenLimitPerDay } : {}),
+        ...(hasNumericLimit(maxTokensPerRequest) ? { maxTokensPerRequest } : {}),
+      };
+    }
+  }
+
+  return resolved;
+}
+
+async function aggregateTokenUsage(user: AuthUser): Promise<{
+  tokensLast5h: number;
+  tokensWeekly: number;
+  tokensLast24h: number;
+  tokensThisMonth: number;
+  byModel: Record<string, ModelWindowUsage & { tokensThisMonth: number }>;
+}> {
+  const now = new Date();
+  const fiveHoursAgo = new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const queryStart = sevenDaysAgo < startOfMonth ? sevenDaysAgo : startOfMonth;
+
+  let tokensLast5h = 0;
+  let tokensWeekly = 0;
+  let tokensLast24h = 0;
+  let tokensThisMonth = 0;
+  const byModel: Record<string, ModelWindowUsage & { tokensThisMonth: number }> = {};
+
+  try {
+    const isSingleUserOrAdmin = user.role === 'admin' || user.id === 'admin';
+    const whereClause = isSingleUserOrAdmin
+      ? gte(modelStats.createdAt, queryStart)
+      : and(
+          eq(modelStats.userId, user.id),
+          gte(modelStats.createdAt, queryStart),
+        );
+
+    const records = await db.query.modelStats.findMany({
+      where: whereClause,
+      columns: {
+        modelKey: true,
+        totalTokens: true,
+        createdAt: true,
+      },
+    });
+
+    for (const record of records) {
+      const tokens = record.totalTokens || 0;
+      const createdAt = record.createdAt;
+      const mKey = record.modelKey;
+
+      let modelEntry = mKey ? byModel[mKey] : undefined;
+      if (mKey && !modelEntry) {
+        modelEntry = {
+          tokensLast5h: 0,
+          tokensLast24h: 0,
+          tokensWeekly: 0,
+          tokensThisMonth: 0,
+        };
+        byModel[mKey] = modelEntry;
+      }
+
+      if (createdAt >= fiveHoursAgo) {
+        tokensLast5h += tokens;
+        if (modelEntry) modelEntry.tokensLast5h += tokens;
+      }
+      if (createdAt >= sevenDaysAgo) {
+        tokensWeekly += tokens;
+        if (modelEntry) modelEntry.tokensWeekly += tokens;
+      }
+      if (createdAt >= twentyFourHoursAgo) {
+        tokensLast24h += tokens;
+        if (modelEntry) modelEntry.tokensLast24h += tokens;
+      }
+      if (createdAt >= startOfMonth) {
+        tokensThisMonth += tokens;
+        if (modelEntry) modelEntry.tokensThisMonth += tokens;
+      }
+    }
+  } catch (err) {
+    console.error('Error calculating token usage:', err);
+  }
+
+  return {
+    tokensLast5h,
+    tokensWeekly,
+    tokensLast24h,
+    tokensThisMonth,
+    byModel,
+  };
+}
+
 /**
  * Calculate token usage for user across multiple rolling windows: 5h, 7d (weekly), 24h, 30d
  * Optionally computes model-specific token usage and checks model quotas.
@@ -273,102 +432,47 @@ export async function checkTokenUsage(
   effectiveModelLimitWeekly?: number | null;
   effectiveModelLimitPerDay?: number | null;
 }> {
-  const now = new Date();
-  const fiveHoursAgo = new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString();
-  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const { tokensLast5h, tokensWeekly, tokensLast24h, tokensThisMonth, byModel } =
+    await aggregateTokenUsage(user);
 
-  let tokensLast5h = 0;
-  let tokensWeekly = 0;
-  let tokensLast24h = 0;
-  let tokensThisMonth = 0;
-
-  let modelTokensLast5h = 0;
-  let modelTokensWeekly = 0;
-  let modelTokensLast24h = 0;
-  let modelTokensThisMonth = 0;
-
-  try {
-    const isSingleUserOrAdmin = user.role === 'admin' || user.id === 'admin';
-    const whereClause = isSingleUserOrAdmin
-      ? gte(modelStats.createdAt, startOfMonth)
-      : and(
-          eq(modelStats.userId, user.id),
-          gte(modelStats.createdAt, startOfMonth),
-        );
-
-    const records = await db.query.modelStats.findMany({
-      where: whereClause,
-      columns: {
-        modelKey: true,
-        totalTokens: true,
-        createdAt: true,
-      },
-    });
-
-    for (const record of records) {
-      const tokens = record.totalTokens || 0;
-      const createdAt = record.createdAt;
-      const isTargetModel = Boolean(modelKey && record.modelKey === modelKey);
-
-      if (createdAt >= fiveHoursAgo) {
-        tokensLast5h += tokens;
-        if (isTargetModel) modelTokensLast5h += tokens;
-      }
-      if (createdAt >= sevenDaysAgo) {
-        tokensWeekly += tokens;
-        if (isTargetModel) modelTokensWeekly += tokens;
-      }
-      if (createdAt >= twentyFourHoursAgo) {
-        tokensLast24h += tokens;
-        if (isTargetModel) modelTokensLast24h += tokens;
-      }
-      tokensThisMonth += tokens;
-      if (isTargetModel) modelTokensThisMonth += tokens;
-    }
-  } catch (err) {
-    console.error('Error calculating token usage:', err);
-  }
+  const modelStatsEntry = modelKey ? byModel[modelKey] : undefined;
+  const modelTokensLast5h = modelStatsEntry?.tokensLast5h || 0;
+  const modelTokensWeekly = modelStatsEntry?.tokensWeekly || 0;
+  const modelTokensLast24h = modelStatsEntry?.tokensLast24h || 0;
+  const modelTokensThisMonth = modelStatsEntry?.tokensThisMonth || 0;
 
   const isAdmin = user.role === 'admin';
-  const globalLimits = configManager.getConfig('globalLimits', null);
-
-  const effectiveLimit5h = user.tokenLimit5h ?? (isAdmin ? null : globalLimits?.tokenLimit5h);
-  const effectiveLimitWeekly = user.tokenLimitWeekly ?? (isAdmin ? null : globalLimits?.tokenLimitWeekly);
-  const effectiveLimitPerDay = user.tokenLimitPerDay ?? (isAdmin ? null : globalLimits?.tokenLimitPerDay);
-  const effectiveLimitPerMonth = user.tokenLimitPerMonth ?? (isAdmin ? null : globalLimits?.tokenLimitPerMonth);
+  const effectiveLimits = resolveEffectiveLimits(user);
 
   const limit5hExceeded = Boolean(
-    !isAdmin && effectiveLimit5h && tokensLast5h >= effectiveLimit5h,
+    !isAdmin && hasNumericLimit(effectiveLimits.tokenLimit5h) && tokensLast5h >= effectiveLimits.tokenLimit5h,
   );
   const limitWeeklyExceeded = Boolean(
-    !isAdmin && effectiveLimitWeekly && tokensWeekly >= effectiveLimitWeekly,
+    !isAdmin && hasNumericLimit(effectiveLimits.tokenLimitWeekly) && tokensWeekly >= effectiveLimits.tokenLimitWeekly,
   );
   const dayLimitExceeded = Boolean(
-    !isAdmin && effectiveLimitPerDay && tokensLast24h >= effectiveLimitPerDay,
+    !isAdmin && hasNumericLimit(effectiveLimits.tokenLimitPerDay) && tokensLast24h >= effectiveLimits.tokenLimitPerDay,
   );
   const monthLimitExceeded = Boolean(
-    !isAdmin && effectiveLimitPerMonth && tokensThisMonth >= effectiveLimitPerMonth,
+    !isAdmin && hasNumericLimit(effectiveLimits.tokenLimitPerMonth) && tokensThisMonth >= effectiveLimits.tokenLimitPerMonth,
   );
 
   // Model-specific quota resolution
-  const globalModelLimits = (configManager.getConfig('globalLimits.modelLimits', {}) || {}) as Record<string, any>;
-  const userModelLimit = modelKey && user.modelLimits ? user.modelLimits[modelKey] : null;
-  const globalModelLimit = modelKey ? globalModelLimits[modelKey] : null;
+  const effectiveModelLimits = resolveEffectiveModelLimits(user);
+  const modelLimit = modelKey ? effectiveModelLimits[modelKey] : undefined;
 
-  const effectiveModelLimit5h = userModelLimit?.tokenLimit5h ?? (isAdmin ? null : globalModelLimit?.tokenLimit5h);
-  const effectiveModelLimitWeekly = userModelLimit?.tokenLimitWeekly ?? (isAdmin ? null : globalModelLimit?.tokenLimitWeekly);
-  const effectiveModelLimitPerDay = userModelLimit?.tokenLimitPerDay ?? (isAdmin ? null : globalModelLimit?.tokenLimitPerDay);
+  const effectiveModelLimit5h = isAdmin ? null : (modelLimit?.tokenLimit5h ?? null);
+  const effectiveModelLimitWeekly = isAdmin ? null : (modelLimit?.tokenLimitWeekly ?? null);
+  const effectiveModelLimitPerDay = isAdmin ? null : (modelLimit?.tokenLimitPerDay ?? null);
 
   const modelLimit5hExceeded = Boolean(
-    !isAdmin && effectiveModelLimit5h && modelTokensLast5h >= effectiveModelLimit5h,
+    !isAdmin && hasNumericLimit(effectiveModelLimit5h) && modelTokensLast5h >= effectiveModelLimit5h,
   );
   const modelLimitWeeklyExceeded = Boolean(
-    !isAdmin && effectiveModelLimitWeekly && modelTokensWeekly >= effectiveModelLimitWeekly,
+    !isAdmin && hasNumericLimit(effectiveModelLimitWeekly) && modelTokensWeekly >= effectiveModelLimitWeekly,
   );
   const modelLimitDayExceeded = Boolean(
-    !isAdmin && effectiveModelLimitPerDay && modelTokensLast24h >= effectiveModelLimitPerDay,
+    !isAdmin && hasNumericLimit(effectiveModelLimitPerDay) && modelTokensLast24h >= effectiveModelLimitPerDay,
   );
 
   return {
@@ -387,8 +491,76 @@ export async function checkTokenUsage(
     modelLimit5hExceeded,
     modelLimitWeeklyExceeded,
     modelLimitDayExceeded,
-    effectiveModelLimit5h: effectiveModelLimit5h ?? null,
-    effectiveModelLimitWeekly: effectiveModelLimitWeekly ?? null,
-    effectiveModelLimitPerDay: effectiveModelLimitPerDay ?? null,
+    effectiveModelLimit5h,
+    effectiveModelLimitWeekly,
+    effectiveModelLimitPerDay,
+  };
+}
+
+/**
+ * Return complete token usage breakdown (global + per-model) and effective limits for UI presentation
+ */
+export async function getUserUsageAndLimitsSummary(user: AuthUser): Promise<{
+  effectiveLimits: ReturnType<typeof resolveEffectiveLimits>;
+  effectiveModelLimits: Record<string, ModelLimitConfig>;
+  modelUsage: Record<string, ModelWindowUsage>;
+  tokenStats: Awaited<ReturnType<typeof checkTokenUsage>>;
+}> {
+  const aggregated = await aggregateTokenUsage(user);
+  const effectiveLimits = resolveEffectiveLimits(user);
+  const effectiveModelLimits = resolveEffectiveModelLimits(user);
+  const isAdmin = user.role === 'admin';
+
+  const modelUsage: Record<string, ModelWindowUsage> = {};
+  for (const [mKey, stats] of Object.entries(aggregated.byModel)) {
+    modelUsage[mKey] = {
+      tokensLast5h: stats.tokensLast5h,
+      tokensLast24h: stats.tokensLast24h,
+      tokensWeekly: stats.tokensWeekly,
+    };
+  }
+
+  const tokenStats = {
+    tokensLast5h: aggregated.tokensLast5h,
+    tokensWeekly: aggregated.tokensWeekly,
+    tokensLast24h: aggregated.tokensLast24h,
+    tokensThisMonth: aggregated.tokensThisMonth,
+    limit5hExceeded: Boolean(
+      !isAdmin &&
+        hasNumericLimit(effectiveLimits.tokenLimit5h) &&
+        aggregated.tokensLast5h >= effectiveLimits.tokenLimit5h,
+    ),
+    limitWeeklyExceeded: Boolean(
+      !isAdmin &&
+        hasNumericLimit(effectiveLimits.tokenLimitWeekly) &&
+        aggregated.tokensWeekly >= effectiveLimits.tokenLimitWeekly,
+    ),
+    dayLimitExceeded: Boolean(
+      !isAdmin &&
+        hasNumericLimit(effectiveLimits.tokenLimitPerDay) &&
+        aggregated.tokensLast24h >= effectiveLimits.tokenLimitPerDay,
+    ),
+    monthLimitExceeded: Boolean(
+      !isAdmin &&
+        hasNumericLimit(effectiveLimits.tokenLimitPerMonth) &&
+        aggregated.tokensThisMonth >= effectiveLimits.tokenLimitPerMonth,
+    ),
+    modelTokensLast5h: 0,
+    modelTokensWeekly: 0,
+    modelTokensLast24h: 0,
+    modelTokensThisMonth: 0,
+    modelLimit5hExceeded: false,
+    modelLimitWeeklyExceeded: false,
+    modelLimitDayExceeded: false,
+    effectiveModelLimit5h: null,
+    effectiveModelLimitWeekly: null,
+    effectiveModelLimitPerDay: null,
+  };
+
+  return {
+    effectiveLimits,
+    effectiveModelLimits,
+    modelUsage,
+    tokenStats,
   };
 }

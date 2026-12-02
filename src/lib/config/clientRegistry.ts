@@ -49,3 +49,18 @@ export const getPdfExportStyle = (): PdfExportStyle => {
 export const getPdfShowBranding = (): boolean => {
   return getClientConfig('pdfShowBranding', 'true') === 'true';
 };
+
+export type ModelSelectorStyle = 'dropdown' | 'modal';
+
+export const getModelSelectorStyle = (): ModelSelectorStyle => {
+  if (typeof window === 'undefined') return 'dropdown';
+  const val = getClientConfig('modelSelectorStyle', 'dropdown');
+  return val === 'modal' ? 'modal' : 'dropdown';
+};
+
+export const setModelSelectorStyle = (style: ModelSelectorStyle): void => {
+  if (typeof window === 'undefined') return;
+  const sanitized: ModelSelectorStyle = style === 'modal' ? 'modal' : 'dropdown';
+  localStorage.setItem('modelSelectorStyle', sanitized);
+  window.dispatchEvent(new Event('client-config-changed'));
+};
