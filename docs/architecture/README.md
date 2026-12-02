@@ -71,6 +71,7 @@ For a high level flow, see [WORKING.md](WORKING.md). For deeper implementation d
 - [Model Reasoning & Thinking Process Isolation](MODEL_REASONING_AND_THINKING_ISOLATION.md)
 - [Bulk & Selective Deletion Mode](BULK_DELETE_MODE.md)
 - [Bulk Selection & Multi-Format Export Mode](BULK_EXPORT_MODE.md)
+- [Chat Flashcards Mode & Anki CSV Export](CHAT_FLASHCARDS.md)
 - [GitHub Pages Continuous Documentation Deployment](GITHUB_PAGES_DEPLOYMENT.md)
 - [Continuous Pull Request & Branch Verification Pipeline](PULL_REQUEST_VERIFICATION_PIPELINE.md)
 - [Model Access Control & Model Quotas](MODEL_ACCESS_CONTROL_AND_LIMITS.md)

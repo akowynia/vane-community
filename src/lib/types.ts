@@ -143,10 +143,44 @@ export type MetricsBlock = {
   };
 };
 
+export type FlashcardStyle = 'basic' | 'cloze' | 'definitions' | 'mixed';
+
+export type FlashcardScope = 'all' | 'last' | 'single';
+
+export interface FlashcardItem {
+  id: string;
+  front: string;
+  back: string;
+  tags: string[];
+}
+
+export interface FlashcardSetData {
+  id: string;
+  deckName: string;
+  style: FlashcardStyle;
+  focusAreas: string[];
+  customInstructions?: string;
+  language?: string;
+  scope: FlashcardScope;
+  sourceMessageId?: string;
+  cards: FlashcardItem[];
+  createdAt: string;
+  updatedAt: string;
+  modelKey?: string;
+  providerId?: string;
+}
+
+export type FlashcardBlock = {
+  id: string;
+  type: 'flashcards';
+  data: FlashcardSetData;
+};
+
 export type Block =
   | TextBlock
   | SourceBlock
   | SuggestionBlock
   | WidgetBlock
   | ResearchBlock
-  | MetricsBlock;
+  | MetricsBlock
+  | FlashcardBlock;

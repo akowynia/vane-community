@@ -1,4 +1,4 @@
-import { Clock, Edit, Share, Trash, FileText, FileDown } from 'lucide-react';
+import { Clock, Edit, Share, Trash, FileText, FileDown, Layers } from 'lucide-react';
 import { Message } from './ChatWindow';
 import { useEffect, useState, Fragment } from 'react';
 import { formatTimeDifference } from '@/lib/utils';
@@ -346,7 +346,22 @@ const Navbar = () => {
   const [title, setTitle] = useState<string>('');
   const [timeAgo, setTimeAgo] = useState<string>('');
 
-  const { sections, chatId, resetChat, waypointId, waypointInfo } = useChat();
+  const {
+    sections,
+    chatId,
+    resetChat,
+    waypointId,
+    waypointInfo,
+    loading,
+    openFlashcardsEditor,
+  } = useChat();
+
+  const hasUsableFlashcardContent =
+    !loading &&
+    sections.some(
+      (s) =>
+        s.message.status !== 'answering' && s.parsedTextBlocks.length > 0,
+    );
   const { t, locale } = useTranslation();
   const router = useRouter();
 
@@ -426,6 +441,21 @@ const Navbar = () => {
           </div>
 
           <div className="flex items-center gap-1 min-w-0">
+            <button
+              type="button"
+              disabled={!hasUsableFlashcardContent}
+              onClick={() => openFlashcardsEditor()}
+              title={
+                t('flashcards.makeFlashcardsTooltip') ||
+                'Create flashcards from this chat'
+              }
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-black/75 dark:text-stone-200 hover:bg-light-secondary dark:hover:bg-dark-secondary hover:text-[#b8864d] dark:hover:text-[#d4a373] disabled:opacity-40 disabled:pointer-events-none transition-colors duration-200"
+            >
+              <Layers size={15} className="text-[#b8864d]" />
+              <span className="hidden sm:inline whitespace-nowrap">
+                {t('flashcards.makeFlashcardsBtn') || 'Make Flashcards'}
+              </span>
+            </button>
             <Popover className="relative">
               <PopoverButton className="p-2 rounded-lg hover:bg-light-secondary dark:hover:bg-dark-secondary transition-colors duration-200">
                 <Share size={16} className="text-black/60 dark:text-white/60" />

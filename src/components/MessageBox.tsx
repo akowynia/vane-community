@@ -24,6 +24,7 @@ import {
   Flame,
   Globe,
   Search,
+  Layers,
 } from 'lucide-react';
 import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
 import Copy from './MessageActions/Copy';
@@ -42,6 +43,8 @@ import CodeBlock from './MessageRenderer/CodeBlock';
 import CalloutBlock from './MessageRenderer/CalloutBlock';
 import { useTranslation } from '@/lib/i18n';
 import ErrorBoundary from './ErrorBoundary';
+import FlashcardInlineEditor from './Flashcards/FlashcardInlineEditor';
+import FlashcardDeckViewer from './Flashcards/FlashcardDeckViewer';
 
 const ThinkTagProcessor = ({
   children,
@@ -74,8 +77,15 @@ const MessageBox = ({
     editMessage,
     deleteMessage,
     messages,
+    sections,
     researchEnded,
     chatHistory,
+    chatId,
+    flashcardsEditorOpen,
+    flashcardsAnchorMessageId,
+    openFlashcardsEditor,
+    closeFlashcardsEditor,
+    setMessageFlashcards,
   } = useChat();
   const { t } = useTranslation();
   const [hoveredSourceIndex, setHoveredSourceIndex] = React.useState<number | null>(null);
@@ -564,6 +574,19 @@ const MessageBox = ({
                       </button>
                     </div>
                     <div className="flex flex-row items-center -mr-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openFlashcardsEditor(section.message.messageId)
+                        }
+                        title={
+                          t('flashcards.makeFlashcardsBtn') ||
+                          'Make Flashcards'
+                        }
+                        className="p-2 text-black/70 dark:text-white/70 rounded-full hover:bg-light-secondary dark:hover:bg-dark-secondary transition duration-200 hover:text-[#b8864d] dark:hover:text-[#d4a373]"
+                      >
+                        <Layers size={16} />
+                      </button>
                       <Copy initialMessage={parsedMessage} section={section} />
                       <button
                         onClick={() => {
@@ -631,6 +654,37 @@ const MessageBox = ({
                       </div>
                     </div>
                   )}
+
+                {flashcardsEditorOpen &&
+                  flashcardsAnchorMessageId === section.message.messageId && (
+                    <FlashcardInlineEditor
+                      anchorMessageId={section.message.messageId}
+                      isLastMessage={isLast}
+                      existingFlashcards={
+                        sections[sections.length - 1]?.flashcards
+                      }
+                      onClose={closeFlashcardsEditor}
+                      onGenerated={(generated, targetId) => {
+                        setMessageFlashcards(targetId, generated);
+                      }}
+                    />
+                  )}
+
+                {isLast && section.flashcards && chatId && (
+                  <FlashcardDeckViewer
+                    chatId={chatId}
+                    flashcards={section.flashcards}
+                    onUpdateFlashcards={(updated) =>
+                      setMessageFlashcards(section.message.messageId, updated)
+                    }
+                    onDeleteFlashcards={() =>
+                      setMessageFlashcards(section.message.messageId, null)
+                    }
+                    onOpenEditor={() =>
+                      openFlashcardsEditor(section.message.messageId)
+                    }
+                  />
+                )}
               </>
             )}
           </div>

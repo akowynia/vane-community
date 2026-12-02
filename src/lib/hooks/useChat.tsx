@@ -1,7 +1,7 @@
 'use client';
 
 import { Message } from '@/components/ChatWindow';
-import { Block } from '@/lib/types';
+import { Block, FlashcardSetData } from '@/lib/types';
 import {
   createContext,
   useCallback,
@@ -27,6 +27,7 @@ export type Section = {
   speechMessage: string;
   thinkingEnded: boolean;
   suggestions?: string[];
+  flashcards?: FlashcardSetData;
   metrics?: {
     modelKey: string;
     providerId: string;
@@ -85,6 +86,14 @@ type ChatContext = {
   waypointId?: string | null;
   setWaypointId: (id: string | null, info?: any) => void;
   waypointInfo?: any;
+  flashcardsEditorOpen: boolean;
+  flashcardsAnchorMessageId: string | null;
+  openFlashcardsEditor: (messageId?: string) => void;
+  closeFlashcardsEditor: () => void;
+  setMessageFlashcards: (
+    targetMessageId: string,
+    flashcards: FlashcardSetData | null,
+  ) => void;
 };
 
 export interface File {
@@ -370,6 +379,11 @@ export const chatContext = createContext<ChatContext>({
   waypointId: null,
   setWaypointId: () => {},
   waypointInfo: null,
+  flashcardsEditorOpen: false,
+  flashcardsAnchorMessageId: null,
+  openFlashcardsEditor: () => {},
+  closeFlashcardsEditor: () => {},
+  setMessageFlashcards: () => {},
 });
 
 export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
@@ -416,6 +430,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(false);
   const [messageAppeared, setMessageAppeared] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
+  const [flashcardsEditorOpen, setFlashcardsEditorOpen] = useState(false);
+  const [flashcardsAnchorMessageId, setFlashcardsAnchorMessageId] = useState<
+    string | null
+  >(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const [researchEnded, setResearchEnded] = useState(false);
@@ -487,6 +505,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       let speechMessage = '';
       let thinkingEnded = false;
       let suggestions: string[] = [];
+      let flashcards: FlashcardSetData | undefined = undefined;
       let metrics: any = undefined;
 
       const blocks = Array.isArray(msg.responseBlocks) ? msg.responseBlocks : [];
@@ -590,6 +609,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           textBlocks.push(processedText);
         } else if (block.type === 'suggestion' && Array.isArray(block.data)) {
           suggestions = block.data;
+        } else if (block.type === 'flashcards' && block.data) {
+          flashcards = block.data as FlashcardSetData;
         } else if (block.type === 'metrics') {
           metrics = block.data;
         }
@@ -601,6 +622,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         speechMessage,
         thinkingEnded,
         suggestions,
+        flashcards,
         widgets: widgetBlocks,
         metrics: metrics || (msg.metadata as any),
       };
@@ -812,6 +834,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     setNewChatCreated(true);
     setIsReady(true);
     setInputMessage('');
+    setFlashcardsEditorOpen(false);
+    setFlashcardsAnchorMessageId(null);
     const wpFromUrl =
       typeof window !== 'undefined'
         ? new URLSearchParams(window.location.search).get('waypoint')
@@ -842,6 +866,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       setIsMessagesLoaded(false);
       setNotFound(false);
       setNewChatCreated(false);
+      setFlashcardsEditorOpen(false);
+      setFlashcardsAnchorMessageId(null);
     } else if (!params.chatId && previousParamsChatIdRef.current) {
       previousParamsChatIdRef.current = undefined;
       resetChat();
@@ -1195,6 +1221,70 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     setInputMessage(queryText);
   };
 
+  const openFlashcardsEditor = useCallback(
+    (messageId?: string) => {
+      if (loading) return;
+      const usableMessages = messagesRef.current.filter(
+        (m) =>
+          m.status !== 'answering' &&
+          Array.isArray(m.responseBlocks) &&
+          m.responseBlocks.some(
+            (b) =>
+              b?.type === 'text' &&
+              typeof b.data === 'string' &&
+              b.data.trim().length > 0,
+          ),
+      );
+      if (usableMessages.length === 0) return;
+
+      const target = messageId
+        ? usableMessages.find((m) => m.messageId === messageId) ||
+          usableMessages[usableMessages.length - 1]
+        : usableMessages[usableMessages.length - 1];
+
+      setFlashcardsAnchorMessageId(target.messageId);
+      setFlashcardsEditorOpen(true);
+    },
+    [loading],
+  );
+
+  const closeFlashcardsEditor = useCallback(() => {
+    setFlashcardsEditorOpen(false);
+  }, []);
+
+  const setMessageFlashcards = useCallback(
+    (targetMessageId: string, flashcards: FlashcardSetData | null) => {
+      setMessages((prev) =>
+        prev.map((msg) => {
+          const filtered = Array.isArray(msg.responseBlocks)
+            ? msg.responseBlocks.filter((b) => b?.type !== 'flashcards')
+            : [];
+          if (flashcards && msg.messageId === targetMessageId) {
+            return {
+              ...msg,
+              responseBlocks: [
+                ...filtered,
+                {
+                  id: `fc-${flashcards.id}`,
+                  type: 'flashcards',
+                  data: flashcards,
+                },
+              ],
+            };
+          }
+          if (filtered.length !== (msg.responseBlocks?.length || 0)) {
+            return {
+              ...msg,
+              responseBlocks: filtered,
+            };
+          }
+          return msg;
+        }),
+      );
+    },
+    [],
+  );
+
   const sendMessage: ChatContext['sendMessage'] = async (
     message,
     messageId,
@@ -1203,6 +1293,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     waypointIdOverride,
   ) => {
     if (loading || !message) return;
+    setFlashcardsEditorOpen(false);
+    setFlashcardsAnchorMessageId(null);
     abortReconnect();
     setLoading(true);
     setResearchEnded(false);
@@ -1411,6 +1503,11 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         waypointId,
         setWaypointId,
         waypointInfo,
+        flashcardsEditorOpen,
+        flashcardsAnchorMessageId,
+        openFlashcardsEditor,
+        closeFlashcardsEditor,
+        setMessageFlashcards,
       }}
     >
       {children}
