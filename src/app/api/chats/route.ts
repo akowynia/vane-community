@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import db from '@/lib/db';
-import { chats, messages } from '@/lib/db/schema';
+import { chatArtifacts, chatArtifactVersions, chats, messages } from '@/lib/db/schema';
 import { eq, or, isNull, and, inArray } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { resolveRequestUser } from '@/lib/security/rbac';
@@ -136,6 +136,18 @@ export const DELETE = async (req: Request) => {
     // Preserve model_stats rows so usage telemetry and token limits cannot be bypassed.
     db.transaction((tx) => {
       for (const chunk of chunkIds(deletableIds)) {
+        const artifactIds = tx
+          .select({ id: chatArtifacts.id })
+          .from(chatArtifacts)
+          .where(inArray(chatArtifacts.chatId, chunk))
+          .all()
+          .map((a) => a.id);
+        for (const artifactChunk of chunkIds(artifactIds)) {
+          tx.delete(chatArtifactVersions)
+            .where(inArray(chatArtifactVersions.artifactId, artifactChunk))
+            .run();
+        }
+        tx.delete(chatArtifacts).where(inArray(chatArtifacts.chatId, chunk)).run();
         tx.delete(messages).where(inArray(messages.chatId, chunk)).run();
         tx.delete(chats).where(inArray(chats.id, chunk)).run();
       }

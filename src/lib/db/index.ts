@@ -598,9 +598,56 @@ export const ensureMcpLogsTable = () => {
   }
 };
 
-// Ensure scratchpad & MCP tables on initial load
+export const ensureChatArtifactsTables = () => {
+  try {
+    sqlite.exec(`
+      CREATE TABLE IF NOT EXISTS chat_artifacts (
+        id TEXT PRIMARY KEY,
+        chat_id TEXT NOT NULL,
+        user_id TEXT,
+        title TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'note',
+        language TEXT,
+        mime_type TEXT NOT NULL DEFAULT 'text/markdown',
+        content TEXT NOT NULL DEFAULT '',
+        docx_style_config TEXT DEFAULT '{}',
+        current_version INTEGER NOT NULL DEFAULT 1,
+        source_message_id TEXT,
+        sources TEXT DEFAULT '[]',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (chat_id) REFERENCES chats(id) ON DELETE CASCADE
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_chat_artifacts_chat_id ON chat_artifacts(chat_id);
+      CREATE INDEX IF NOT EXISTS idx_chat_artifacts_user_id ON chat_artifacts(user_id);
+
+      CREATE TABLE IF NOT EXISTS chat_artifact_versions (
+        id TEXT PRIMARY KEY,
+        artifact_id TEXT NOT NULL,
+        version_number INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'note',
+        summary TEXT,
+        prompt TEXT,
+        author TEXT NOT NULL DEFAULT 'ai',
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (artifact_id) REFERENCES chat_artifacts(id) ON DELETE CASCADE
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_chat_artifact_versions_artifact_id ON chat_artifact_versions(artifact_id);
+    `);
+  } catch (e) {
+    console.warn('ensureChatArtifactsTables error:', e);
+  }
+};
+
+// Ensure scratchpad, artifact & MCP tables on initial load
 if (!isBuildPhase) {
   ensureScratchpadTables();
+  ensureChatArtifactsTables();
   ensureMcpLogsTable();
 }
 

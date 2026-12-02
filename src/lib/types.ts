@@ -176,6 +176,81 @@ export type FlashcardBlock = {
   data: FlashcardSetData;
 };
 
+export type ArtifactKind = 'note' | 'docx' | 'code' | 'diagram' | 'table';
+
+export interface DocxStyleConfig {
+  pageSize?: 'A4' | 'LETTER';
+  includeSources?: boolean;
+  includeMetadata?: boolean;
+  subtitle?: string;
+}
+
+export interface ChatArtifactRecord {
+  id: string;
+  chatId: string;
+  userId?: string | null;
+  title: string;
+  slug: string;
+  kind: ArtifactKind;
+  language?: string | null;
+  mimeType: string;
+  content: string;
+  docxStyleConfig?: DocxStyleConfig;
+  currentVersion: number;
+  sourceMessageId?: string | null;
+  sources?: any[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatArtifactVersionRecord {
+  id: string;
+  artifactId: string;
+  versionNumber: number;
+  title: string;
+  content: string;
+  kind: ArtifactKind;
+  summary?: string | null;
+  prompt?: string | null;
+  author: 'ai' | 'user';
+  createdAt: string;
+}
+
+export interface ArtifactEventData {
+  artifactId: string;
+  title: string;
+  kind: ArtifactKind;
+  action: 'created' | 'updated';
+  versionNumber: number;
+  summary?: string;
+  addedLines?: number;
+  removedLines?: number;
+}
+
+export type ArtifactEventBlock = {
+  id: string;
+  type: 'artifact_event';
+  data: ArtifactEventData;
+};
+
+export interface ChatClarificationData {
+  id: string;
+  question: string;
+  options: string[];
+  status: 'pending' | 'answered' | 'skipped';
+  selectedOption?: string | null;
+  customText?: string | null;
+  originalQuery?: string;
+  targetArtifactId?: string | null;
+  targetKind?: ArtifactKind | null;
+}
+
+export type ClarificationBlock = {
+  id: string;
+  type: 'clarification';
+  data: ChatClarificationData;
+};
+
 export type Block =
   | TextBlock
   | SourceBlock
@@ -183,4 +258,6 @@ export type Block =
   | WidgetBlock
   | ResearchBlock
   | MetricsBlock
-  | FlashcardBlock;
+  | FlashcardBlock
+  | ArtifactEventBlock
+  | ClarificationBlock;

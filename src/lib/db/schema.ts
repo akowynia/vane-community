@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { text, integer, sqliteTable } from 'drizzle-orm/sqlite-core';
-import { Block } from '../types';
+import { Block, DocxStyleConfig } from '../types';
 import { SearchSources } from '../agents/search/types';
 import { CronWebhookConfig } from '../cron/types';
 
@@ -251,6 +251,45 @@ export const scratchpadMessages = sqliteTable('scratchpad_messages', {
   sources: text('sources', { mode: 'json' }).$type<any[]>().default(sql`'[]'`),
   metrics: text('metrics', { mode: 'json' }).$type<any>(),
   selectedText: text('selected_text'),
+  createdAt: text('created_at').notNull(),
+});
+
+export const chatArtifacts = sqliteTable('chat_artifacts', {
+  id: text('id').primaryKey(),
+  chatId: text('chat_id')
+    .notNull()
+    .references(() => chats.id, { onDelete: 'cascade' }),
+  userId: text('user_id'),
+  title: text('title').notNull(),
+  slug: text('slug').notNull(),
+  kind: text('kind').notNull().default('note'),
+  language: text('language'),
+  mimeType: text('mime_type').notNull().default('text/markdown'),
+  content: text('content').notNull().default(''),
+  docxStyleConfig: text('docx_style_config', { mode: 'json' })
+    .$type<DocxStyleConfig>()
+    .default(sql`'{}'`),
+  currentVersion: integer('current_version').notNull().default(1),
+  sourceMessageId: text('source_message_id'),
+  sources: text('sources', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const chatArtifactVersions = sqliteTable('chat_artifact_versions', {
+  id: text('id').primaryKey(),
+  artifactId: text('artifact_id')
+    .notNull()
+    .references(() => chatArtifacts.id, { onDelete: 'cascade' }),
+  versionNumber: integer('version_number').notNull(),
+  title: text('title').notNull(),
+  content: text('content').notNull(),
+  kind: text('kind').notNull().default('note'),
+  summary: text('summary'),
+  prompt: text('prompt'),
+  author: text('author').notNull().default('ai'),
   createdAt: text('created_at').notNull(),
 });
 

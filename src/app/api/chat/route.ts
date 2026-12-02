@@ -40,6 +40,20 @@ const embeddingModelSchema: z.ZodType<ModelWithProvider> = z.object({
   key: z.string({ message: 'Embedding model key must be provided' }),
 });
 
+const artifactOptionsSchema = z
+  .object({
+    targetArtifactId: z.string().nullable().optional(),
+    skipClarification: z.boolean().optional(),
+    clarificationResponse: z
+      .object({
+        question: z.string().optional(),
+        selectedOption: z.string().optional(),
+        customText: z.string().optional(),
+      })
+      .optional(),
+  })
+  .optional();
+
 const bodySchema = z.object({
   message: messageSchema,
   optimizationMode: z.enum(['speed', 'balanced', 'quality', 'deep', 'presentation'], {
@@ -55,6 +69,7 @@ const bodySchema = z.object({
   embeddingModel: embeddingModelSchema,
   systemInstructions: z.string().nullable().optional().default(''),
   waypointId: z.string().nullable().optional(),
+  artifactOptions: artifactOptionsSchema,
 });
 
 type Body = z.infer<typeof bodySchema>;
@@ -362,6 +377,13 @@ export const POST = async (req: Request) => {
               type: 'researchComplete',
             }) + '\n',
           );
+        } else if (data.type === 'artifactUpdated') {
+          safeWrite(
+            JSON.stringify({
+              type: 'artifactUpdated',
+              artifact: data.artifact,
+            }) + '\n',
+          );
         }
       } else if (event === 'end') {
         queueHandle.finish();
@@ -446,6 +468,15 @@ export const POST = async (req: Request) => {
       }
     }
 
+    await ensureChatExists({
+      id: body.message.chatId,
+      sources: body.sources as SearchSources[],
+      fileIds: body.files,
+      query: body.message.content,
+      userId: user?.id || null,
+      waypointId: activeWaypointId,
+    });
+
     // Execute when turn arrives in queue
     (async () => {
       try {
@@ -467,6 +498,8 @@ export const POST = async (req: Request) => {
           chatId: body.message.chatId,
           messageId: body.message.messageId,
           signal: queueHandle.signal,
+          userId: user?.id,
+          artifactOptions: body.artifactOptions,
           config: {
             llm,
             embedding: embedding,
@@ -497,15 +530,6 @@ export const POST = async (req: Request) => {
         } catch { }
       }
     })();
-
-    await ensureChatExists({
-      id: body.message.chatId,
-      sources: body.sources as SearchSources[],
-      fileIds: body.files,
-      query: body.message.content,
-      userId: user?.id || null,
-      waypointId: activeWaypointId,
-    });
 
     return new Response(responseStream.readable, {
       headers: {

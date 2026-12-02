@@ -20,6 +20,8 @@ export interface DocxExportOptions {
   includeMetadata?: boolean;
   author?: string;
   creator?: string;
+  pageSize?: 'A4' | 'LETTER';
+  singleDocumentMode?: boolean;
 }
 
 const escapeXml = (str: any): string => {
@@ -39,6 +41,221 @@ const cleanMarkdownForDocx = (md: string): string => {
   return md
     .replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '')
     .trim();
+};
+
+/**
+ * Parses inline markdown formatting (**bold**, *italic*, `code`, [text](url), ~~strike~~)
+ * into OpenXML <w:r> runs.
+ */
+const renderInlineRuns = (
+  text: string,
+  baseProps: { color?: string; sz?: string; bold?: boolean; italic?: boolean } = {},
+): string => {
+  const color = baseProps.color || '2B2520';
+  const sz = baseProps.sz || '22';
+  const baseBold = baseProps.bold ? '<w:b/>' : '';
+  const baseItalic = baseProps.italic ? '<w:i/>' : '';
+
+  const tokenRegex =
+    /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|_[^_]+_|~~[^~]+~~|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))/g;
+
+  const runs: string[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      const plain = text.slice(lastIndex, match.index);
+      runs.push(`
+        <w:r>
+          <w:rPr>${baseBold}${baseItalic}<w:color w:val="${color}"/><w:sz w:val="${sz}"/></w:rPr>
+          <w:t xml:space="preserve">${escapeXml(plain)}</w:t>
+        </w:r>
+      `);
+    }
+
+    const token = match[0];
+    if (
+      (token.startsWith('**') && token.endsWith('**')) ||
+      (token.startsWith('__') && token.endsWith('__'))
+    ) {
+      const inner = token.slice(2, -2);
+      runs.push(`
+        <w:r>
+          <w:rPr><w:b/>${baseItalic}<w:color w:val="${color}"/><w:sz w:val="${sz}"/></w:rPr>
+          <w:t xml:space="preserve">${escapeXml(inner)}</w:t>
+        </w:r>
+      `);
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      const inner = token.slice(1, -1);
+      runs.push(`
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
+            <w:shd w:val="clear" w:color="auto" w:fill="F3EFE9"/>
+            <w:color w:val="7C2D12"/>
+            <w:sz w:val="${Math.max(16, Number(sz) - 2)}"/>
+          </w:rPr>
+          <w:t xml:space="preserve">${escapeXml(inner)}</w:t>
+        </w:r>
+      `);
+    } else if (
+      (token.startsWith('*') && token.endsWith('*')) ||
+      (token.startsWith('_') && token.endsWith('_'))
+    ) {
+      const inner = token.slice(1, -1);
+      runs.push(`
+        <w:r>
+          <w:rPr>${baseBold}<w:i/><w:color w:val="${color}"/><w:sz w:val="${sz}"/></w:rPr>
+          <w:t xml:space="preserve">${escapeXml(inner)}</w:t>
+        </w:r>
+      `);
+    } else if (token.startsWith('~~') && token.endsWith('~~')) {
+      const inner = token.slice(2, -2);
+      runs.push(`
+        <w:r>
+          <w:rPr>${baseBold}${baseItalic}<w:strike/><w:color w:val="78716C"/><w:sz w:val="${sz}"/></w:rPr>
+          <w:t xml:space="preserve">${escapeXml(inner)}</w:t>
+        </w:r>
+      `);
+    } else if (match[2] && match[3]) {
+      const label = match[2];
+      const url = match[3];
+      runs.push(`
+        <w:r>
+          <w:rPr>${baseBold}${baseItalic}<w:u w:val="single"/><w:color w:val="B8864D"/><w:sz w:val="${sz}"/></w:rPr>
+          <w:t xml:space="preserve">${escapeXml(label)}</w:t>
+        </w:r>
+        <w:r>
+          <w:rPr><w:color w:val="8A7E72"/><w:sz w:val="18"/></w:rPr>
+          <w:t xml:space="preserve"> (${escapeXml(url)})</w:t>
+        </w:r>
+      `);
+    }
+
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < text.length) {
+    const trailing = text.slice(lastIndex);
+    runs.push(`
+      <w:r>
+        <w:rPr>${baseBold}${baseItalic}<w:color w:val="${color}"/><w:sz w:val="${sz}"/></w:rPr>
+        <w:t xml:space="preserve">${escapeXml(trailing)}</w:t>
+      </w:r>
+    `);
+  }
+
+  if (runs.length === 0) {
+    return `<w:r><w:t></w:t></w:r>`;
+  }
+
+  return runs.join('');
+};
+
+const isTableRowLine = (line: string): boolean => {
+  const t = line.trim();
+  return t.startsWith('|') && t.includes('|', 1);
+};
+
+const isTableSeparatorLine = (line: string): boolean => {
+  const t = line.trim();
+  if (!t.startsWith('|')) return false;
+  const cells = t
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((c) => c.trim());
+  return cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+};
+
+const parseTableRowCells = (line: string): string[] => {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((c) => c.trim());
+};
+
+const renderDocxTable = (tableLines: string[]): string => {
+  if (tableLines.length === 0) return '';
+  const rows: string[][] = [];
+  let hasHeader = false;
+
+  for (let i = 0; i < tableLines.length; i++) {
+    if (i === 1 && isTableSeparatorLine(tableLines[i])) {
+      hasHeader = true;
+      continue;
+    }
+    if (isTableSeparatorLine(tableLines[i])) {
+      continue;
+    }
+    rows.push(parseTableRowCells(tableLines[i]));
+  }
+
+  if (rows.length === 0) return '';
+  const colCount = Math.max(...rows.map((r) => r.length), 1);
+  const totalWidthDxa = 9026;
+  const colWidth = Math.floor(totalWidthDxa / colCount);
+
+  const gridCols = Array.from({ length: colCount })
+    .map(() => `<w:gridCol w:w="${colWidth}"/>`)
+    .join('');
+
+  const rowXml = rows
+    .map((cells, rIdx) => {
+      const isHeaderRow = hasHeader && rIdx === 0;
+      const cellXml = Array.from({ length: colCount })
+        .map((_, cIdx) => {
+          const val = cells[cIdx] ?? '';
+          const fill = isHeaderRow ? 'F3ECE2' : rIdx % 2 === 1 ? 'FAF8F5' : 'FFFFFF';
+          return `
+            <w:tc>
+              <w:tcPr>
+                <w:tcW w:w="${colWidth}" w:type="dxa"/>
+                <w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>
+                <w:tcMar>
+                  <w:top w:w="90" w:type="dxa"/>
+                  <w:left w:w="120" w:type="dxa"/>
+                  <w:bottom w:w="90" w:type="dxa"/>
+                  <w:right w:w="120" w:type="dxa"/>
+                </w:tcMar>
+              </w:tcPr>
+              <w:p>
+                <w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>
+                ${renderInlineRuns(val, {
+                  bold: isHeaderRow,
+                  color: isHeaderRow ? '1A1510' : '2B2520',
+                  sz: '20',
+                })}
+              </w:p>
+            </w:tc>
+          `;
+        })
+        .join('');
+      return `<w:tr>${cellXml}</w:tr>`;
+    })
+    .join('');
+
+  return `
+    <w:tbl>
+      <w:tblPr>
+        <w:tblW w:w="${totalWidthDxa}" w:type="dxa"/>
+        <w:tblBorders>
+          <w:top w:val="single" w:sz="6" w:space="0" w:color="D6CEC3"/>
+          <w:left w:val="single" w:sz="6" w:space="0" w:color="D6CEC3"/>
+          <w:bottom w:val="single" w:sz="6" w:space="0" w:color="D6CEC3"/>
+          <w:right w:val="single" w:sz="6" w:space="0" w:color="D6CEC3"/>
+          <w:insideH w:val="single" w:sz="4" w:space="0" w:color="E5DFD6"/>
+          <w:insideV w:val="single" w:sz="4" w:space="0" w:color="E5DFD6"/>
+        </w:tblBorders>
+      </w:tblPr>
+      <w:tblGrid>${gridCols}</w:tblGrid>
+      ${rowXml}
+    </w:tbl>
+    <w:p><w:pPr><w:spacing w:before="80" w:after="80"/></w:pPr></w:p>
+  `;
 };
 
 /**
@@ -103,6 +320,17 @@ const markdownToDocxParagraphs = (rawContent: string): string => {
       continue;
     }
 
+    // Markdown table block
+    if (isTableRowLine(trimmed)) {
+      const tableLines: string[] = [trimmed];
+      while (i + 1 < lines.length && isTableRowLine(lines[i + 1].trim())) {
+        i++;
+        tableLines.push(lines[i].trim());
+      }
+      paragraphs.push(renderDocxTable(tableLines));
+      continue;
+    }
+
     // Empty lines create spaced separation
     if (!trimmed) {
       paragraphs.push(`
@@ -123,14 +351,7 @@ const markdownToDocxParagraphs = (rawContent: string): string => {
             <w:pStyle w:val="Heading1"/>
             <w:spacing w:before="360" w:after="160"/>
           </w:pPr>
-          <w:r>
-            <w:rPr>
-              <w:b/>
-              <w:color w:val="1A1510"/>
-              <w:sz w:val="34"/>
-            </w:rPr>
-            <w:t>${escapeXml(trimmed.replace(/^#\s+/, ''))}</w:t>
-          </w:r>
+          ${renderInlineRuns(trimmed.replace(/^#\s+/, ''), { bold: true, color: '1A1510', sz: '34' })}
         </w:p>
       `);
       continue;
@@ -143,14 +364,7 @@ const markdownToDocxParagraphs = (rawContent: string): string => {
             <w:pStyle w:val="Heading2"/>
             <w:spacing w:before="280" w:after="120"/>
           </w:pPr>
-          <w:r>
-            <w:rPr>
-              <w:b/>
-              <w:color w:val="B8864D"/>
-              <w:sz w:val="28"/>
-            </w:rPr>
-            <w:t>${escapeXml(trimmed.replace(/^##\s+/, ''))}</w:t>
-          </w:r>
+          ${renderInlineRuns(trimmed.replace(/^##\s+/, ''), { bold: true, color: 'B8864D', sz: '28' })}
         </w:p>
       `);
       continue;
@@ -163,14 +377,7 @@ const markdownToDocxParagraphs = (rawContent: string): string => {
             <w:pStyle w:val="Heading3"/>
             <w:spacing w:before="200" w:after="80"/>
           </w:pPr>
-          <w:r>
-            <w:rPr>
-              <w:b/>
-              <w:color w:val="332C24"/>
-              <w:sz w:val="24"/>
-            </w:rPr>
-            <w:t>${escapeXml(trimmed.replace(/^###\s+/, ''))}</w:t>
-          </w:r>
+          ${renderInlineRuns(trimmed.replace(/^###\s+/, ''), { bold: true, color: '332C24', sz: '24' })}
         </w:p>
       `);
       continue;
@@ -188,14 +395,7 @@ const markdownToDocxParagraphs = (rawContent: string): string => {
             <w:ind w:left="400"/>
             <w:spacing w:before="120" w:after="120"/>
           </w:pPr>
-          <w:r>
-            <w:rPr>
-              <w:i/>
-              <w:color w:val="574B3E"/>
-              <w:sz w:val="22"/>
-            </w:rPr>
-            <w:t>${escapeXml(quoteText)}</w:t>
-          </w:r>
+          ${renderInlineRuns(quoteText, { italic: true, color: '574B3E', sz: '22' })}
         </w:p>
       `);
       continue;
@@ -235,13 +435,7 @@ const markdownToDocxParagraphs = (rawContent: string): string => {
             </w:rPr>
             <w:t xml:space="preserve">${isBullet ? '•   ' : trimmed.match(/^\d+\./)?.[0] + '  '}</w:t>
           </w:r>
-          <w:r>
-            <w:rPr>
-              <w:color w:val="2B2520"/>
-              <w:sz w:val="22"/>
-            </w:rPr>
-            <w:t>${escapeXml(listContent)}</w:t>
-          </w:r>
+          ${renderInlineRuns(listContent, { color: '2B2520', sz: '22' })}
         </w:p>
       `);
       continue;
@@ -253,13 +447,7 @@ const markdownToDocxParagraphs = (rawContent: string): string => {
         <w:pPr>
           <w:spacing w:before="80" w:after="80" w:line="276" w:lineRule="auto"/>
         </w:pPr>
-        <w:r>
-          <w:rPr>
-            <w:color w:val="2B2520"/>
-            <w:sz w:val="22"/>
-          </w:rPr>
-          <w:t xml:space="preserve">${escapeXml(trimmed)}</w:t>
-        </w:r>
+        ${renderInlineRuns(trimmed, { color: '2B2520', sz: '22' })}
       </w:p>
     `);
   }
@@ -269,15 +457,17 @@ const markdownToDocxParagraphs = (rawContent: string): string => {
 };
 
 /**
- * Builds the complete OpenXML DOCX document package using JSZip.
+ * Builds the complete OpenXML DOCX archive using JSZip.
  */
-export async function generateDocxBlob(options: DocxExportOptions): Promise<Blob> {
+async function buildDocxZip(options: DocxExportOptions): Promise<JSZip> {
   const {
     documentTitle,
     sections,
     includeSources = true,
     includeMetadata = true,
     author = 'Artur Kowynia',
+    pageSize = 'A4',
+    singleDocumentMode = false,
   } = options;
 
   const zip = new JSZip();
@@ -398,7 +588,11 @@ export async function generateDocxBlob(options: DocxExportOptions): Promise<Blob
           <w:color w:val="78716C"/>
           <w:sz w:val="20"/>
         </w:rPr>
-        <w:t>Vane - Community • ${new Date().toLocaleDateString()} • Items: ${sections.length}</w:t>
+        <w:t>${escapeXml(
+          singleDocumentMode
+            ? `Vane - Community • ${new Date().toLocaleDateString()}`
+            : `Vane - Community • ${new Date().toLocaleDateString()} • Items: ${sections.length}`,
+        )}</w:t>
       </w:r>
     </w:p>
   `);
@@ -418,23 +612,25 @@ export async function generateDocxBlob(options: DocxExportOptions): Promise<Blob
       `);
     }
 
-    // Section Title
-    bodyXmlParts.push(`
-      <w:p>
-        <w:pPr>
-          <w:pStyle w:val="Heading2"/>
-          <w:spacing w:before="240" w:after="100"/>
-        </w:pPr>
-        <w:r>
-          <w:rPr>
-            <w:b/>
-            <w:color w:val="B8864D"/>
-            <w:sz w:val="30"/>
-          </w:rPr>
-          <w:t>[${idx + 1}] ${escapeXml(section.title)}</w:t>
-        </w:r>
-      </w:p>
-    `);
+    // Section Title (skipped in single-document artifact mode when redundant with cover title)
+    if (!singleDocumentMode || idx > 0) {
+      bodyXmlParts.push(`
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="Heading2"/>
+            <w:spacing w:before="240" w:after="100"/>
+          </w:pPr>
+          <w:r>
+            <w:rPr>
+              <w:b/>
+              <w:color w:val="B8864D"/>
+              <w:sz w:val="30"/>
+            </w:rPr>
+            <w:t>${singleDocumentMode ? escapeXml(section.title) : `[${idx + 1}] ${escapeXml(section.title)}`}</w:t>
+          </w:r>
+        </w:p>
+      `);
+    }
 
     // Metadata line if present and enabled
     if (includeMetadata && (section.date || section.subtitle)) {
@@ -515,22 +711,46 @@ export async function generateDocxBlob(options: DocxExportOptions): Promise<Blob
     }
   }
 
+  const pageWidth = pageSize === 'LETTER' ? 12240 : 11906;
+  const pageHeight = pageSize === 'LETTER' ? 15840 : 16838;
+
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <w:body>
     ${bodyXmlParts.join('\n')}
     <w:sectPr>
-      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgSz w:w="${pageWidth}" w:h="${pageHeight}"/>
       <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
     </w:sectPr>
   </w:body>
 </w:document>`;
 
   zip.file('word/document.xml', documentXml);
+  return zip;
+}
 
+/**
+ * Generates a browser-downloadable Blob for a DOCX document.
+ */
+export async function generateDocxBlob(options: DocxExportOptions): Promise<Blob> {
+  const zip = await buildDocxZip(options);
   return await zip.generateAsync({
     type: 'blob',
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 },
+  });
+}
+
+/**
+ * Generates a Uint8Array buffer for server-side DOCX downloads.
+ */
+export async function generateDocxUint8Array(
+  options: DocxExportOptions,
+): Promise<Uint8Array> {
+  const zip = await buildDocxZip(options);
+  return await zip.generateAsync({
+    type: 'uint8array',
     compression: 'DEFLATE',
     compressionOptions: { level: 6 },
   });

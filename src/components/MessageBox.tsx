@@ -25,6 +25,7 @@ import {
   Globe,
   Search,
   Layers,
+  FilePlus2,
 } from 'lucide-react';
 import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
 import Copy from './MessageActions/Copy';
@@ -37,7 +38,12 @@ import ThinkBox from './ThinkBox';
 import { useChat, Section } from '@/lib/hooks/useChat';
 import Citation from './MessageRenderer/Citation';
 import AssistantSteps from './AssistantSteps';
-import { ResearchBlock, SearchWarningResearchBlock } from '@/lib/types';
+import {
+  ArtifactEventBlock,
+  ClarificationBlock,
+  ResearchBlock,
+  SearchWarningResearchBlock,
+} from '@/lib/types';
 import Renderer from './Widgets/Renderer';
 import CodeBlock from './MessageRenderer/CodeBlock';
 import CalloutBlock from './MessageRenderer/CalloutBlock';
@@ -45,6 +51,8 @@ import { useTranslation } from '@/lib/i18n';
 import ErrorBoundary from './ErrorBoundary';
 import FlashcardInlineEditor from './Flashcards/FlashcardInlineEditor';
 import FlashcardDeckViewer from './Flashcards/FlashcardDeckViewer';
+import ChatClarificationBox from './Artifacts/ChatClarificationBox';
+import ArtifactEventCard from './Artifacts/ArtifactEventCard';
 
 const ThinkTagProcessor = ({
   children,
@@ -86,6 +94,10 @@ const MessageBox = ({
     openFlashcardsEditor,
     closeFlashcardsEditor,
     setMessageFlashcards,
+    resolveClarification,
+    setActiveArtifactId,
+    setArtifactsPanelOpen,
+    saveMessageAsArtifact,
   } = useChat();
   const { t } = useTranslation();
   const [hoveredSourceIndex, setHoveredSourceIndex] = React.useState<number | null>(null);
@@ -93,6 +105,15 @@ const MessageBox = ({
   const parsedMessage = section.parsedTextBlocks.join('\n\n');
   const speechMessage = section.speechMessage || '';
   const thinkingEnded = section.thinkingEnded;
+
+  const clarificationBlocks = section.message.responseBlocks.filter(
+    (block): block is ClarificationBlock => block.type === 'clarification',
+  );
+  const artifactEventBlocks = section.message.responseBlocks.filter(
+    (block): block is ArtifactEventBlock => block.type === 'artifact_event',
+  );
+  const hasClarificationOrArtifact =
+    clarificationBlocks.length > 0 || artifactEventBlocks.length > 0;
 
   const sourceBlocks = section.message.responseBlocks.filter(
     (block): block is typeof block & { type: 'source' } =>
@@ -320,6 +341,7 @@ const MessageBox = ({
           )}
 
           {!hasContent &&
+            !hasClarificationOrArtifact &&
             section.message.status !== 'error' &&
             (!loading || !isLast) && (
               <div className="flex flex-col gap-2 p-4 rounded-lg bg-light-secondary dark:bg-dark-secondary border border-light-200 dark:border-dark-200 my-2">
@@ -432,6 +454,36 @@ const MessageBox = ({
                 </div>
               )}
 
+            {clarificationBlocks.map((clarifBlock) => (
+              <ChatClarificationBox
+                key={clarifBlock.id}
+                clarification={clarifBlock.data}
+                disabled={loading}
+                onConfirm={(selectedOption, customText) =>
+                  resolveClarification({
+                    messageId: section.message.messageId,
+                    clarificationId: clarifBlock.data.id,
+                    status: 'answered',
+                    selectedOption,
+                    customText,
+                    originalQuery:
+                      clarifBlock.data.originalQuery || section.message.query,
+                    targetArtifactId: clarifBlock.data.targetArtifactId,
+                  })
+                }
+                onSkip={() =>
+                  resolveClarification({
+                    messageId: section.message.messageId,
+                    clarificationId: clarifBlock.data.id,
+                    status: 'skipped',
+                    originalQuery:
+                      clarifBlock.data.originalQuery || section.message.query,
+                    targetArtifactId: clarifBlock.data.targetArtifactId,
+                  })
+                }
+              />
+            ))}
+
             {hasContent && (
               <>
                 <ErrorBoundary
@@ -453,6 +505,17 @@ const MessageBox = ({
                     {parsedMessage}
                   </Markdown>
                 </ErrorBoundary>
+
+                {artifactEventBlocks.map((artBlock) => (
+                  <ArtifactEventCard
+                    key={artBlock.id}
+                    event={artBlock.data}
+                    onOpenArtifact={(artId) => {
+                      setActiveArtifactId(artId);
+                      setArtifactsPanelOpen(true);
+                    }}
+                  />
+                ))}
 
                 {/* Telemetry metadata: Model, Duration, Tokens, Scraper & Search Engines */}
                 {(section.metrics || scraperEngines.length > 0 || searchEngines.length > 0) && (
@@ -574,6 +637,23 @@ const MessageBox = ({
                       </button>
                     </div>
                     <div className="flex flex-row items-center -mr-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          saveMessageAsArtifact({
+                            title: section.message.query.slice(0, 60) || 'Note',
+                            kind: 'note',
+                            content: parsedMessage,
+                          })
+                        }
+                        title={
+                          t('artifacts.saveMessageAsArtifact') ||
+                          'Save as Artifact'
+                        }
+                        className="p-2 text-black/70 dark:text-white/70 rounded-full hover:bg-light-secondary dark:hover:bg-dark-secondary transition duration-200 hover:text-[#b8864d] dark:hover:text-[#d4a373]"
+                      >
+                        <FilePlus2 size={16} />
+                      </button>
                       <button
                         type="button"
                         onClick={() =>

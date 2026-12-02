@@ -13,6 +13,7 @@ import {
   NotebookPen,
   KeyRound,
   Layers,
+  Files,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSelectedLayoutSegments, useRouter, usePathname } from 'next/navigation';
@@ -113,6 +114,12 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
   };
 
   const navLinks = [
+    {
+      icon: Files,
+      href: '/artifacts',
+      active: segments.includes('artifacts'),
+      label: t('navigation.artifacts') || 'Artifacts',
+    },
     {
       icon: Compass,
       href: '/discover',

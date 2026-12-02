@@ -18,6 +18,16 @@ export type SearchAgentConfig = {
   qualityModeTokenLimit?: number;
 };
 
+export type ArtifactChatOptions = {
+  targetArtifactId?: string | null;
+  skipClarification?: boolean;
+  clarificationResponse?: {
+    question?: string;
+    selectedOption?: string;
+    customText?: string;
+  };
+};
+
 export type SearchAgentInput = {
   chatHistory: ChatTurnMessage[];
   followUp: string;
@@ -28,6 +38,7 @@ export type SearchAgentInput = {
   apiKeyId?: string;
   userId?: string;
   source?: string;
+  artifactOptions?: ArtifactChatOptions;
 };
 
 export type WidgetInput = {

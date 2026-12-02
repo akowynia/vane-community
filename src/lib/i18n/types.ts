@@ -83,6 +83,7 @@ export interface Translations {
     newQuery?: string;
     apiAccess?: string;
     batchSearch?: string;
+    artifacts?: string;
   };
   chat: {
     researchBeginsHere: string;
@@ -1606,5 +1607,46 @@ export interface Translations {
     deletedSuccess: string;
     deleteError: string;
     exportSuccess: string;
+  };
+  artifacts?: {
+    panelTitle: string;
+    openPanel: string;
+    newArtifact: string;
+    newTitlePlaceholder: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    tabPreview: string;
+    tabHistory: string;
+    updateViaChat: string;
+    askChat: string;
+    exportDocx: string;
+    aiUpdatingLock: string;
+    restore: string;
+    diffTitle: string;
+    docxPreviewBanner: string;
+    createdSuccess: string;
+    savedSuccess: string;
+    revertedSuccess: string;
+    deletedSuccess: string;
+    targetSelectedToast: string;
+    targetingPill: string;
+    openInPanel: string;
+    createdVersion: string;
+    updatedVersion: string;
+    clarificationTitle: string;
+    clarificationBadge: string;
+    clarificationCustomPlaceholder: string;
+    clarificationSkipBtn: string;
+    clarificationConfirmBtn: string;
+    clarificationSkippedSummary: string;
+    saveMessageAsArtifact: string;
+    hubTitle: string;
+    hubSubtitle: string;
+    hubEmpty: string;
+    searchPlaceholder: string;
+    kindNote: string;
+    kindCode: string;
+    kindDiagram: string;
+    kindTable: string;
   };
 }

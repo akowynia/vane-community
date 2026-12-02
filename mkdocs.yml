@@ -98,6 +98,7 @@ nav:
           - Bulk & Selective Deletion: architecture/BULK_DELETE_MODE.md
           - Bulk Selection & Multi-Format Export: architecture/BULK_EXPORT_MODE.md
           - Chat Flashcards & Anki CSV Export: architecture/CHAT_FLASHCARDS.md
+          - Chat Artifacts & Document Workspace: architecture/CHAT_ARTIFACTS.md
           - PDF Export Customization: architecture/PDF_EXPORT_CUSTOMIZATION.md
           - UI Themes: architecture/UI_THEMES.md
           - Localization System: architecture/LOCALIZATION.md

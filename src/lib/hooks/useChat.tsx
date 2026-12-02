@@ -1,7 +1,13 @@
 'use client';
 
 import { Message } from '@/components/ChatWindow';
-import { Block, FlashcardSetData } from '@/lib/types';
+import {
+  ArtifactKind,
+  Block,
+  ChatArtifactRecord,
+  FlashcardSetData,
+} from '@/lib/types';
+import { ArtifactChatOptions } from '@/lib/agents/search/types';
 import {
   createContext,
   useCallback,
@@ -69,6 +75,7 @@ type ChatContext = {
     rewrite?: boolean,
     modelOverride?: { key: string; providerId: string },
     waypointIdOverride?: string | null,
+    artifactOptions?: ArtifactChatOptions,
   ) => Promise<void>;
   rewrite: (
     messageId: string,
@@ -94,6 +101,28 @@ type ChatContext = {
     targetMessageId: string,
     flashcards: FlashcardSetData | null,
   ) => void;
+  artifacts: ChatArtifactRecord[];
+  activeArtifactId: string | null;
+  setActiveArtifactId: (id: string | null) => void;
+  targetArtifactId: string | null;
+  setTargetArtifactId: (id: string | null) => void;
+  artifactsPanelOpen: boolean;
+  setArtifactsPanelOpen: (open: boolean) => void;
+  refreshArtifacts: (targetChatId?: string) => Promise<void>;
+  resolveClarification: (params: {
+    messageId: string;
+    clarificationId: string;
+    status: 'answered' | 'skipped';
+    selectedOption?: string;
+    customText?: string;
+    originalQuery: string;
+    targetArtifactId?: string | null;
+  }) => Promise<void>;
+  saveMessageAsArtifact: (params: {
+    title: string;
+    kind: ArtifactKind;
+    content: string;
+  }) => Promise<void>;
 };
 
 export interface File {
@@ -384,6 +413,16 @@ export const chatContext = createContext<ChatContext>({
   openFlashcardsEditor: () => {},
   closeFlashcardsEditor: () => {},
   setMessageFlashcards: () => {},
+  artifacts: [],
+  activeArtifactId: null,
+  setActiveArtifactId: () => {},
+  targetArtifactId: null,
+  setTargetArtifactId: () => {},
+  artifactsPanelOpen: false,
+  setArtifactsPanelOpen: () => {},
+  refreshArtifacts: async () => {},
+  resolveClarification: async () => {},
+  saveMessageAsArtifact: async () => {},
 });
 
 export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
@@ -434,6 +473,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [flashcardsAnchorMessageId, setFlashcardsAnchorMessageId] = useState<
     string | null
   >(null);
+  const [artifacts, setArtifacts] = useState<ChatArtifactRecord[]>([]);
+  const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
+  const [targetArtifactId, setTargetArtifactId] = useState<string | null>(null);
+  const [artifactsPanelOpen, setArtifactsPanelOpen] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const [researchEnded, setResearchEnded] = useState(false);
@@ -836,6 +879,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     setInputMessage('');
     setFlashcardsEditorOpen(false);
     setFlashcardsAnchorMessageId(null);
+    setArtifacts([]);
+    setActiveArtifactId(null);
+    setTargetArtifactId(null);
+    setArtifactsPanelOpen(false);
     const wpFromUrl =
       typeof window !== 'undefined'
         ? new URLSearchParams(window.location.search).get('waypoint')
@@ -868,11 +915,41 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       setNewChatCreated(false);
       setFlashcardsEditorOpen(false);
       setFlashcardsAnchorMessageId(null);
+      setArtifacts([]);
+      setActiveArtifactId(null);
+      setTargetArtifactId(null);
+      setArtifactsPanelOpen(false);
     } else if (!params.chatId && previousParamsChatIdRef.current) {
       previousParamsChatIdRef.current = undefined;
       resetChat();
     }
   }, [params.chatId, resetChat, abortReconnect]);
+
+  const refreshArtifacts = useCallback(
+    async (targetChatId?: string) => {
+      const idToUse = targetChatId || chatId;
+      if (!idToUse) return;
+      try {
+        const res = await fetch(`/api/chats/${idToUse}/artifacts`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const list: ChatArtifactRecord[] = Array.isArray(data.artifacts)
+          ? data.artifacts
+          : [];
+        setArtifacts(list);
+        if (list.length > 0) {
+          setActiveArtifactId((prev) =>
+            prev && list.some((a) => a.id === prev) ? prev : list[0].id,
+          );
+        } else {
+          setActiveArtifactId(null);
+        }
+      } catch (err) {
+        console.warn('Failed to refresh chat artifacts:', err);
+      }
+    },
+    [chatId],
+  );
 
   useEffect(() => {
     if (
@@ -893,6 +970,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         setWaypointId,
         setWaypointInfo,
       );
+      refreshArtifacts(chatId).then(() => {});
     } else if (!chatId) {
       setNewChatCreated(true);
       setIsMessagesLoaded(true);
@@ -900,6 +978,13 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId, isMessagesLoaded, newChatCreated, messages.length]);
+
+  // Auto-open artifacts panel on desktop when artifacts exist upon initial load
+  useEffect(() => {
+    if (artifacts.length > 0 && typeof window !== 'undefined' && window.innerWidth >= 1280) {
+      setArtifactsPanelOpen(true);
+    }
+  }, [artifacts.length]);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -1046,13 +1131,32 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
         if (
           (data.block.type === 'source' && data.block.data.length > 0) ||
-          data.block.type === 'text'
+          data.block.type === 'text' ||
+          data.block.type === 'clarification' ||
+          data.block.type === 'artifact_event'
         ) {
           setMessageAppeared(true);
-          if (data.block.type === 'text') {
+          if (
+            data.block.type === 'text' ||
+            data.block.type === 'clarification' ||
+            data.block.type === 'artifact_event'
+          ) {
             setResearchEnded(true);
           }
         }
+      }
+
+      if (data.type === 'artifactUpdated' && data.artifact) {
+        const updatedArtifact = data.artifact as ChatArtifactRecord;
+        setArtifacts((prev) => {
+          const idx = prev.findIndex((a) => a.id === updatedArtifact.id);
+          if (idx === -1) return [updatedArtifact, ...prev];
+          const next = [...prev];
+          next[idx] = updatedArtifact;
+          return next;
+        });
+        setActiveArtifactId(updatedArtifact.id);
+        setArtifactsPanelOpen(true);
       }
 
       if (data.type === 'updateBlock') {
@@ -1291,10 +1395,18 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     rewrite = false,
     modelOverride,
     waypointIdOverride,
+    artifactOptions,
   ) => {
     if (loading || !message) return;
     setFlashcardsEditorOpen(false);
     setFlashcardsAnchorMessageId(null);
+    const effectiveTargetArtifactId =
+      artifactOptions?.targetArtifactId !== undefined
+        ? artifactOptions.targetArtifactId
+        : targetArtifactId;
+    if (!artifactOptions?.targetArtifactId && targetArtifactId) {
+      setTargetArtifactId(null);
+    }
     abortReconnect();
     setLoading(true);
     setResearchEnded(false);
@@ -1397,6 +1509,16 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           },
           systemInstructions: localStorage.getItem('systemInstructions'),
           waypointId: effectiveWaypointId || undefined,
+          artifactOptions:
+            effectiveTargetArtifactId ||
+            artifactOptions?.skipClarification ||
+            artifactOptions?.clarificationResponse
+              ? {
+                  targetArtifactId: effectiveTargetArtifactId || null,
+                  skipClarification: artifactOptions?.skipClarification,
+                  clarificationResponse: artifactOptions?.clarificationResponse,
+                }
+              : undefined,
         }),
       });
 
@@ -1462,6 +1584,118 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const resolveClarification: ChatContext['resolveClarification'] = async ({
+    messageId,
+    clarificationId,
+    status,
+    selectedOption,
+    customText,
+    originalQuery,
+    targetArtifactId: clarifTargetId,
+  }) => {
+    if (loading) return;
+
+    setMessages((prev) =>
+      prev.map((msg) => {
+        if (msg.messageId !== messageId) return msg;
+        return {
+          ...msg,
+          responseBlocks: (msg.responseBlocks || []).map((b) =>
+            b.type === 'clarification' && b.data.id === clarificationId
+              ? {
+                  ...b,
+                  data: {
+                    ...b.data,
+                    status,
+                    selectedOption: selectedOption ?? null,
+                    customText: customText ?? null,
+                  },
+                }
+              : b,
+          ),
+        };
+      }),
+    );
+
+    if (chatId) {
+      try {
+        await fetch(
+          `/api/chats/${chatId}/messages/${messageId}/clarification`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              clarificationId,
+              status,
+              selectedOption: selectedOption ?? null,
+              customText: customText ?? null,
+            }),
+          },
+        );
+      } catch (err) {
+        console.warn('Failed to persist clarification state:', err);
+      }
+    }
+
+    const activeBlock = messagesRef.current
+      .find((m) => m.messageId === messageId)
+      ?.responseBlocks?.find(
+        (b) => b.type === 'clarification' && b.data.id === clarificationId,
+      );
+    const question =
+      activeBlock && activeBlock.type === 'clarification'
+        ? activeBlock.data.question
+        : undefined;
+
+    await sendMessage(
+      originalQuery,
+      undefined,
+      false,
+      undefined,
+      undefined,
+      {
+        targetArtifactId: clarifTargetId ?? null,
+        skipClarification: true,
+        clarificationResponse:
+          status === 'answered'
+            ? {
+                question,
+                selectedOption,
+                customText,
+              }
+            : undefined,
+      },
+    );
+  };
+
+  const saveMessageAsArtifact: ChatContext['saveMessageAsArtifact'] = async ({
+    title,
+    kind,
+    content,
+  }) => {
+    if (!chatId) return;
+    try {
+      const res = await fetch(`/api/chats/${chatId}/artifacts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, kind, content }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Failed to save artifact');
+      }
+      const data = await res.json();
+      if (data.artifact) {
+        setArtifacts((prev) => [data.artifact, ...prev]);
+        setActiveArtifactId(data.artifact.id);
+        setArtifactsPanelOpen(true);
+        toast.success(`Saved "${data.artifact.title}"`);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to save artifact');
+    }
+  };
+
   return (
     <chatContext.Provider
       value={{
@@ -1508,6 +1742,16 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         openFlashcardsEditor,
         closeFlashcardsEditor,
         setMessageFlashcards,
+        artifacts,
+        activeArtifactId,
+        setActiveArtifactId,
+        targetArtifactId,
+        setTargetArtifactId,
+        artifactsPanelOpen,
+        setArtifactsPanelOpen,
+        refreshArtifacts,
+        resolveClarification,
+        saveMessageAsArtifact,
       }}
     >
       {children}

@@ -7,11 +7,30 @@ import { WidgetExecutor } from './widgets';
 import db from '@/lib/db';
 import { messages } from '@/lib/db/schema';
 import { and, eq, gt } from 'drizzle-orm';
-import { TextBlock, MetricsBlock } from '@/lib/types';
+import {
+  TextBlock,
+  MetricsBlock,
+  ClarificationBlock,
+  ArtifactEventBlock,
+  ChatArtifactRecord,
+} from '@/lib/types';
 import { getTokenCount } from '@/lib/utils/splitText';
 import { recordLlmMetric } from '@/lib/stats/tracker';
 import deepResearchEngine from '@/lib/agents/deep-research';
 import presentonEngine from '@/lib/agents/presenton';
+import {
+  createChatArtifact,
+  listArtifactsForChat,
+  updateChatArtifactWithVersion,
+} from '@/lib/artifacts/service';
+import {
+  ArtifactIntentResult,
+  buildArtifactWriterInstructions,
+  evaluateArtifactIntentAndClarification,
+  extractArtifactUpdate,
+  shouldEvaluateArtifactIntent,
+  stripArtifactTagForDisplay,
+} from '@/lib/agents/artifacts/intentAndClarifier';
 
 class SearchAgent {
   async searchAsync(session: SessionManager, input: SearchAgentInput) {
@@ -165,7 +184,89 @@ class SearchAgent {
         return;
       }
 
-      const classification = await classify({
+      // Artifact intent detection & optional clarification gate
+      const existingChatArtifacts = await listArtifactsForChat(input.chatId);
+      let artifactIntent: ArtifactIntentResult | null = null;
+      let targetArtifact: ChatArtifactRecord | null = null;
+
+      const evaluateArtifacts = shouldEvaluateArtifactIntent({
+        query: input.followUp,
+        existingArtifacts: existingChatArtifacts,
+        targetArtifactId: input.artifactOptions?.targetArtifactId,
+        hasClarificationResponse: Boolean(
+          input.artifactOptions?.clarificationResponse,
+        ),
+      });
+
+      if (evaluateArtifacts) {
+        const recentHistoryText = input.chatHistory
+          .slice(-4)
+          .map((m) => `${m.role}: ${(m.content || '').slice(0, 600)}`)
+          .join('\n');
+
+        artifactIntent = await evaluateArtifactIntentAndClarification({
+          query: input.followUp,
+          existingArtifacts: existingChatArtifacts,
+          targetArtifactId: input.artifactOptions?.targetArtifactId,
+          skipClarification: input.artifactOptions?.skipClarification,
+          clarificationResponse: input.artifactOptions?.clarificationResponse,
+          recentHistoryText,
+          llm: input.config.llm,
+          providerId: input.config.providerId,
+          modelKey: input.config.modelKey,
+        });
+
+        if (artifactIntent.intent !== 'none') {
+          if (artifactIntent.targetArtifactId) {
+            targetArtifact =
+              existingChatArtifacts.find(
+                (a) => a.id === artifactIntent!.targetArtifactId,
+              ) || null;
+          }
+
+          if (artifactIntent.needsClarification) {
+            const clarifBlock: ClarificationBlock = {
+              id: crypto.randomUUID(),
+              type: 'clarification',
+              data: {
+                id: crypto.randomUUID(),
+                question: artifactIntent.question,
+                options: artifactIntent.options,
+                status: 'pending',
+                originalQuery: input.followUp,
+                targetArtifactId: artifactIntent.targetArtifactId,
+                targetKind: artifactIntent.kind,
+              },
+            };
+
+            session.emit('data', { type: 'researchComplete' });
+            session.emitBlock(clarifBlock);
+            session.emit('end', {});
+
+            await db
+              .update(messages)
+              .set({
+                status: 'completed',
+                responseBlocks: session.getAllBlocks(),
+              })
+              .where(
+                and(
+                  eq(messages.chatId, input.chatId),
+                  eq(messages.messageId, input.messageId),
+                ),
+              )
+              .execute();
+
+            return;
+          }
+        }
+      }
+
+      const isArtifactTurn = Boolean(
+        artifactIntent && artifactIntent.intent !== 'none',
+      );
+
+      let classification = await classify({
         chatHistory: input.chatHistory,
         enabledSources: input.config.sources,
         query: input.followUp,
@@ -173,6 +274,16 @@ class SearchAgent {
         providerId: input.config.providerId,
         modelKey: input.config.modelKey,
       });
+
+      if (isArtifactTurn && artifactIntent && !artifactIntent.needsResearch) {
+        classification = {
+          ...classification,
+          classification: {
+            ...classification.classification,
+            skipSearch: true,
+          },
+        };
+      }
 
       const widgetPromise = WidgetExecutor.executeAll({
         classification,
@@ -303,11 +414,32 @@ class SearchAgent {
         })
         .join('\n-------------\n');
 
+      const artifactWriterPrompt =
+        isArtifactTurn && artifactIntent && artifactIntent.intent !== 'none'
+          ? buildArtifactWriterInstructions({
+              intent: artifactIntent.intent,
+              kind: targetArtifact?.kind || artifactIntent.kind,
+              suggestedTitle: artifactIntent.suggestedTitle,
+              language: targetArtifact?.language || artifactIntent.language,
+              targetArtifact,
+              clarificationResponse: input.artifactOptions?.clarificationResponse,
+            })
+          : '';
+
+      const effectiveSystemInstructions = [
+        input.config.systemInstructions !== 'None'
+          ? input.config.systemInstructions
+          : '',
+        artifactWriterPrompt,
+      ]
+        .filter(Boolean)
+        .join('\n\n') || 'None';
+
       const buildWriterPrompt = (ctx: string) => {
         const finalContextWithWidgets = `<search_results note="These are the search results and assistant can cite these">\n${ctx}\n</search_results>\n<widgets_result noteForAssistant="Its output is already showed to the user, assistant can use this information to answer the query but do not CITE this as a souce">\n${widgetContext}\n</widgets_result>`;
         return getWriterPrompt(
           finalContextWithWidgets,
-          input.config.systemInstructions,
+          effectiveSystemInstructions,
           input.config.mode,
           searchResults?.isTokenLimitReached,
         );
@@ -365,11 +497,15 @@ class SearchAgent {
 
           fullResponseText += chunk.contentChunk;
 
+          const visibleChunkText = isArtifactTurn
+            ? stripArtifactTagForDisplay(fullResponseText)
+            : fullResponseText;
+
           if (!activeResponseBlockId) {
             const block: TextBlock = {
               id: crypto.randomUUID(),
               type: 'text',
-              data: chunk.contentChunk,
+              data: visibleChunkText,
             };
 
             session.emitBlock(block);
@@ -382,7 +518,7 @@ class SearchAgent {
               continue;
             }
 
-            block.data += chunk.contentChunk;
+            block.data = visibleChunkText;
 
             session.updateBlock(block.id, [
               {
@@ -401,19 +537,119 @@ class SearchAgent {
         // Sanitize citations if any hallucinated source indices were generated
         const maxSourcesCount = searchResults?.searchFindings?.length || 0;
         const sanitizedResponse = sanitizeCitations(fullResponseText, maxSourcesCount);
-        if (sanitizedResponse !== fullResponseText && activeResponseBlockId) {
+        if (sanitizedResponse !== fullResponseText) {
+          fullResponseText = sanitizedResponse;
+        }
+
+        // Persist artifact update if an artifact operation completed without abort
+        if (
+          isArtifactTurn &&
+          artifactIntent &&
+          artifactIntent.intent !== 'none' &&
+          !input.signal?.aborted
+        ) {
+          const parsedArtifact = extractArtifactUpdate(fullResponseText, {
+            title: targetArtifact?.title || artifactIntent.suggestedTitle,
+            kind: targetArtifact?.kind || artifactIntent.kind,
+            language: targetArtifact?.language || artifactIntent.language,
+          });
+
+          if (parsedArtifact) {
+            if (activeResponseBlockId) {
+              const block = session.getBlock(activeResponseBlockId) as TextBlock | null;
+              if (block) {
+                block.data = parsedArtifact.chatDisplayText;
+                session.updateBlock(block.id, [
+                  {
+                    op: 'replace',
+                    path: '/data',
+                    value: parsedArtifact.chatDisplayText,
+                  },
+                ]);
+              }
+            }
+
+            const sourcesList = searchResults?.searchFindings || [];
+
+            if (targetArtifact) {
+              const updatedRes = await updateChatArtifactWithVersion({
+                artifactId: targetArtifact.id,
+                title: parsedArtifact.title,
+                kind: parsedArtifact.kind,
+                language: parsedArtifact.language,
+                content: parsedArtifact.content,
+                sourceMessageId: input.messageId,
+                sources: sourcesList,
+                prompt: input.followUp,
+                summary: parsedArtifact.summary,
+                author: 'ai',
+              });
+
+              const eventBlock: ArtifactEventBlock = {
+                id: crypto.randomUUID(),
+                type: 'artifact_event',
+                data: {
+                  artifactId: updatedRes.artifact.id,
+                  title: updatedRes.artifact.title,
+                  kind: updatedRes.artifact.kind,
+                  action: 'updated',
+                  versionNumber: updatedRes.versionNumber,
+                  summary: parsedArtifact.summary,
+                  addedLines: updatedRes.addedLines,
+                  removedLines: updatedRes.removedLines,
+                },
+              };
+              session.emitBlock(eventBlock);
+              session.emit('data', {
+                type: 'artifactUpdated',
+                artifact: updatedRes.artifact,
+              });
+            } else {
+              const createdRes = await createChatArtifact({
+                chatId: input.chatId,
+                userId: input.userId || null,
+                title: parsedArtifact.title,
+                kind: parsedArtifact.kind,
+                language: parsedArtifact.language,
+                content: parsedArtifact.content,
+                sourceMessageId: input.messageId,
+                sources: sourcesList,
+                prompt: input.followUp,
+                summary: parsedArtifact.summary,
+                author: 'ai',
+              });
+
+              const eventBlock: ArtifactEventBlock = {
+                id: crypto.randomUUID(),
+                type: 'artifact_event',
+                data: {
+                  artifactId: createdRes.artifact.id,
+                  title: createdRes.artifact.title,
+                  kind: createdRes.artifact.kind,
+                  action: 'created',
+                  versionNumber: createdRes.versionNumber,
+                  summary: parsedArtifact.summary,
+                },
+              };
+              session.emitBlock(eventBlock);
+              session.emit('data', {
+                type: 'artifactUpdated',
+                artifact: createdRes.artifact,
+              });
+            }
+          }
+        } else if (activeResponseBlockId) {
           const block = session.getBlock(activeResponseBlockId) as TextBlock | null;
-          if (block) {
-            block.data = sanitizedResponse;
+          if (block && block.data !== fullResponseText) {
+            block.data = fullResponseText;
             session.updateBlock(block.id, [
               {
                 op: 'replace',
                 path: '/data',
-                value: sanitizedResponse,
+                value: fullResponseText,
               },
             ]);
           }
-          fullResponseText = sanitizedResponse;
         }
 
         const totalDurationMs = Math.round(performance.now() - streamStartTime);
