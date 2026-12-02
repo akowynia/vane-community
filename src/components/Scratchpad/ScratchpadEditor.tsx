@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useMemo, useDeferredValue } from 'react';
+import React, { useRef, useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
 import {
   Bold,
   Italic,
@@ -28,7 +28,7 @@ import {
   ChevronRight,
   ListFilter,
 } from 'lucide-react';
-import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
+import { compiler, MarkdownToJSX, RuleType } from 'markdown-to-jsx';
 import CodeBlock from '../MessageRenderer/CodeBlock';
 import ErrorBoundary from '../ErrorBoundary';
 import { useTranslation } from '@/lib/i18n';
@@ -38,6 +38,26 @@ import {
   replaceBatchSection,
   BatchSection,
 } from '@/lib/scratchpad/batchSections';
+import { escapeRawHtmlOutsideCode } from '@/lib/markdown/sanitize';
+
+interface CompiledMarkdownViewProps {
+  content: string;
+  options: MarkdownToJSX.Options;
+  annotate: (node: React.ReactNode, allowCitations: boolean, keyPrefix: string) => React.ReactNode;
+}
+
+const CompiledMarkdownView: React.FC<CompiledMarkdownViewProps> = React.memo(
+  ({ content, options, annotate }) => {
+    const compiled = useMemo(
+      () => compiler(escapeRawHtmlOutsideCode(content), options),
+      [content, options],
+    );
+
+    return <>{annotate(compiled, true, 'md')}</>;
+  },
+);
+
+CompiledMarkdownView.displayName = 'CompiledMarkdownView';
 
 interface ScratchpadEditorProps {
   content: string;
@@ -126,12 +146,6 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
     }
   };
 
-  const isLargeDocument = Boolean(
-    !isQueriesMode &&
-      deferredContent &&
-      (deferredContent.length > 10000 || (deferredContent.match(/(?:^|\n)#\s+/g) || []).length >= 4),
-  );
-
   // Detect separate query/note sections for bulk batch documents in full mode
   const detectedSections = useMemo(() => {
     if (isQueriesMode || !deferredContent) return null;
@@ -190,229 +204,316 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
 
   const isLocked = Boolean(readOnly || isGenerating);
 
-  // Helper to process markdown lines with citations without regex backtracking
-  const processMarkdownString = (rawText: string, isBulk: boolean): string => {
-    if (!rawText) return '';
-
-    const lines = rawText.split('\n');
-    let inCodeBlock = false;
-
-    const processedLines = lines.map((line) => {
-      // Toggle code block state - never alter text inside code blocks
-      if (line.trim().startsWith('```')) {
-        inCodeBlock = !inCodeBlock;
-        return line;
-      }
-      if (inCodeBlock) return line;
-
-      // Never modify heading lines - preserve Markdown headers
-      if (line.trim().startsWith('#')) {
-        return line;
-      }
-
-      // Skip table delimiter rows
-      if (/^\s*\|?\s*[:\-]+(?:\s*\|\s*[:\-]+)+\s*\|?\s*$/.test(line)) {
-        return line;
-      }
-
-      // For large bulk documents, avoid expensive backtracking across sentences
-      if (isBulk) {
-        let lineWithCitations = line.replace(/(?<![a-zA-Z0-9_-])\[([\d,\s]+)\]/g, (match, numbersStr) => {
-          const numbers = numbersStr.split(',').map((n: string) => n.trim()).filter(Boolean);
-          const primaryNum = numbers[0];
-          return `<span className="citation-badge" data-source="${primaryNum}" data-sources="${numbers.join(',')}">${primaryNum}</span>`;
-        });
-        lineWithCitations = lineWithCitations.replace(/<(?!\/?(?:span|div|p|a|b|i|strong|em|br|hr|code|pre|table|thead|tbody|tr|th|td|ul|ol|li)\b[^>]*>)/gi, '&lt;');
-        return lineWithCitations;
-      }
-
-      // Check if line is a table row (contains pipes)
-      if (line.includes('|')) {
-        const cells = line.split('|');
-        const processedCells = cells.map((cell, idx) => {
-          if ((idx === 0 || idx === cells.length - 1) && !cell.trim()) {
-            return cell;
-          }
-
-          let cellText = cell;
-          const cellCitationRegex = /([^.\n?!;:*#_`]*?)\s*\[([\d,\s]+)\]/g;
-          cellText = cellText.replace(cellCitationRegex, (match, clause, numbersStr) => {
-            const numbers = numbersStr.split(',').map((n: string) => n.trim()).filter(Boolean);
-            const primaryNum = numbers[0];
-            const trimmedClause = clause.trim();
-            if (!trimmedClause) {
-              return `<span className="citation-badge" data-source="${primaryNum}" data-sources="${numbers.join(',')}">${primaryNum}</span>`;
-            }
-            return `<span className="citation-wrapper" data-sources="${numbers.join(',')}">${clause} <span className="citation-badge" data-source="${primaryNum}">${primaryNum}</span></span>`;
-          });
-          return cellText;
-        });
-        return processedCells.join('|');
-      }
-
-      // Regular lines (prose, list items)
-      let processedLine = line;
-      const lineCitationRegex = /([^.\n?!;:#>|]+?)\s*\[([\d,\s]+)\]/g;
-      processedLine = processedLine.replace(lineCitationRegex, (match, sentence, numbersStr) => {
-        const numbers = numbersStr.split(',').map((n: string) => n.trim()).filter(Boolean);
-        const primaryNum = numbers[0];
-        return `<span className="citation-wrapper" data-sources="${numbers.join(',')}">${sentence} <span className="citation-badge" data-source="${primaryNum}">${primaryNum}</span></span>`;
-      });
-
-      // Also handle isolated citation tags if any remain
-      processedLine = processedLine.replace(/(?<![a-zA-Z0-9_-])\[([\d,\s]+)\]/g, (match, numbersStr) => {
-        const numbers = numbersStr.split(',').map((n: string) => n.trim()).filter(Boolean);
-        const primaryNum = numbers[0];
-        return `<span className="citation-badge" data-source="${primaryNum}" data-sources="${numbers.join(',')}">${primaryNum}</span>`;
-      });
-
-      return processedLine;
-    });
-
-    let result = processedLines.join('\n');
-
-    // Highlight user selected snippet if present in document without breaking table markup
-    if (selectedText && selectedText.trim().length > 1) {
-      const trimmed = selectedText.trim();
-      if (!trimmed.includes('\n') && !trimmed.includes('|')) {
-        const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        try {
-          const selRegex = new RegExp(`(${escaped})`, 'gi');
-          result = result.replace(selRegex, '<span data-selected="true">$1</span>');
-        } catch {}
-      }
+  // Scroll editor and preview back to top when switching between batch queries
+  useEffect(() => {
+    if (previewContainerRef.current) {
+      previewContainerRef.current.scrollTop = 0;
     }
+    if (textareaRef.current) {
+      textareaRef.current.scrollTop = 0;
+    }
+  }, [currentActiveQueryIndex, currentBatchViewMode]);
 
-    result = result.replace(/<(?!\/?(?:span|div|p|a|b|i|strong|em|br|hr|code|pre|table|thead|tbody|tr|th|td|ul|ol|li)\b[^>]*>)/gi, '&lt;');
-    return result;
-  };
+  // Linear-time helpers for citation badges, source hover highlighting, and selection highlighting
+  const renderHighlightedFragment = useCallback(
+    (fragment: string, keyPrefix: string): React.ReactNode => {
+      if (!fragment) return null;
 
-  // Process markdown text so that sentences with citations and user selection are wrapped
-  const processedPreviewContent = useMemo(() => {
-    return processMarkdownString(deferredContent, isLargeDocument);
-  }, [deferredContent, selectedText, isLargeDocument]);
+      const trimmedSelection = selectedText?.trim() || '';
+      const shouldHighlightSelection =
+        trimmedSelection.length > 1 &&
+        !trimmedSelection.includes('\n') &&
+        !trimmedSelection.includes('|');
 
-  const markdownOverrides: MarkdownToJSX.Options = {
-    overrides: {
-      table: {
-        component: ({ children, ...props }: any) => (
-          <div className="w-full my-4 overflow-x-auto rounded-xl border border-light-200 dark:border-[#2a241d] bg-light-secondary/20 dark:bg-[#16120f]/40 shadow-sm">
-            <table className="w-full min-w-full border-collapse text-left text-xs sm:text-sm" {...props}>
+      const renderWithSelection = (segment: string, segKey: string): React.ReactNode => {
+        if (!shouldHighlightSelection) return segment;
+        const lowerSeg = segment.toLowerCase();
+        const lowerSel = trimmedSelection.toLowerCase();
+        let cursor = 0;
+        let matchIdx = lowerSeg.indexOf(lowerSel, cursor);
+        if (matchIdx === -1) return segment;
+
+        const parts: React.ReactNode[] = [];
+        let partIdx = 0;
+        while (matchIdx !== -1) {
+          if (matchIdx > cursor) {
+            parts.push(segment.slice(cursor, matchIdx));
+          }
+          const matchedText = segment.slice(matchIdx, matchIdx + trimmedSelection.length);
+          parts.push(
+            <span
+              key={`${segKey}-sel-${partIdx++}`}
+              data-selected="true"
+              className="bg-[#b8864d]/25 dark:bg-[#b8864d]/30 text-stone-900 dark:text-stone-100 ring-2 ring-[#b8864d]/60 rounded-md px-1.5 py-0.5 font-medium shadow-sm transition-all inline"
+            >
+              {matchedText}
+            </span>,
+          );
+          cursor = matchIdx + trimmedSelection.length;
+          matchIdx = lowerSeg.indexOf(lowerSel, cursor);
+        }
+        if (cursor < segment.length) {
+          parts.push(segment.slice(cursor));
+        }
+        return parts;
+      };
+
+      const brParts = fragment.split(/(<br\s*\/?>)/gi);
+      if (brParts.length === 1) {
+        return renderWithSelection(fragment, keyPrefix);
+      }
+
+      return brParts.map((part, idx) =>
+        /^<br\s*\/?>$/i.test(part) ? (
+          <br key={`${keyPrefix}-br-${idx}`} />
+        ) : (
+          <React.Fragment key={`${keyPrefix}-seg-${idx}`}>
+            {renderWithSelection(part, `${keyPrefix}-${idx}`)}
+          </React.Fragment>
+        ),
+      );
+    },
+    [selectedText],
+  );
+
+  const renderTextWithCitations = useCallback(
+    (text: string, keyPrefix: string, allowCitations: boolean): React.ReactNode => {
+      if (!text) return text;
+      if (!allowCitations) {
+        return renderHighlightedFragment(text, keyPrefix);
+      }
+
+      // Linear regex with disjoint delimiters to avoid backtracking
+      const citationClusterRe = /(?:\s*\[\s*\d+(?:\s*,\s*\d+)*\s*\])+/g;
+      const singleBracketRe = /\[\s*(\d+(?:\s*,\s*\d+)*)\s*\]/g;
+      const nodes: React.ReactNode[] = [];
+      let lastEnd = 0;
+      let clusterIdx = 0;
+      let match: RegExpExecArray | null;
+
+      while ((match = citationClusterRe.exec(text)) !== null) {
+        const rawCluster = match[0];
+        singleBracketRe.lastIndex = 0;
+        const numbers: number[] = [];
+        let bracketMatch: RegExpExecArray | null;
+
+        while ((bracketMatch = singleBracketRe.exec(rawCluster)) !== null) {
+          const parsed = bracketMatch[1]
+            .split(',')
+            .map((n) => parseInt(n.trim(), 10))
+            .filter((n) => Number.isFinite(n) && n >= 1);
+          numbers.push(...parsed);
+        }
+
+        if (numbers.length === 0) {
+          continue;
+        }
+
+        const prefix = text.slice(lastEnd, match.index);
+        let boundaryIdx = 0;
+        for (let i = prefix.length - 1; i >= 0; i--) {
+          const ch = prefix[i];
+          const isSentenceDot =
+            ch === '.' && (i + 1 >= prefix.length || /\s/.test(prefix[i + 1]));
+          if (
+            isSentenceDot ||
+            ch === '\n' ||
+            ch === '?' ||
+            ch === '!' ||
+            ch === ';' ||
+            ch === ':' ||
+            ch === '#' ||
+            ch === '>' ||
+            ch === '|'
+          ) {
+            boundaryIdx = i + 1;
+            break;
+          }
+        }
+
+        const beforeSentence = prefix.slice(0, boundaryIdx);
+        const sentenceText = prefix.slice(boundaryIdx);
+
+        if (beforeSentence) {
+          nodes.push(
+            <React.Fragment key={`${keyPrefix}-pre-${clusterIdx}`}>
+              {renderHighlightedFragment(beforeSentence, `${keyPrefix}-pre-${clusterIdx}`)}
+            </React.Fragment>,
+          );
+        }
+
+        const isSentenceHighlighted =
+          hoveredSourceIndex !== null &&
+          hoveredSourceIndex !== undefined &&
+          numbers.includes(hoveredSourceIndex);
+
+        if (sentenceText) {
+          nodes.push(
+            isSentenceHighlighted ? (
+              <span
+                key={`${keyPrefix}-sent-${clusterIdx}`}
+                className="transition-all duration-200 inline bg-amber-300/60 dark:bg-amber-400/40 text-stone-950 dark:text-stone-50 ring-2 ring-amber-400/90 rounded-md px-1.5 py-0.5 font-semibold shadow-md animate-pulse"
+              >
+                {renderHighlightedFragment(sentenceText, `${keyPrefix}-sent-${clusterIdx}`)}
+              </span>
+            ) : (
+              <React.Fragment key={`${keyPrefix}-sent-${clusterIdx}`}>
+                {renderHighlightedFragment(sentenceText, `${keyPrefix}-sent-${clusterIdx}`)}
+              </React.Fragment>
+            ),
+          );
+        }
+
+        numbers.forEach((sourceNum, badgeIdx) => {
+          const isBadgeHighlighted = hoveredSourceIndex === sourceNum;
+          nodes.push(
+            <button
+              key={`${keyPrefix}-badge-${clusterIdx}-${badgeIdx}`}
+              type="button"
+              onMouseEnter={() => onHoverCitation?.(sourceNum)}
+              onMouseLeave={() => onHoverCitation?.(null)}
+              onClick={() => onAskAiAboutSelection?.(`Regarding source [${sourceNum}]`)}
+              title={`Source [${sourceNum}]`}
+              className={`inline-flex items-center justify-center mx-1 px-1.5 py-0.2 text-[10px] font-bold rounded-md border align-super cursor-pointer transition-all ${
+                isBadgeHighlighted
+                  ? 'bg-amber-400 text-stone-950 border-amber-500 scale-110 shadow-sm font-extrabold ring-1 ring-amber-500'
+                  : 'text-[#b8864d] bg-[#b8864d]/10 hover:bg-[#b8864d]/25 border-[#b8864d]/30'
+              }`}
+            >
+              [{sourceNum}]
+            </button>,
+          );
+        });
+
+        lastEnd = match.index + rawCluster.length;
+        clusterIdx++;
+      }
+
+      if (nodes.length === 0) {
+        return renderHighlightedFragment(text, keyPrefix);
+      }
+
+      if (lastEnd < text.length) {
+        nodes.push(
+          <React.Fragment key={`${keyPrefix}-tail`}>
+            {renderHighlightedFragment(text.slice(lastEnd), `${keyPrefix}-tail`)}
+          </React.Fragment>,
+        );
+      }
+
+      return nodes;
+    },
+    [hoveredSourceIndex, onAskAiAboutSelection, onHoverCitation, renderHighlightedFragment],
+  );
+
+  const markdownOverrides: MarkdownToJSX.Options = useMemo(() => {
+    return {
+      overrides: {
+        table: {
+          component: ({ children, ...props }: any) => (
+            <div className="w-full my-4 overflow-x-auto rounded-xl border border-light-200 dark:border-[#2a241d] bg-light-secondary/20 dark:bg-[#16120f]/40 shadow-sm">
+              <table className="w-full min-w-full border-collapse text-left text-xs sm:text-sm" {...props}>
+                {children}
+              </table>
+            </div>
+          ),
+        },
+        thead: {
+          component: ({ children, ...props }: any) => (
+            <thead className="bg-light-secondary/80 dark:bg-[#1f1a15] text-stone-900 dark:text-stone-100 border-b border-light-200 dark:border-[#2a241d] font-semibold" {...props}>
               {children}
-            </table>
-          </div>
-        ),
-      },
-      thead: {
-        component: ({ children, ...props }: any) => (
-          <thead className="bg-light-secondary/80 dark:bg-[#1f1a15] text-stone-900 dark:text-stone-100 border-b border-light-200 dark:border-[#2a241d] font-semibold" {...props}>
-            {children}
-          </thead>
-        ),
-      },
-      th: {
-        component: ({ children, ...props }: any) => (
-          <th className="px-3.5 py-2.5 font-semibold text-stone-900 dark:text-stone-100 border-r border-light-200/60 dark:border-[#2a241d]/60 last:border-r-0 whitespace-nowrap" {...props}>
-            {children}
-          </th>
-        ),
-      },
-      tbody: {
-        component: ({ children, ...props }: any) => (
-          <tbody className="divide-y divide-light-200/60 dark:divide-[#2a241d]/60" {...props}>
-            {children}
-          </tbody>
-        ),
-      },
-      tr: {
-        component: ({ children, ...props }: any) => (
-          <tr className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors" {...props}>
-            {children}
-          </tr>
-        ),
-      },
-      td: {
-        component: ({ children, ...props }: any) => (
-          <td className="px-3.5 py-2.5 text-stone-700 dark:text-stone-300 border-r border-light-200/40 dark:border-[#2a241d]/40 last:border-r-0 align-top break-words" {...props}>
-            {children}
-          </td>
-        ),
-      },
-      span: {
-        component: ({ className, 'data-sources': dataSources, 'data-source': dataSource, 'data-selected': dataSelected, children, ...props }: any) => {
-          if (dataSelected) {
-            return (
-              <span
-                {...props}
-                className="bg-[#b8864d]/25 dark:bg-[#b8864d]/30 text-stone-900 dark:text-stone-100 ring-2 ring-[#b8864d]/60 rounded-md px-1.5 py-0.5 font-medium shadow-sm transition-all inline"
-              >
-                {children}
-              </span>
-            );
-          }
-
-          if (dataSources) {
-            const sourcesList = String(dataSources).split(',').map((n) => parseInt(n.trim(), 10));
-            const isHighlighted = hoveredSourceIndex !== null && hoveredSourceIndex !== undefined && sourcesList.includes(hoveredSourceIndex);
-
-            return (
-              <span
-                {...props}
-                className={`transition-all duration-200 inline ${
-                  isHighlighted
-                    ? 'bg-amber-300/60 dark:bg-amber-400/40 text-stone-950 dark:text-stone-50 ring-2 ring-amber-400/90 rounded-md px-1.5 py-0.5 font-semibold shadow-md animate-pulse'
-                    : ''
-                }`}
-              >
-                {children}
-              </span>
-            );
-          }
-
-          if (dataSource) {
-            const sourceNum = parseInt(String(dataSource), 10);
-            const isHighlighted = hoveredSourceIndex === sourceNum;
-
-            return (
-              <button
-                type="button"
-                onMouseEnter={() => onHoverCitation?.(sourceNum)}
-                onMouseLeave={() => onHoverCitation?.(null)}
-                onClick={() => onAskAiAboutSelection?.(`Regarding source [${sourceNum}]`)}
-                title={`Source [${sourceNum}]`}
-                className={`inline-flex items-center justify-center mx-1 px-1.5 py-0.2 text-[10px] font-bold rounded-md border align-super cursor-pointer transition-all ${
-                  isHighlighted
-                    ? 'bg-amber-400 text-stone-950 border-amber-500 scale-110 shadow-sm font-extrabold ring-1 ring-amber-500'
-                    : 'text-[#b8864d] bg-[#b8864d]/10 hover:bg-[#b8864d]/25 border-[#b8864d]/30'
-                }`}
-              >
-                [{sourceNum}]
-              </button>
-            );
-          }
-
-          return <span className={className} {...props}>{children}</span>;
+            </thead>
+          ),
+        },
+        th: {
+          component: ({ children, ...props }: any) => (
+            <th className="px-3.5 py-2.5 font-semibold text-stone-900 dark:text-stone-100 border-r border-light-200/60 dark:border-[#2a241d]/60 last:border-r-0 whitespace-nowrap" {...props}>
+              {children}
+            </th>
+          ),
+        },
+        tbody: {
+          component: ({ children, ...props }: any) => (
+            <tbody className="divide-y divide-light-200/60 dark:divide-[#2a241d]/60" {...props}>
+              {children}
+            </tbody>
+          ),
+        },
+        tr: {
+          component: ({ children, ...props }: any) => (
+            <tr className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors" {...props}>
+              {children}
+            </tr>
+          ),
+        },
+        td: {
+          component: ({ children, ...props }: any) => (
+            <td className="px-3.5 py-2.5 text-stone-700 dark:text-stone-300 border-r border-light-200/40 dark:border-[#2a241d]/40 last:border-r-0 align-top break-words" {...props}>
+              {children}
+            </td>
+          ),
         },
       },
-    },
-    renderRule(next, node, renderChildren, state) {
-      if (node.type === RuleType.codeInline) {
-        return (
-          <code key={state.key} className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-xs text-[#b8864d]">
-            {node.text ?? ''}
-          </code>
+      renderRule(next, node, renderChildren, state) {
+        // Unwrap unresolved [N][M] reference-link fallbacks back into plain strings so adjacent citations coalesce cleanly
+        if (node.type === RuleType.refLink) {
+          const rendered = next();
+          if (
+            React.isValidElement<{ children?: React.ReactNode }>(rendered) &&
+            rendered.type === 'span' &&
+            typeof rendered.props?.children === 'string'
+          ) {
+            return rendered.props.children;
+          }
+          return rendered;
+        }
+        if (node.type === RuleType.codeInline) {
+          return (
+            <code key={state.key} className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-xs text-[#b8864d]">
+              {node.text ?? ''}
+            </code>
+          );
+        }
+        if (node.type === RuleType.codeBlock) {
+          return (
+            <CodeBlock key={state.key} language={node.lang || ''}>
+              {node.text ?? ''}
+            </CodeBlock>
+          );
+        }
+        return next();
+      },
+    };
+  }, []);
+
+  const annotateElementTree = useCallback(
+    (node: React.ReactNode, allowCitations: boolean, keyPrefix: string): React.ReactNode => {
+      if (typeof node === 'string') {
+        return renderTextWithCitations(node, keyPrefix, allowCitations);
+      }
+      if (Array.isArray(node)) {
+        return node.map((child, idx) =>
+          annotateElementTree(child, allowCitations, `${keyPrefix}-${idx}`),
         );
       }
-      if (node.type === RuleType.codeBlock) {
-        return (
-          <CodeBlock key={state.key} language={node.lang || ''}>
-            {node.text ?? ''}
-          </CodeBlock>
+      if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+        if (node.type === CodeBlock || node.type === 'code' || node.type === 'pre') {
+          return node;
+        }
+        const isHeading = typeof node.type === 'string' && /^h[1-6]$/.test(node.type);
+        if (node.props?.children === undefined) {
+          return node;
+        }
+        return React.cloneElement(
+          node,
+          undefined,
+          annotateElementTree(node.props.children, allowCitations && !isHeading, keyPrefix),
         );
       }
-      return next();
+      return node;
     },
-  };
+    [renderTextWithCitations],
+  );
 
   const handleTextSelect = () => {
     if (!textareaRef.current) return;
@@ -878,7 +979,6 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
                         : detectedSections.slice(sectionPage * pageSize, (sectionPage + 1) * pageSize)
                       ).map((secText, idx) => {
                         const actualIdx = showAllSections ? idx : sectionPage * pageSize + idx;
-                        const processedSec = processMarkdownString(secText, isLargeDocument);
                         return (
                           <div
                             key={actualIdx}
@@ -891,9 +991,11 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
                                 </div>
                               }
                             >
-                              <Markdown options={markdownOverrides}>
-                                {processedSec}
-                              </Markdown>
+                              <CompiledMarkdownView
+                                content={secText}
+                                options={markdownOverrides}
+                                annotate={annotateElementTree}
+                              />
                             </ErrorBoundary>
                           </div>
                         );
@@ -950,11 +1052,15 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
                     <ErrorBoundary
                       fallback={
                         <div className="whitespace-pre-wrap font-sans text-stone-900 dark:text-stone-100">
-                          {processedPreviewContent || content}
+                          {deferredContent}
                         </div>
                       }
                     >
-                      <Markdown options={markdownOverrides}>{processedPreviewContent || content}</Markdown>
+                      <CompiledMarkdownView
+                        content={deferredContent}
+                        options={markdownOverrides}
+                        annotate={annotateElementTree}
+                      />
                     </ErrorBoundary>
                   </div>
                 )}

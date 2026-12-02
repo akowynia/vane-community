@@ -843,6 +843,7 @@ const ScratchpadWorkspacePage = () => {
             onClearChat={handleClearChat}
             isClearingChat={isClearingChat}
             onSelectQueryScope={(idx) => {
+              setSelectedText(null);
               if (idx === null) {
                 setBatchViewMode('full');
               } else {
@@ -890,11 +891,15 @@ const ScratchpadWorkspacePage = () => {
                 isBatch={isBatchDocument}
                 activeQueryIndex={activeQueryIndex ?? 0}
                 onSelectQueryIndex={(idx) => {
+                  setSelectedText(null);
                   setActiveQueryIndex(idx);
                   setBatchViewMode('queries');
                 }}
                 batchViewMode={batchViewMode}
-                onChangeBatchViewMode={setBatchViewMode}
+                onChangeBatchViewMode={(mode) => {
+                  setSelectedText(null);
+                  setBatchViewMode(mode);
+                }}
                 onAskAiAboutSelection={(text) => {
                   setSelectedText(text);
                   if (text && isBatchDocument && parsedSections.length > 0) {

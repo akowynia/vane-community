@@ -57,6 +57,7 @@ import { useBatchSearch } from '@/lib/batch-search/context';
 import { DeleteConfirmDialog } from '@/components/BulkDelete/DeleteConfirmDialog';
 import { BulkExportDialog } from '@/components/BulkExport/BulkExportDialog';
 import { cleanExportText } from '@/lib/export/bulkExportHelper';
+import { escapeRawHtmlOutsideCode } from '@/lib/markdown/sanitize';
 
 interface BatchItemRowProps {
   item: BatchQueryItem;
@@ -1691,7 +1692,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                           )}
                           <div className="prose prose-sm dark:prose-invert max-w-none text-xs leading-relaxed text-stone-700 dark:text-stone-300">
                             <Markdown options={noteMarkdownOverrides}>
-                              {(item.response || '').replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '').trim()}
+                              {escapeRawHtmlOutsideCode(
+                                (item.response || '').replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '').trim(),
+                              )}
                             </Markdown>
                           </div>
                         </div>
