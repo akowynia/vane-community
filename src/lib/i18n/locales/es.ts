@@ -692,6 +692,8 @@ export const es: Translations = {
     logoutFailed: 'Error al cerrar sesión',
     usernamePlaceholder: 'Introduce tu usuario',
     roleLabel: 'Rol',
+    loginRequiredTitle: 'Inicio de sesión requerido',
+    loginRequiredDesc: 'Inicia sesión para ver los modelos de IA y proveedores disponibles y comenzar a chatear.',
   },
   waypoints: {
     notFoundToast: 'Espacio no encontrado.',
@@ -1060,6 +1062,7 @@ export const es: Translations = {
     viewQueue: 'Ver Cola',
     adminOnlyToggle: 'Solo los administradores pueden cambiar la configuración de la cola.',
     adminBadge: 'Solo admin',
+    privateTask: 'Tarea privada',
   },
   scratchpad: {
     title: 'Bloc de notas',

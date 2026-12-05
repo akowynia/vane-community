@@ -692,6 +692,8 @@ export const it: Translations = {
     logoutFailed: 'Errore durante la disconnessione',
     usernamePlaceholder: 'Inserisci il nome utente',
     roleLabel: 'Ruolo',
+    loginRequiredTitle: 'Accesso richiesto',
+    loginRequiredDesc: 'Accedi per visualizzare i modelli AI e i provider disponibili e iniziare a chattare.',
   },
   waypoints: {
     notFoundToast: 'Spazio non trovato.',
@@ -1060,6 +1062,7 @@ export const it: Translations = {
     viewQueue: 'Visualizza Coda',
     adminOnlyToggle: 'Solo gli amministratori possono modificare la configurazione della coda.',
     adminBadge: 'Solo admin',
+    privateTask: 'Attività privata',
   },
   scratchpad: {
     title: 'Taccuino',

@@ -50,6 +50,7 @@ export const LoginDialog = ({
       setPassword('');
       setIsOpen(false);
       onAuthChange();
+      window.dispatchEvent(new CustomEvent('auth-changed'));
     } catch (err: any) {
       toast.error(err.message || t('auth.loginFailed') || 'Failed to log in');
     } finally {
@@ -64,6 +65,7 @@ export const LoginDialog = ({
       toast.success(t('auth.logoutSuccess') || 'Logged out');
       setIsOpen(false);
       onAuthChange();
+      window.dispatchEvent(new CustomEvent('auth-changed'));
     } catch (err) {
       toast.error(t('auth.logoutFailed') || 'Failed to log out');
     } finally {

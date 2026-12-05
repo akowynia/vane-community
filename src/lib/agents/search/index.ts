@@ -99,6 +99,8 @@ class SearchAgent {
         let deepTimeToFirstTokenMs: number | undefined;
         let deepTextBlockId: string | null = null;
         let deepSourcesEmitted = false;
+        let lastDeepStreamUpdateAt = 0;
+        const DEEP_STREAM_UPDATE_INTERVAL_MS = 120;
 
         const emitDeepSourcesAndComplete = (
           sources: Array<{
@@ -156,21 +158,27 @@ class SearchAgent {
                 };
                 session.emitBlock(block);
                 deepTextBlockId = block.id;
+                lastDeepStreamUpdateAt = performance.now();
               } else {
-                const block = session.getBlock(deepTextBlockId) as TextBlock | null;
-                if (block) {
-                  block.data = fullTextSoFar;
-                  session.updateBlock(block.id, [
-                    {
-                      op: 'replace',
-                      path: '/data',
-                      value: fullTextSoFar,
-                    },
-                  ]);
+                const now = performance.now();
+                if (now - lastDeepStreamUpdateAt >= DEEP_STREAM_UPDATE_INTERVAL_MS) {
+                  lastDeepStreamUpdateAt = now;
+                  const block = session.getBlock(deepTextBlockId) as TextBlock | null;
+                  if (block) {
+                    block.data = fullTextSoFar;
+                    session.updateBlock(block.id, [
+                      {
+                        op: 'replace',
+                        path: '/data',
+                        value: fullTextSoFar,
+                      },
+                    ]);
+                  }
                 }
               }
             },
             onWhitepaperReset: () => {
+              lastDeepStreamUpdateAt = 0;
               if (deepTextBlockId) {
                 const block = session.getBlock(deepTextBlockId) as TextBlock | null;
                 if (block) {

@@ -692,6 +692,8 @@ export const ja: Translations = {
     logoutFailed: 'ログアウト中にエラーが発生しました',
     usernamePlaceholder: 'ユーザー名を入力',
     roleLabel: '役割',
+    loginRequiredTitle: 'サインインが必要です',
+    loginRequiredDesc: '利用可能なAIモデルやプロバイダーを表示してチャットを開始するにはサインインしてください。',
   },
   waypoints: {
     notFoundToast: 'スペースが見つかりません。',
@@ -1060,6 +1062,7 @@ export const ja: Translations = {
     viewQueue: 'キューを表示',
     adminOnlyToggle: 'キューの設定を変更できるのは管理者のみです。',
     adminBadge: '管理者のみ',
+    privateTask: '非公開タスク',
   },
   scratchpad: {
     title: 'スクラッチパッド',

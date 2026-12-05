@@ -692,6 +692,8 @@ export const uk: Translations = {
     logoutFailed: 'Помилка під час виходу',
     usernamePlaceholder: "Введіть ім'я користувача",
     roleLabel: 'Роль',
+    loginRequiredTitle: 'Потрібен вхід',
+    loginRequiredDesc: 'Увійдіть, щоб переглядати доступні моделі ШІ та провайдерів і розпочати чат.',
   },
   waypoints: {
     notFoundToast: 'Простір не знайдено.',
@@ -1060,6 +1062,7 @@ export const uk: Translations = {
     viewQueue: 'Показати чергу',
     adminOnlyToggle: 'Тільки адміністратори можуть змінювати конфігурацію черги.',
     adminBadge: 'Тільки адмін',
+    privateTask: 'Приватне завдання',
   },
   scratchpad: {
     title: 'Чернетка',

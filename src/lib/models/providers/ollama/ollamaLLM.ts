@@ -52,7 +52,7 @@ const createOllamaFetch = (
   const dispatcher = getOllamaAgent(timeoutMs);
 
   return (input, init) => {
-    const signals: AbortSignal[] = [AbortSignal.timeout(timeoutMs)];
+    const signals: AbortSignal[] = [];
     if (init?.signal) {
       signals.push(init.signal);
     }
@@ -62,7 +62,11 @@ const createOllamaFetch = (
     }
 
     const combinedSignal =
-      signals.length === 1 ? signals[0] : AbortSignal.any(signals);
+      signals.length === 0
+        ? undefined
+        : signals.length === 1
+          ? signals[0]
+          : AbortSignal.any(signals);
 
     return undiciFetch(input as any, {
       ...(init as any),
@@ -276,6 +280,10 @@ class OllamaLLM extends BaseLLM<OllamaConfig> {
 
     let isThinking = false;
     let hasEmittedThinkOpen = false;
+    let receivedDone = false;
+    let doneReason: string | undefined;
+    let evalCount: number | undefined;
+    let promptEvalCount: number | undefined;
 
     try {
       for await (const chunk of stream) {
@@ -312,10 +320,16 @@ class OllamaLLM extends BaseLLM<OllamaConfig> {
           textChunk += contentDelta;
         }
 
-        if (chunk.done && isThinking) {
-          isThinking = false;
-          if (!textChunk.includes('</think>')) {
-            textChunk += '\n</think>\n\n';
+        if (chunk.done) {
+          receivedDone = true;
+          doneReason = (chunk as any).done_reason;
+          evalCount = (chunk as any).eval_count;
+          promptEvalCount = (chunk as any).prompt_eval_count;
+          if (isThinking) {
+            isThinking = false;
+            if (!textChunk.includes('</think>')) {
+              textChunk += '\n</think>\n\n';
+            }
           }
         }
 
@@ -335,8 +349,41 @@ class OllamaLLM extends BaseLLM<OllamaConfig> {
           done: chunk.done,
           additionalInfo: {
             reasoning: chunk.message.thinking,
+            ...(chunk.done
+              ? {
+                  doneReason,
+                  evalCount,
+                  promptEvalCount,
+                  truncated: doneReason === 'length',
+                }
+              : {}),
           },
         };
+      }
+
+      if (!input.signal?.aborted && !receivedDone) {
+        console.warn(
+          `[OllamaLLM] Stream for model "${this.config.model}" closed without done=true (premature EOF).`,
+        );
+        const closingThink = isThinking ? '\n</think>\n\n' : '';
+        isThinking = false;
+        yield {
+          contentChunk: closingThink,
+          toolCallChunk: [],
+          done: true,
+          additionalInfo: {
+            doneReason: 'premature_eof',
+            truncated: true,
+          },
+        };
+      } else if (
+        receivedDone &&
+        doneReason &&
+        doneReason !== 'stop'
+      ) {
+        console.warn(
+          `[OllamaLLM] Stream for model "${this.config.model}" finished with done_reason="${doneReason}" (eval_count=${evalCount ?? 'unknown'}, prompt_eval_count=${promptEvalCount ?? 'unknown'}).`,
+        );
       }
 
       if (isThinking && !input.signal?.aborted) {

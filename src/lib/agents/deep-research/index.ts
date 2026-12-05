@@ -16,6 +16,22 @@ const MAX_PLAN_HYPOTHESES = 4;
 const MAX_QUERIES_PER_HYPOTHESIS = 3;
 const MAX_QUERY_LENGTH = 300;
 const MAX_WHITEPAPER_FINDINGS = 25;
+const MAX_SYNTHESIS_CONTINUATIONS = 2;
+
+export const stripOverlapPrefix = (
+  existing: string,
+  addition: string,
+): string => {
+  if (!existing || !addition) return addition;
+  const tail = existing.slice(-200);
+  const maxCheck = Math.min(tail.length, addition.length);
+  for (let len = maxCheck; len >= 16; len--) {
+    if (tail.endsWith(addition.slice(0, len))) {
+      return addition.slice(len);
+    }
+  }
+  return addition;
+};
 
 const createAbortError = () =>
   new DOMException('The operation was aborted.', 'AbortError');
@@ -599,12 +615,32 @@ Instructions:
     let fullWhitepaper = '';
     let hasEmittedContent = false;
 
+    interface SynthesisStreamResult {
+      text: string;
+      doneReason?: string;
+      truncated: boolean;
+      evalCount?: number;
+      promptEvalCount?: number;
+    }
+
     const runSynthesisStream = async (
       systemMsg: string,
       synthesisPrompt: string,
-    ): Promise<string> => {
-      options.onPromptBuilt?.(`${systemMsg}\n${synthesisPrompt}`);
-      let fullText = '';
+      existingPrefix = '',
+    ): Promise<SynthesisStreamResult> => {
+      if (!existingPrefix) {
+        options.onPromptBuilt?.(`${systemMsg}\n${synthesisPrompt}`);
+      }
+      let fullText = existingPrefix;
+      let addedText = '';
+      let doneReason: string | undefined;
+      let truncated = false;
+      let evalCount: number | undefined;
+      let promptEvalCount: number | undefined;
+
+      // Buffer the start of a continuation briefly so any overlapping seam can be stripped cleanly
+      let pendingOverlapBuffer = '';
+      let overlapResolved = !existingPrefix;
 
       const stream = llm.streamText({
         messages: [
@@ -618,22 +654,74 @@ Instructions:
         if (options.signal?.aborted) {
           throw createAbortError();
         }
+        if (chunk.additionalInfo) {
+          if (chunk.additionalInfo.doneReason !== undefined) {
+            doneReason = chunk.additionalInfo.doneReason;
+          }
+          if (chunk.additionalInfo.truncated !== undefined) {
+            truncated = Boolean(chunk.additionalInfo.truncated);
+          }
+          if (chunk.additionalInfo.evalCount !== undefined) {
+            evalCount = chunk.additionalInfo.evalCount;
+          }
+          if (chunk.additionalInfo.promptEvalCount !== undefined) {
+            promptEvalCount = chunk.additionalInfo.promptEvalCount;
+          }
+        }
         if (chunk.contentChunk) {
           hasEmittedContent = true;
-          fullText += chunk.contentChunk;
-          options.onChunk?.(fullText, chunk.contentChunk);
+          if (!overlapResolved) {
+            pendingOverlapBuffer += chunk.contentChunk;
+            if (pendingOverlapBuffer.length >= 200) {
+              const cleaned = stripOverlapPrefix(
+                existingPrefix,
+                pendingOverlapBuffer,
+              );
+              overlapResolved = true;
+              pendingOverlapBuffer = '';
+              if (cleaned) {
+                addedText += cleaned;
+                fullText += cleaned;
+                options.onChunk?.(fullText, cleaned);
+              }
+            }
+          } else {
+            addedText += chunk.contentChunk;
+            fullText += chunk.contentChunk;
+            options.onChunk?.(fullText, chunk.contentChunk);
+          }
+        }
+      }
+
+      if (!overlapResolved && pendingOverlapBuffer) {
+        const cleaned = stripOverlapPrefix(
+          existingPrefix,
+          pendingOverlapBuffer,
+        );
+        if (cleaned) {
+          addedText += cleaned;
+          fullText += cleaned;
+          options.onChunk?.(fullText, cleaned);
         }
       }
 
       throwIfAborted(options.signal);
-      return fullText;
+      return {
+        text: existingPrefix ? addedText : fullText,
+        doneReason,
+        truncated,
+        evalCount,
+        promptEvalCount,
+      };
     };
 
     const primaryEvidence = buildEvidenceBlock(findings, 1200, maxEvidenceTokens);
     const { systemMsg, synthesisPrompt } = buildPrompts(primaryEvidence);
+    let streamResult: SynthesisStreamResult;
 
     try {
-      fullWhitepaper = await runSynthesisStream(systemMsg, synthesisPrompt);
+      streamResult = await runSynthesisStream(systemMsg, synthesisPrompt);
+      fullWhitepaper = streamResult.text;
     } catch (streamErr: any) {
       if (isAbortError(streamErr, options.signal)) {
         throw createAbortError();
@@ -654,10 +742,11 @@ Instructions:
           Math.min(maxEvidenceTokens, 3000),
         );
         const fallback = buildPrompts(conciseEvidence);
-        fullWhitepaper = await runSynthesisStream(
+        streamResult = await runSynthesisStream(
           fallback.systemMsg,
           fallback.synthesisPrompt,
         );
+        fullWhitepaper = streamResult.text;
       } else {
         throw streamErr;
       }
@@ -666,6 +755,87 @@ Instructions:
     if (!fullWhitepaper.trim()) {
       throw new Error('Deep Research synthesis returned an empty response.');
     }
+
+    let lastDoneReason = streamResult.doneReason;
+    let lastEvalCount = streamResult.evalCount;
+    let lastPromptEvalCount = streamResult.promptEvalCount;
+    let isTruncated =
+      streamResult.truncated ||
+      lastDoneReason === 'length' ||
+      lastDoneReason === 'premature_eof';
+    let continuationsUsed = 0;
+
+    while (
+      isTruncated &&
+      continuationsUsed < MAX_SYNTHESIS_CONTINUATIONS &&
+      fullWhitepaper.trim().length > 200 &&
+      !options.signal?.aborted
+    ) {
+      continuationsUsed++;
+      console.warn(
+        `[DeepResearch] Whitepaper synthesis truncated (done_reason=${lastDoneReason ?? 'unknown'}, eval_count=${lastEvalCount ?? 'unknown'}, chars=${fullWhitepaper.length}). Attempting continuation ${continuationsUsed}/${MAX_SYNTHESIS_CONTINUATIONS}...`,
+      );
+
+      const tailContext = fullWhitepaper.slice(-2000);
+      const continuationPrompt = `Continue writing the research whitepaper on "${query}" seamlessly from the exact cut-off point below.
+
+Rules:
+- Match the exact same language as the existing text.
+- Do NOT repeat, summarize, or rewrite anything already written.
+- Resume immediately from the last character/sentence below and complete all remaining sections, including ## References if not yet written.
+- Only cite source indices that were already established in the evidence base.
+
+Last excerpt of the report so far:
+"""
+${tailContext}
+"""`;
+
+      try {
+        const contResult = await runSynthesisStream(
+          systemMsg,
+          continuationPrompt,
+          fullWhitepaper,
+        );
+        if (!contResult.text.trim()) {
+          isTruncated = false;
+          break;
+        }
+        fullWhitepaper += contResult.text;
+        lastDoneReason = contResult.doneReason;
+        if (contResult.evalCount !== undefined) {
+          lastEvalCount = (lastEvalCount || 0) + contResult.evalCount;
+        }
+        if (contResult.promptEvalCount !== undefined) {
+          lastPromptEvalCount = contResult.promptEvalCount;
+        }
+        isTruncated =
+          contResult.truncated ||
+          lastDoneReason === 'length' ||
+          lastDoneReason === 'premature_eof';
+      } catch (contErr) {
+        if (isAbortError(contErr, options.signal)) {
+          throw createAbortError();
+        }
+        console.warn(
+          '[DeepResearch] Continuation attempt failed; preserving generated content so far:',
+          contErr,
+        );
+        break;
+      }
+    }
+
+    if (
+      isTruncated &&
+      (lastDoneReason === 'length' || lastDoneReason === 'premature_eof')
+    ) {
+      const truncationNote = `\n\n---\n\n> **Note:** Output generation ended early due to model output/stream limits (${lastDoneReason}). You can ask to continue the remaining sections.`;
+      fullWhitepaper += truncationNote;
+      options.onChunk?.(fullWhitepaper, truncationNote);
+    }
+
+    console.info(
+      `[DeepResearch] Whitepaper synthesis finished (done_reason=${lastDoneReason ?? 'unknown'}, eval_count=${lastEvalCount ?? 'unknown'}, prompt_eval_count=${lastPromptEvalCount ?? 'unknown'}, continuations=${continuationsUsed}, chars=${fullWhitepaper.length}).`,
+    );
 
     return fullWhitepaper;
   }

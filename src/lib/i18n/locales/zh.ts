@@ -691,6 +691,8 @@ export const zh: Translations = {
     logoutFailed: '退出登录时出错',
     usernamePlaceholder: '请输入用户名',
     roleLabel: '角色',
+    loginRequiredTitle: '需要登录',
+    loginRequiredDesc: '请登录以查看可用的 AI 模型和提供商并开始对话。',
   },
   waypoints: {
     notFoundToast: '未找到该空间。',
@@ -1059,6 +1061,7 @@ export const zh: Translations = {
     viewQueue: '查看队列',
     adminOnlyToggle: '只有管理员可以修改任务队列配置。',
     adminBadge: '仅限管理员',
+    privateTask: '隐私任务',
   },
   scratchpad: {
     title: '便签本',

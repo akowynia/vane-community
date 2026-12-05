@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSearxngURL } from '@/lib/config/serverRegistry';
 import { validateSearxngURL } from '@/lib/security/ssrf';
+import configManager from '@/lib/config';
+import { requireAdmin } from '@/lib/security/rbac';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export const POST = async (req: NextRequest) => {
+  if (configManager.isSetupComplete()) {
+    const adminCheck = await requireAdmin(req);
+    if (adminCheck instanceof NextResponse) {
+      return adminCheck;
+    }
+  }
+
   let targetUrl = '';
   try {
     const body = await req.json().catch(() => ({}));

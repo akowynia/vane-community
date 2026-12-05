@@ -11,18 +11,28 @@ if (process.env.NODE_ENV !== 'production') {
 class SessionManager {
   private static sessions: Map<string, SessionManager> = sessions;
   readonly id: string;
+  readonly ownerUserId: string | null;
   private blocks = new Map<string, Block>();
   private events: { event: string; data: any }[] = [];
+  private dataUpdateEventIndex = new Map<string, number>();
   private emitter = new EventEmitter();
   private TTL_MS = 30 * 60 * 1000;
   private ttlTimeout?: NodeJS.Timeout;
 
-  constructor(id?: string) {
+  constructor(id?: string, ownerUserId?: string | null) {
     this.id = id ?? crypto.randomUUID();
+    this.ownerUserId = ownerUserId ?? null;
 
     // Default error listener preventing ERR_UNHANDLED_ERROR crashes in Node EventEmitter
     this.emitter.on('error', () => {});
 
+    this.resetTtl();
+  }
+
+  private resetTtl(): void {
+    if (this.ttlTimeout) {
+      clearTimeout(this.ttlTimeout);
+    }
     this.ttlTimeout = setTimeout(() => {
       this.destroy();
     }, this.TTL_MS);
@@ -36,8 +46,8 @@ class SessionManager {
     return Array.from(this.sessions.values());
   }
 
-  static createSession(): SessionManager {
-    const session = new SessionManager();
+  static createSession(ownerUserId?: string | null): SessionManager {
+    const session = new SessionManager(undefined, ownerUserId);
     this.sessions.set(session.id, session);
     return session;
   }
@@ -58,6 +68,7 @@ class SessionManager {
     }
     this.removeAllListeners();
     this.events = [];
+    this.dataUpdateEventIndex.clear();
     this.blocks.clear();
     SessionManager.sessions.delete(this.id);
   }
@@ -67,11 +78,13 @@ class SessionManager {
   }
 
   emit(event: string, data: any) {
+    this.resetTtl();
     this.emitter.emit(event, data);
     this.events.push({ event, data });
   }
 
   emitBlock(block: Block) {
+    this.resetTtl();
     this.blocks.set(block.id, block);
     this.emit('data', {
       type: 'block',
@@ -87,13 +100,35 @@ class SessionManager {
     const block = this.blocks.get(blockId);
 
     if (block) {
+      this.resetTtl();
       applyPatch(block, patch);
       this.blocks.set(blockId, block);
-      this.emit('data', {
+
+      const eventData = {
         type: 'updateBlock',
         blockId: blockId,
         patch: patch,
-      });
+      };
+
+      const isSingleDataReplace =
+        Array.isArray(patch) &&
+        patch.length === 1 &&
+        patch[0]?.op === 'replace' &&
+        patch[0]?.path === '/data';
+
+      if (isSingleDataReplace) {
+        const existingIdx = this.dataUpdateEventIndex.get(blockId);
+        if (existingIdx !== undefined && this.events[existingIdx]) {
+          this.events[existingIdx].data = eventData;
+          this.emitter.emit('data', eventData);
+          return;
+        }
+        this.emit('data', eventData);
+        this.dataUpdateEventIndex.set(blockId, this.events.length - 1);
+        return;
+      }
+
+      this.emit('data', eventData);
     }
   }
 

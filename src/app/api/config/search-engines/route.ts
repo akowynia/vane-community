@@ -6,8 +6,15 @@ import {
   updateSearchEnginesConfig,
 } from '@/lib/searxng/enginesManager';
 
-export const GET = async (_req: NextRequest) => {
+export const GET = async (req: NextRequest) => {
   try {
+    if (configManager.isSetupComplete()) {
+      const adminCheck = await requireAdmin(req);
+      if (adminCheck instanceof NextResponse) {
+        return adminCheck;
+      }
+    }
+
     const config = getSearchEnginesConfig();
     return NextResponse.json(config);
   } catch (err: any) {

@@ -1,16 +1,39 @@
 import SessionManager from '@/lib/session';
+import { NextRequest } from 'next/server';
+import { resolveRequestUser } from '@/lib/security/rbac';
+import configManager from '@/lib/config';
 
 export const POST = async (
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) => {
   try {
+    const user = await resolveRequestUser(req as NextRequest);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+
+    if (instanceMode === 'multi' && !user) {
+      return Response.json(
+        { message: 'Authentication required.' },
+        { status: 401 },
+      );
+    }
+
     const { id } = await params;
 
     const session = SessionManager.getSession(id);
 
     if (!session) {
       return Response.json({ message: 'Session not found' }, { status: 404 });
+    }
+
+    if (
+      instanceMode === 'multi' &&
+      user &&
+      user.role !== 'admin' &&
+      session.ownerUserId &&
+      session.ownerUserId !== user.id
+    ) {
+      return Response.json({ message: 'Forbidden' }, { status: 403 });
     }
 
     const responseStream = new TransformStream();

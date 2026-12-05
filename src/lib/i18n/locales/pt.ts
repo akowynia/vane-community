@@ -692,6 +692,8 @@ export const pt: Translations = {
     logoutFailed: 'Erro ao sair',
     usernamePlaceholder: 'Digite o nome de usuário',
     roleLabel: 'Função',
+    loginRequiredTitle: 'Autenticação necessária',
+    loginRequiredDesc: 'Faça login para visualizar os modelos de IA e provedores disponíveis e começar a conversar.',
   },
   waypoints: {
     notFoundToast: 'Espaço não encontrado.',
@@ -1060,6 +1062,7 @@ export const pt: Translations = {
     viewQueue: 'Ver Fila',
     adminOnlyToggle: 'Apenas administradores podem alterar a configuração da fila.',
     adminBadge: 'Apenas admin',
+    privateTask: 'Tarefa privada',
   },
   scratchpad: {
     title: 'Rascunho',

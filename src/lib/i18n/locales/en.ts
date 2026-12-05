@@ -692,6 +692,8 @@ export const en: Translations = {
     logoutFailed: 'Failed to log out',
     usernamePlaceholder: 'Enter username',
     roleLabel: 'Role',
+    loginRequiredTitle: 'Sign In Required',
+    loginRequiredDesc: 'Please sign in to view available AI models, providers, and start chatting.',
   },
   waypoints: {
     notFoundToast: 'Space not found.',
@@ -1060,6 +1062,7 @@ export const en: Translations = {
     viewQueue: 'View Queue',
     adminOnlyToggle: 'Only administrators can configure model task queues.',
     adminBadge: 'Admin only',
+    privateTask: 'Private task',
   },
   scratchpad: {
     title: 'Scratchpad',

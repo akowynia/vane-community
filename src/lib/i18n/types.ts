@@ -704,6 +704,8 @@ export interface Translations {
     logoutFailed?: string;
     usernamePlaceholder?: string;
     roleLabel?: string;
+    loginRequiredTitle?: string;
+    loginRequiredDesc?: string;
   };
   waypoints?: {
     notFoundToast?: string;
@@ -1061,6 +1063,7 @@ export interface Translations {
     viewQueue?: string;
     adminOnlyToggle?: string;
     adminBadge?: string;
+    privateTask?: string;
   };
   scratchpad?: {
     title?: string;

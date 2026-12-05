@@ -11,7 +11,7 @@ import Loader from './ui/Loader';
 
 import { useState } from 'react';
 import SettingsDialogue from './Settings/SettingsDialogue';
-import { BrainCog, Settings, RotateCw } from 'lucide-react';
+import { BrainCog, Settings, RotateCw, Lock, LogIn } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import { useTranslation } from '@/lib/i18n';
 
@@ -56,7 +56,7 @@ export interface Widget {
 }
 
 const ChatWindow = () => {
-  const { hasError, configError, refreshConfig, notFound, messages, isReady } =
+  const { hasError, authRequired, configError, refreshConfig, notFound, messages, isReady } =
     useChat();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
@@ -70,6 +70,38 @@ const ChatWindow = () => {
       setTimeout(() => setIsRetrying(false), 400);
     }
   };
+
+  if (authRequired) {
+    return (
+      <div className="relative min-h-screen flex flex-col items-center justify-center p-4">
+        <div className="max-w-md w-full p-6 sm:p-8 rounded-2xl border border-light-200 dark:border-dark-200 bg-light-primary/80 dark:bg-dark-primary/80 shadow-md flex flex-col items-center text-center space-y-4">
+          <div className="p-3.5 rounded-full bg-[#b8864d]/15 text-[#b8864d]">
+            <Lock className="w-8 h-8" />
+          </div>
+
+          <div className="space-y-1.5">
+            <h3 className="text-base sm:text-lg font-semibold text-black dark:text-white">
+              {t('auth.loginRequiredTitle') || 'Sign In Required'}
+            </h3>
+            <p className="text-xs sm:text-xs text-black/60 dark:text-white/60 leading-relaxed max-w-sm">
+              {t('auth.loginRequiredDesc') ||
+                'Please sign in to view available AI models, providers, and start chatting.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 w-full">
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent('open-login-dialog'))}
+              className="px-5 py-2 text-xs font-semibold bg-[#b8864d] hover:bg-[#a37540] text-white rounded-lg transition duration-200 flex items-center gap-1.5 shadow-sm active:scale-95"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>{t('auth.signIn') || 'Sign In'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (hasError) {
     const isNoProviders =

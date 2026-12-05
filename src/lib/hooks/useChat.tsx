@@ -85,6 +85,7 @@ type ChatContext = {
   messageAppeared: boolean;
   isReady: boolean;
   hasError: boolean;
+  authRequired: boolean;
   configError: string | null;
   refreshConfig: () => Promise<void>;
   chatModelProvider: ChatModelProvider;
@@ -182,6 +183,7 @@ const checkConfig = async (
   setEmbeddingModelProvider: (provider: EmbeddingModelProvider) => void,
   setIsConfigReady: (ready: boolean) => void,
   setHasError: (hasError: boolean) => void,
+  setAuthRequired: (authRequired: boolean) => void,
   setConfigError: (error: string | null) => void,
 ) => {
   try {
@@ -197,6 +199,14 @@ const checkConfig = async (
         'Content-Type': 'application/json',
       },
     });
+
+    if (res.status === 401) {
+      setAuthRequired(true);
+      setHasError(false);
+      setConfigError(null);
+      setIsConfigReady(false);
+      return;
+    }
 
     if (!res.ok) {
       throw new Error(
@@ -307,12 +317,14 @@ const checkConfig = async (
       providerId: embeddingModelProviderId,
     });
 
+    setAuthRequired(false);
     setConfigError(null);
     setHasError(false);
     setIsConfigReady(true);
   } catch (err: any) {
     console.error('An error occurred while checking the configuration:', err);
     toast.error(err.message);
+    setAuthRequired(false);
     setIsConfigReady(false);
     setConfigError(err.message || 'Configuration error');
     setHasError(true);
@@ -412,6 +424,7 @@ export const chatContext = createContext<ChatContext>({
   files: [],
   sources: [],
   hasError: false,
+  authRequired: false,
   configError: null,
   refreshConfig: async () => {},
   isMessagesLoaded: false,
@@ -614,6 +627,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
   const [isConfigReady, setIsConfigReady] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
   const [configError, setConfigError] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
 
@@ -625,6 +639,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       setEmbeddingModelProvider,
       setIsConfigReady,
       setHasError,
+      setAuthRequired,
       setConfigError,
     );
   };
@@ -942,8 +957,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     window.addEventListener('client-config-changed', handleConfigChange);
+    window.addEventListener('auth-changed', handleConfigChange);
     return () => {
       window.removeEventListener('client-config-changed', handleConfigChange);
+      window.removeEventListener('auth-changed', handleConfigChange);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1857,6 +1874,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         sources,
         chatId,
         hasError,
+        authRequired,
         configError,
         refreshConfig,
         isMessagesLoaded,

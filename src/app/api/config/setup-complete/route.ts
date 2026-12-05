@@ -1,8 +1,16 @@
 import configManager from '@/lib/config';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/security/rbac';
 
 export const POST = async (req: NextRequest) => {
   try {
+    if (configManager.isSetupComplete()) {
+      const adminCheck = await requireAdmin(req);
+      if (adminCheck instanceof NextResponse) {
+        return adminCheck;
+      }
+    }
+
     configManager.markSetupComplete();
 
     return Response.json(

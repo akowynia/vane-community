@@ -253,12 +253,15 @@ export function useProvidersAndUsage(options?: { lazy?: boolean }) {
       ]);
 
       if (provRes) {
-        if (!provRes.ok) {
+        if (provRes.status === 401) {
+          setProviders([]);
+        } else if (!provRes.ok) {
           throw new Error('Failed to fetch providers');
+        } else {
+          const data: { providers: MinimalProvider[] } = await provRes.json();
+          setProviders(data.providers || []);
+          hasLoadedProvidersRef.current = true;
         }
-        const data: { providers: MinimalProvider[] } = await provRes.json();
-        setProviders(data.providers || []);
-        hasLoadedProvidersRef.current = true;
       }
 
       if (meRes && meRes.ok) {

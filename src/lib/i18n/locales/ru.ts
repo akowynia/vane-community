@@ -692,6 +692,8 @@ export const ru: Translations = {
     logoutFailed: 'Ошибка при выходе из системы',
     usernamePlaceholder: 'Введите имя пользователя',
     roleLabel: 'Роль',
+    loginRequiredTitle: 'Требуется вход',
+    loginRequiredDesc: 'Войдите в систему, чтобы просматривать доступные модели ИИ, провайдеров и начать чат.',
   },
   waypoints: {
     notFoundToast: 'Пространство не найдено.',
@@ -1060,6 +1062,7 @@ export const ru: Translations = {
     viewQueue: 'Показать очередь',
     adminOnlyToggle: 'Только администраторы могут изменять конфигурацию очереди.',
     adminBadge: 'Только админ',
+    privateTask: 'Приватная задача',
   },
   scratchpad: {
     title: 'Черновик',

@@ -12,6 +12,25 @@ import crypto from 'node:crypto';
 
 export const POST = async (req: NextRequest) => {
   try {
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+    const existingAdmin = await db.query.users.findFirst({
+      where: eq(users.role, 'admin'),
+    });
+
+    if (
+      instanceMode === 'multi' ||
+      (configManager.isSetupComplete() && instanceMode !== 'single') ||
+      (configManager.isSetupComplete() && Boolean(existingAdmin))
+    ) {
+      return NextResponse.json(
+        {
+          message:
+            'Multi-user mode is already configured. Please log in as an administrator to manage users.',
+        },
+        { status: 403 },
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const { username, password, confirmPassword, displayName } = body;
 

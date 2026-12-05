@@ -371,7 +371,7 @@ export const POST = async (req: Request) => {
     });
 
     const agent = new SearchAgent();
-    const session = SessionManager.createSession();
+    const session = SessionManager.createSession(user?.id ?? null);
 
     const responseStream = new TransformStream();
     const writer = responseStream.writable.getWriter();

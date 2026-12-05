@@ -692,6 +692,8 @@ export const fr: Translations = {
     logoutFailed: 'Erreur lors de la déconnexion',
     usernamePlaceholder: 'Entrez votre nom d’utilisateur',
     roleLabel: 'Rôle',
+    loginRequiredTitle: 'Connexion requise',
+    loginRequiredDesc: 'Veuillez vous connecter pour voir les modèles d’IA et les fournisseurs disponibles et commencer à discuter.',
   },
   waypoints: {
     notFoundToast: 'Espace introuvable.',
@@ -1060,6 +1062,7 @@ export const fr: Translations = {
     viewQueue: 'Voir la file d\'attente',
     adminOnlyToggle: 'Seuls les administrateurs peuvent modifier la configuration de la file d\'attente.',
     adminBadge: 'Admin uniquement',
+    privateTask: 'Tâche privée',
   },
   scratchpad: {
     title: 'Brouillon',

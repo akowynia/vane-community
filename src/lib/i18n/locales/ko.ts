@@ -692,6 +692,8 @@ export const ko: Translations = {
     logoutFailed: '로그아웃 중 오류가 발생했습니다',
     usernamePlaceholder: '사용자 이름을 입력하세요',
     roleLabel: '역할',
+    loginRequiredTitle: '로그인이 필요합니다',
+    loginRequiredDesc: '사용 가능한 AI 모델과 제공업체를 확인하고 채팅을 시작하려면 로그인하세요.',
   },
   waypoints: {
     notFoundToast: '공간을 찾을 수 없습니다.',
@@ -1060,6 +1062,7 @@ export const ko: Translations = {
     viewQueue: '큐 보기',
     adminOnlyToggle: '관리자만 대기열 구성을 변경할 수 있습니다.',
     adminBadge: '관리자 전용',
+    privateTask: '비공개 작업',
   },
   scratchpad: {
     title: '스크래치패드',

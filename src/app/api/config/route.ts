@@ -10,8 +10,15 @@ type SaveConfigBody = {
   value: any;
 };
 
-export const GET = async () => {
+export const GET = async (req: NextRequest) => {
   try {
+    if (configManager.isSetupComplete()) {
+      const adminCheck = await requireAdmin(req);
+      if (adminCheck instanceof NextResponse) {
+        return adminCheck;
+      }
+    }
+
     // Return sanitized configuration where all secrets/API keys are masked
     const values = configManager.getSanitizedConfig();
     const fields = configManager.getUIConfigSections();

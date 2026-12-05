@@ -11,6 +11,18 @@ import {
 export const GET = async (req: Request) => {
   try {
     const user = await resolveRequestUser(req as NextRequest);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+
+    if (configManager.isSetupComplete() && instanceMode === 'multi' && !user) {
+      return Response.json(
+        {
+          message: 'Authentication required.',
+          providers: [],
+        },
+        { status: 401 },
+      );
+    }
+
     const registry = new ModelRegistry();
 
     const activeProviders = await registry.getActiveProviders();

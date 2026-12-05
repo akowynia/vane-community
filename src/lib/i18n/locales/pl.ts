@@ -692,6 +692,8 @@ export const pl: Translations = {
     logoutFailed: 'Błąd podczas wylogowywania',
     usernamePlaceholder: 'Wpisz login',
     roleLabel: 'Rola',
+    loginRequiredTitle: 'Wymagane logowanie',
+    loginRequiredDesc: 'Zaloguj się, aby zobaczyć dostępne modele AI, dostawców i rozpocząć rozmowę.',
   },
   waypoints: {
     notFoundToast: 'Przestrzeń nie została znaleziona.',
@@ -1060,6 +1062,7 @@ export const pl: Translations = {
     viewQueue: 'Pokaż kolejkę',
     adminOnlyToggle: 'Tylko administratorzy mogą zmieniać konfigurację kolejki zadań modeli.',
     adminBadge: 'Tylko admin',
+    privateTask: 'Zadanie prywatne',
   },
   scratchpad: {
     title: 'Szkicownik',

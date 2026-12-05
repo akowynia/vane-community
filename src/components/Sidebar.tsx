@@ -46,6 +46,7 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
   >('users');
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [authLoaded, setAuthLoaded] = useState(false);
   const [artifactsBetaEnabled, setArtifactsBetaEnabled] = useState(false);
   const [currentUser, setCurrentUser] = useState<{
     id: string;
@@ -75,11 +76,17 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
       }
     };
 
+    const handleOpenLogin = () => {
+      setIsLoginOpen(true);
+    };
+
     window.addEventListener('open-access-control', handleOpenAccessControl);
     window.addEventListener('open-settings', handleOpenSettings);
+    window.addEventListener('open-login-dialog', handleOpenLogin);
     return () => {
       window.removeEventListener('open-access-control', handleOpenAccessControl);
       window.removeEventListener('open-settings', handleOpenSettings);
+      window.removeEventListener('open-login-dialog', handleOpenLogin);
     };
   }, []);
 
@@ -97,6 +104,8 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
       }
     } catch {
       setCurrentUser(null);
+    } finally {
+      setAuthLoaded(true);
     }
   };
 
@@ -108,14 +117,17 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
     syncArtifactsBeta();
     window.addEventListener('client-config-changed', syncArtifactsBeta);
     window.addEventListener('storage', syncArtifactsBeta);
+    window.addEventListener('auth-changed', fetchCurrentUser);
     return () => {
       window.removeEventListener('client-config-changed', syncArtifactsBeta);
       window.removeEventListener('storage', syncArtifactsBeta);
+      window.removeEventListener('auth-changed', fetchCurrentUser);
     };
   }, []);
 
   const isSoloMode = instanceMode === 'single';
   const isAdmin = currentUser?.role === 'admin' || (isSoloMode && !currentUser);
+  const canViewQueue = authLoaded && (isSoloMode || Boolean(currentUser));
   const isHomeActive = segments.length === 0 || segments.includes('c');
 
   const handleStartNewChat = () => {
@@ -334,20 +346,22 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
             )}
 
             {/* Queue Drawer Button in Rail */}
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
-              title={t('queue.title') || 'Model Task Queue'}
-              className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
-            >
-              <Layers
-                size={20}
-                className="group-hover:scale-110 transition-transform duration-200"
-              />
-              <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
-                {t('queue.tabQueue') || 'Queue'}
-              </span>
-            </button>
+            {canViewQueue && (
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
+                title={t('queue.title') || 'Model Task Queue'}
+                className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
+              >
+                <Layers
+                  size={20}
+                  className="group-hover:scale-110 transition-transform duration-200"
+                />
+                <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
+                  {t('queue.tabQueue') || 'Queue'}
+                </span>
+              </button>
+            )}
           </VerticalIconContainer>
         </div>
 
@@ -412,13 +426,15 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
           </Link>
         ))}
 
-        <button
-          onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
-          className="relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px] text-black/60 dark:text-stone-400"
-        >
-          <Layers size={20} />
-          <p className="text-[10px] font-medium leading-tight truncate">{t('queue.tabQueue') || 'Queue'}</p>
-        </button>
+        {canViewQueue && (
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
+            className="relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px] text-black/60 dark:text-stone-400"
+          >
+            <Layers size={20} />
+            <p className="text-[10px] font-medium leading-tight truncate">{t('queue.tabQueue') || 'Queue'}</p>
+          </button>
+        )}
 
         {isAdmin && (
           <button
@@ -433,7 +449,7 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
 
       <Layout>{children}</Layout>
 
-      <QueueTrigger />
+      {canViewQueue && <QueueTrigger />}
 
       <AccessControlDialog
         isOpen={isAccessControlOpen}

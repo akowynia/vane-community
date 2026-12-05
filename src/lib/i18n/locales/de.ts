@@ -692,6 +692,8 @@ export const de: Translations = {
     logoutFailed: 'Fehler beim Abmelden',
     usernamePlaceholder: 'Benutzernamen eingeben',
     roleLabel: 'Rolle',
+    loginRequiredTitle: 'Anmeldung erforderlich',
+    loginRequiredDesc: 'Bitte melden Sie sich an, um verfügbare KI-Modelle und Anbieter anzuzeigen und zu chatten.',
   },
   waypoints: {
     notFoundToast: 'Bereich nicht gefunden.',
@@ -1060,6 +1062,7 @@ export const de: Translations = {
     viewQueue: 'Warteschlange anzeigen',
     adminOnlyToggle: 'Nur Administratoren können die Warteschlangenkonfiguration ändern.',
     adminBadge: 'Nur Admin',
+    privateTask: 'Private Aufgabe',
   },
   scratchpad: {
     title: 'Notizblock',

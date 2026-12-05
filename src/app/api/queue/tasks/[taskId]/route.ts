@@ -28,6 +28,7 @@ export async function DELETE(
     }
 
     // In multi-user mode, non-admin users must be authenticated and own the task
+    let resolvedProviderId = providerId;
     if (!isAdmin) {
       if (!user || user.role === 'guest') {
         return NextResponse.json(
@@ -36,24 +37,29 @@ export async function DELETE(
         );
       }
 
-      if (providerId) {
-        const queueState = providerQueueManager.getQueueState(providerId);
-        const allTasks = [
-          ...(queueState?.activeTask ? [queueState.activeTask] : []),
-          ...(queueState?.pendingTasks || []),
-        ];
-        const targetTask = allTasks.find((t) => t.id === taskId);
-        if (targetTask && targetTask.userId && targetTask.userId !== user.id) {
-          return NextResponse.json(
-            { error: 'You do not have permission to cancel this task' },
-            { status: 403 },
-          );
-        }
+      const found = providerQueueManager.findTask(
+        taskId,
+        providerId || undefined,
+      );
+      if (!found) {
+        return NextResponse.json(
+          { error: 'Task not found or already completed' },
+          { status: 404 },
+        );
       }
+
+      if (!found.task.userId || found.task.userId !== user.id) {
+        return NextResponse.json(
+          { error: 'You do not have permission to cancel this task' },
+          { status: 403 },
+        );
+      }
+
+      resolvedProviderId = found.providerId;
     }
 
     const cancelled = providerQueueManager.cancelTask(
-      providerId,
+      resolvedProviderId,
       taskId,
       'Cancelled by user',
     );
