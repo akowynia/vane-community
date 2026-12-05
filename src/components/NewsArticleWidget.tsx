@@ -33,16 +33,20 @@ const NewsArticleWidget = () => {
   const [article, setArticle] = useState<Article | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [thumbError, setThumbError] = useState(false);
 
   const fetchNews = () => {
     setLoading(true);
     setError(false);
+    setThumbError(false);
     fetch('/api/discover?mode=preview')
       .then((res) => res.json())
       .then((data) => {
-        const articles = (data.blogs || []).filter((a: Article) => a.thumbnail);
-        if (articles.length > 0) {
-          setArticle(articles[Math.floor(Math.random() * articles.length)]);
+        const articles = (data.blogs || []).filter((a: Article) => a.title && a.url);
+        const withThumb = articles.filter((a: Article) => a.thumbnail);
+        const pool = withThumb.length > 0 ? withThumb : articles;
+        if (pool.length > 0) {
+          setArticle(pool[Math.floor(Math.random() * pool.length)]);
         }
         setLoading(false);
       })
@@ -102,17 +106,18 @@ const NewsArticleWidget = () => {
             </span>
           </div>
           <div className="flex flex-row items-center space-x-3 my-0.5 overflow-hidden">
-            {article.thumbnail && (
+            {article.thumbnail && !thumbError ? (
               <div className="relative w-11 h-11 min-w-11 max-w-11 rounded-lg overflow-hidden shrink-0 border border-light-200/50 dark:border-[#28221b]">
                 <img
                   className="object-cover w-full h-full bg-light-200 dark:bg-[#25201a] group-hover:scale-105 transition-transform duration-300"
                   src={formatThumbnail(article.thumbnail)}
                   alt={article.title}
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80';
-                  }}
+                  onError={() => setThumbError(true)}
                 />
+              </div>
+            ) : (
+              <div className="w-11 h-11 min-w-11 max-w-11 rounded-lg shrink-0 border border-[#b8864d]/30 bg-[#b8864d]/15 flex items-center justify-center text-[#b8864d]">
+                <Newspaper size={18} />
               </div>
             )}
             <div className="font-medium text-xs sm:text-[13px] text-black/85 dark:text-stone-200 leading-snug line-clamp-2 group-hover:text-black dark:group-hover:text-[#e5b780] transition-colors">

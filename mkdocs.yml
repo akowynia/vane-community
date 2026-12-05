@@ -90,6 +90,7 @@ nav:
           - Model Reasoning & Thinking Process: architecture/MODEL_REASONING_AND_THINKING_ISOLATION.md
           - Model Statistics & Telemetry: architecture/MODEL_STATISTICS.md
       - Workspaces & User Experience:
+          - Discover Hub: architecture/DISCOVER_HUB.md
           - Waypoints: architecture/WAYPOINTS.md
           - Waypoint Crons: architecture/WAYPOINT_CRONS.md
           - Waypoint Cron Webhooks: architecture/WAYPOINT_CRON_WEBHOOKS.md

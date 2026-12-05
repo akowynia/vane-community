@@ -660,11 +660,59 @@ export const ensureChatArtifactsTables = () => {
   }
 };
 
-// Ensure scratchpad, artifact & MCP tables on initial load
+// Ensure scratchpad, artifact, discover & MCP tables on initial load
 if (!isBuildPhase) {
   ensureScratchpadTables();
   ensureChatArtifactsTables();
   ensureMcpLogsTable();
+  ensureDiscoverTables();
+}
+
+export function ensureDiscoverTables() {
+  try {
+    sqlite.exec(`
+      CREATE TABLE IF NOT EXISTS discover_preferences (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL UNIQUE,
+        country TEXT NOT NULL DEFAULT 'GLOBAL',
+        default_topic TEXT NOT NULL DEFAULT 'all',
+        disabled_source_ids TEXT DEFAULT '[]',
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS discover_custom_sources (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        url TEXT NOT NULL,
+        source_type TEXT NOT NULL DEFAULT 'rss',
+        country TEXT NOT NULL DEFAULT 'GLOBAL',
+        topic TEXT NOT NULL DEFAULT 'tech',
+        enabled INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_discover_custom_sources_user_id ON discover_custom_sources(user_id);
+
+      CREATE TABLE IF NOT EXISTS discover_custom_searches (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        prompt TEXT NOT NULL,
+        label TEXT NOT NULL,
+        queries TEXT DEFAULT '[]',
+        country TEXT NOT NULL DEFAULT 'GLOBAL',
+        results TEXT DEFAULT '[]',
+        last_searched_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_discover_custom_searches_user_id ON discover_custom_searches(user_id);
+    `);
+  } catch (e) {
+    console.warn('ensureDiscoverTables error:', e);
+  }
 }
 
 const db = drizzle(sqlite, {

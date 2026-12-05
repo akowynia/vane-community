@@ -296,4 +296,45 @@ export const chatArtifactVersions = sqliteTable('chat_artifact_versions', {
   createdAt: text('created_at').notNull(),
 });
 
+export const discoverPreferences = sqliteTable('discover_preferences', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().unique(),
+  country: text('country').notNull().default('GLOBAL'),
+  defaultTopic: text('default_topic').notNull().default('all'),
+  disabledSourceIds: text('disabled_source_ids', { mode: 'json' })
+    .$type<string[]>()
+    .default(sql`'[]'`),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const discoverCustomSources = sqliteTable('discover_custom_sources', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  name: text('name').notNull(),
+  url: text('url').notNull(),
+  sourceType: text('source_type').notNull().default('rss'),
+  country: text('country').notNull().default('GLOBAL'),
+  topic: text('topic').notNull().default('tech'),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const discoverCustomSearches = sqliteTable('discover_custom_searches', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  prompt: text('prompt').notNull(),
+  label: text('label').notNull(),
+  queries: text('queries', { mode: 'json' })
+    .$type<string[]>()
+    .default(sql`'[]'`),
+  country: text('country').notNull().default('GLOBAL'),
+  results: text('results', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
+  lastSearchedAt: text('last_searched_at'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
 
