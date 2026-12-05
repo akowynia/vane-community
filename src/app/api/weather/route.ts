@@ -1,5 +1,18 @@
+import { NextRequest } from 'next/server';
+import configManager from '@/lib/config';
+import { resolveRequestUser } from '@/lib/security/rbac';
+
 export const POST = async (req: Request) => {
   try {
+    const user = await resolveRequestUser(req as NextRequest);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+    if (instanceMode === 'multi' && !user) {
+      return Response.json(
+        { message: 'Authentication required.' },
+        { status: 401 },
+      );
+    }
+
     const body: {
       lat: number;
       lng: number;

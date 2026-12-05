@@ -25,8 +25,6 @@ export const GET = async (req: NextRequest) => {
         {
           authenticated: false,
           instanceMode,
-          exposeToNetwork,
-          hasAdminPassword,
           user: null,
         },
         { status: 200 },

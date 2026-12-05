@@ -32,11 +32,10 @@ export const GET = async (req: Request) => {
     let waypointsList: any[] = [];
     if (instanceMode === 'multi') {
       if (!user) {
-        // Unauthenticated users in multi-user mode can browse public/shared waypoints
-        waypointsList = await db.query.waypoints.findMany({
-          where: isNull(waypoints.userId),
-          orderBy: [desc(waypoints.updatedAt)],
-        });
+        return Response.json(
+          { waypoints: [], message: 'Authentication required.' },
+          { status: 401 },
+        );
       } else if (user.role === 'admin') {
         // Admin sees all waypoints
         waypointsList = await db.query.waypoints.findMany({
@@ -71,10 +70,8 @@ export const GET = async (req: Request) => {
         // Count only chats accessible to this user
         const canCountChat =
           instanceMode === 'single' ||
-          !user ||
-          user.role === 'admin' ||
-          chat.userId === user.id ||
-          !chat.userId;
+          user?.role === 'admin' ||
+          (Boolean(user) && (chat.userId === user!.id || !chat.userId));
 
         if (canCountChat) {
           chatCountMap.set(

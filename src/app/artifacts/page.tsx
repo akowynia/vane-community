@@ -49,6 +49,7 @@ import ArtifactExportMenu from '@/components/Artifacts/ArtifactExportMenu';
 import ArtifactPreviewRenderer from '@/components/Artifacts/ArtifactPreviewRenderer';
 import ArtifactStyleSettingsForm from '@/components/Artifacts/ArtifactStyleSettingsForm';
 import { getEnableArtifactsBeta } from '@/lib/config/clientRegistry';
+import AuthGateScreen from '@/components/Auth/AuthGateScreen';
 
 type ArtifactWithChat = ChatArtifactRecord & { chatTitle?: string };
 
@@ -81,6 +82,8 @@ const ArtifactsHubPage = () => {
   const { t } = useTranslation();
   const [artifactsBetaEnabled, setArtifactsBetaEnabled] = useState(false);
   const [flagChecked, setFlagChecked] = useState(false);
+  const [authLoaded, setAuthLoaded] = useState(false);
+  const [canAccessArtifacts, setCanAccessArtifacts] = useState(false);
   const [artifacts, setArtifacts] = useState<ArtifactWithChat[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -134,13 +137,49 @@ const ArtifactsHubPage = () => {
     };
   }, []);
 
+  const syncAuth = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me');
+      if (res.ok) {
+        const data = await res.json();
+        const allowed =
+          data.instanceMode === 'single' ||
+          Boolean(data.user && data.user.role !== 'guest');
+        setCanAccessArtifacts(allowed);
+      } else {
+        setCanAccessArtifacts(false);
+      }
+    } catch {
+      setCanAccessArtifacts(false);
+    } finally {
+      setAuthLoaded(true);
+    }
+  }, []);
+
   useEffect(() => {
+    void syncAuth();
+    const handleAuthChanged = () => {
+      void syncAuth();
+    };
+    window.addEventListener('auth-changed', handleAuthChanged);
+    return () => {
+      window.removeEventListener('auth-changed', handleAuthChanged);
+    };
+  }, [syncAuth]);
+
+  useEffect(() => {
+    if (!authLoaded) return;
+    if (!canAccessArtifacts) {
+      setArtifacts([]);
+      setLoading(false);
+      return;
+    }
     if (flagChecked && artifactsBetaEnabled) {
       fetchArtifacts();
     } else if (flagChecked && !artifactsBetaEnabled) {
       setLoading(false);
     }
-  }, [flagChecked, artifactsBetaEnabled, fetchArtifacts]);
+  }, [authLoaded, canAccessArtifacts, flagChecked, artifactsBetaEnabled, fetchArtifacts]);
 
   const openInspector = async (art: ArtifactWithChat) => {
     setSelectedArtifact(art);
@@ -313,12 +352,16 @@ const ArtifactsHubPage = () => {
     'presentation',
   ];
 
-  if (!flagChecked) {
+  if (!flagChecked || !authLoaded) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <Loader2 className="w-6 h-6 animate-spin text-[#b8864d]" />
       </div>
     );
+  }
+
+  if (!canAccessArtifacts) {
+    return <AuthGateScreen onLoginSuccess={syncAuth} />;
   }
 
   if (!artifactsBetaEnabled) {

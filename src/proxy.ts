@@ -62,6 +62,7 @@ function getRuntimeConfig(): {
   setupComplete: boolean;
   instanceMode: 'single' | 'multi';
   exposeToNetwork: boolean;
+  allowGuestAccess: boolean;
   trustedProxies: string[];
 } {
   try {
@@ -74,6 +75,7 @@ function getRuntimeConfig(): {
         setupComplete: Boolean(parsed.setupComplete),
         instanceMode: parsed.instanceMode || 'single',
         exposeToNetwork: Boolean(parsed.network?.exposeToNetwork),
+        allowGuestAccess: Boolean(parsed.guestSettings?.allowGuestAccess),
         trustedProxies: Array.isArray(parsed.network?.trustedProxies) ? parsed.network.trustedProxies : [],
       };
     }
@@ -84,6 +86,7 @@ function getRuntimeConfig(): {
     setupComplete: false,
     instanceMode: 'single',
     exposeToNetwork: false,
+    allowGuestAccess: false,
     trustedProxies: [],
   };
 }
@@ -248,8 +251,37 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // 4. MULTI-USER MODE: Administrative Route Guards (Defense-in-depth)
+  // 4. MULTI-USER MODE: Administrative Route Guards & Unauthenticated Lockdown
   if (runtimeConfig.instanceMode === 'multi') {
+    const hasCandidateApiKey = Boolean(
+      request.headers.get('x-api-key') || authBearerToken,
+    );
+
+    if (!runtimeConfig.allowGuestAccess && !sessionUserRole && !hasValidApiKey) {
+      if (isApiRoute) {
+        if (!pathname.startsWith('/api/auth/') && !hasCandidateApiKey) {
+          return NextResponse.json(
+            {
+              error: 'Unauthorized',
+              message: 'Authentication required.',
+            },
+            {
+              status: 401,
+              headers: {
+                ...SECURITY_HEADERS,
+                'WWW-Authenticate': 'Bearer',
+              },
+            },
+          );
+        }
+      } else if (pathname !== '/') {
+        const url = request.nextUrl.clone();
+        url.pathname = '/';
+        url.search = '';
+        return NextResponse.redirect(url);
+      }
+    }
+
     // Redirect non-admins trying to access /statistics page
     if (pathname === '/statistics') {
       const isAdmin = sessionUserRole === 'admin' || hasValidApiKey;
@@ -264,6 +296,7 @@ export async function proxy(request: NextRequest) {
       pathname.startsWith('/api/config') ||
       pathname.startsWith('/api/users') ||
       pathname.startsWith('/api/statistics') ||
+      pathname.startsWith('/api/diagnostics') ||
       (pathname.startsWith('/api/providers') &&
         (pathname.includes('/refresh') || ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)));
 

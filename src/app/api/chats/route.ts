@@ -23,7 +23,10 @@ export const GET = async (req: Request) => {
     let chatsList: any[] = [];
     if (instanceMode === 'multi') {
       if (!user) {
-        return Response.json({ chats: [] }, { status: 200 });
+        return Response.json(
+          { chats: [], message: 'Authentication required.' },
+          { status: 401 },
+        );
       }
 
       if (user.role === 'admin') {

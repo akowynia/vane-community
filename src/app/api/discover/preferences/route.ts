@@ -6,6 +6,7 @@ import { z } from 'zod';
 import db, { ensureDiscoverTables } from '@/lib/db';
 import { discoverPreferences } from '@/lib/db/schema';
 import { resolveDiscoverActor } from '@/lib/discover/auth';
+import configManager from '@/lib/config';
 import {
   DISCOVER_COUNTRIES,
   DISCOVER_TOPICS,
@@ -28,6 +29,13 @@ export const GET = async (req: Request) => {
   try {
     ensureDiscoverTables();
     const actor = await resolveDiscoverActor(req);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+    if (instanceMode === 'multi' && !actor.user) {
+      return Response.json(
+        { message: 'Authentication required.' },
+        { status: 401 },
+      );
+    }
     const prefs = await getUserDiscoverPreferences(actor.persistentUserId);
 
     const params = new URL(req.url).searchParams;

@@ -185,6 +185,7 @@ const checkConfig = async (
   setHasError: (hasError: boolean) => void,
   setAuthRequired: (authRequired: boolean) => void,
   setConfigError: (error: string | null) => void,
+  onUnauthorized?: () => void,
 ) => {
   try {
     let chatModelKey = localStorage.getItem('chatModelKey');
@@ -205,6 +206,7 @@ const checkConfig = async (
       setHasError(false);
       setConfigError(null);
       setIsConfigReady(false);
+      onUnauthorized?.();
       return;
     }
 
@@ -641,6 +643,13 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       setHasError,
       setAuthRequired,
       setConfigError,
+      () => {
+        setMessages([]);
+        setArtifacts([]);
+        chatHistory.current = [];
+        setIsMessagesLoaded(true);
+        setIsReady(false);
+      },
     );
   };
 

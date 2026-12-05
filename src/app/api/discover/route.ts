@@ -6,6 +6,7 @@ import {
 } from '@/lib/discover/catalog';
 import { resolveDiscoverActor } from '@/lib/discover/auth';
 import { checkDiscoverRateLimit } from '@/lib/discover/rateLimit';
+import configManager from '@/lib/config';
 import {
   fetchCountryDiscoverFeed,
   getUserDiscoverPreferences,
@@ -20,6 +21,18 @@ export const GET = async (req: Request) => {
     const refresh = params.get('refresh') === 'true';
 
     const actor = await resolveDiscoverActor(req);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+
+    if (instanceMode === 'multi' && !actor.user) {
+      return Response.json(
+        {
+          blogs: [],
+          sourcesHealth: [],
+          message: 'Authentication required.',
+        },
+        { status: 401 },
+      );
+    }
 
     if (refresh) {
       const rate = checkDiscoverRateLimit(actor.rateLimitKey, 'discover_refresh');
@@ -75,13 +88,4 @@ export const GET = async (req: Request) => {
   }
 };
 
-export const OPTIONS = async () => {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-api-key',
-    },
-  });
-};
+

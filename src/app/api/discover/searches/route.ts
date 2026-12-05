@@ -6,6 +6,7 @@ import { z } from 'zod';
 import db, { ensureDiscoverTables } from '@/lib/db';
 import { discoverCustomSearches } from '@/lib/db/schema';
 import { resolveDiscoverActor } from '@/lib/discover/auth';
+import configManager from '@/lib/config';
 import { isValidCountryCode } from '@/lib/discover/catalog';
 import { planCustomSearchQueries } from '@/lib/discover/queryPlanner';
 import { checkDiscoverRateLimit } from '@/lib/discover/rateLimit';
@@ -33,6 +34,14 @@ export const GET = async (req: Request) => {
   try {
     ensureDiscoverTables();
     const actor = await resolveDiscoverActor(req);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+
+    if (instanceMode === 'multi' && !actor.user) {
+      return Response.json(
+        { searches: [], canPersist: false, message: 'Authentication required.' },
+        { status: 401 },
+      );
+    }
 
     if (!actor.persistentUserId) {
       return Response.json(
@@ -66,6 +75,17 @@ export const POST = async (req: Request) => {
   try {
     ensureDiscoverTables();
     const actor = await resolveDiscoverActor(req);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+
+    if (
+      instanceMode === 'multi' &&
+      (!actor.user || actor.user.role === 'guest')
+    ) {
+      return Response.json(
+        { message: 'Sign in required to run custom Discover searches.' },
+        { status: 401 },
+      );
+    }
 
     const rate = checkDiscoverRateLimit(actor.rateLimitKey, 'discover_search');
     if (!rate.allowed) {

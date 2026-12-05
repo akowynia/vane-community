@@ -166,6 +166,13 @@ const DiscoverPage = () => {
       const prefData = await loadPreferences();
       if (!active) return;
 
+      if (!prefData) {
+        setPrefsLoaded(false);
+        setLoadingFeed(false);
+        setLoadingSearches(false);
+        return;
+      }
+
       let initialCountry: DiscoverCountryCode = 'GLOBAL';
       let initialTopic: DiscoverTopic = 'all';
 
@@ -206,15 +213,32 @@ const DiscoverPage = () => {
       setActiveCountry(initialCountry);
       setActiveTopic(initialTopic);
       setPrefsLoaded(true);
+      if (prefData?.canPersist) {
+        void loadCustomSearches();
+      } else {
+        setCustomSearches([]);
+        setLoadingSearches(false);
+      }
     };
 
-    init();
-    loadCustomSearches();
+    void init();
+
+    const handleAuthChanged = () => {
+      void init();
+    };
+    window.addEventListener('auth-changed', handleAuthChanged);
 
     return () => {
       active = false;
+      window.removeEventListener('auth-changed', handleAuthChanged);
     };
-  }, [fetchCurrentUser, loadPreferences, loadCustomSearches]);
+  }, [fetchCurrentUser, loadPreferences, loadCustomSearches, locale]);
+
+  useEffect(() => {
+    if (!canPersist && viewTab === 'searches') {
+      setViewTab('overview');
+    }
+  }, [canPersist, viewTab]);
 
   const fetchFeed = useCallback(
     async (
@@ -237,6 +261,11 @@ const DiscoverPage = () => {
       try {
         const url = `/api/discover?country=${encodeURIComponent(country)}&topic=${encodeURIComponent(topic)}${refresh ? '&refresh=true' : ''}`;
         const res = await fetch(url, { signal: controller.signal });
+        if (res.status === 401) {
+          setArticles([]);
+          setSourcesHealth([]);
+          return;
+        }
         const data = await res.json();
 
         if (!res.ok) {
@@ -638,10 +667,14 @@ const DiscoverPage = () => {
           {(
             [
               { id: 'overview', label: t('discover.tabOverview') || 'Overview' },
-              {
-                id: 'searches',
-                label: `${t('discover.fromYourSearches') || 'From Your Searches'} (${customSearches.length})`,
-              },
+              ...(canPersist
+                ? [
+                    {
+                      id: 'searches' as ViewTab,
+                      label: `${t('discover.fromYourSearches') || 'From Your Searches'} (${customSearches.length})`,
+                    },
+                  ]
+                : []),
               {
                 id: 'feed',
                 label: `${countryMeta.flag} ${t('discover.tabRegionalFeed') || 'Regional Feed'}`,
@@ -675,8 +708,8 @@ const DiscoverPage = () => {
         )}
       </div>
 
-      {/* Custom Search & "From Your Searches" Section */}
-      {(viewTab === 'overview' || viewTab === 'searches') && (
+      {/* Custom Search & "From Your Searches" Section - hidden for guests / unauthenticated */}
+      {canPersist && (viewTab === 'overview' || viewTab === 'searches') && (
         <CustomSearchSection
           searches={customSearches}
           activeCountry={activeCountry}

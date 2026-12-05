@@ -42,6 +42,7 @@ import { DeleteConfirmDialog } from '@/components/BulkDelete/DeleteConfirmDialog
 import { SelectionCheckbox } from '@/components/BulkDelete/SelectionCheckbox';
 import { BulkExportDialog } from '@/components/BulkExport/BulkExportDialog';
 import { executeBulkDelete } from '@/lib/utils/bulkDeleteClient';
+import AuthGateScreen from '@/components/Auth/AuthGateScreen';
 
 interface ScratchpadListItem {
   id: string;
@@ -81,19 +82,29 @@ const ScratchpadListPage = () => {
   // Multi-user & auth state
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [authLoaded, setAuthLoaded] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
-  const fetchCurrentUser = async () => {
+  const fetchCurrentUser = async (): Promise<{ allowed: boolean }> => {
     try {
       const res = await fetch('/api/auth/me');
       if (res.ok) {
         const data = await res.json();
-        setCurrentUser(data.user || null);
-        if (data.instanceMode) setInstanceMode(data.instanceMode);
+        const mode = data.instanceMode || 'single';
+        const userObj = data.user || null;
+        setCurrentUser(userObj);
+        setInstanceMode(mode);
+        setAuthLoaded(true);
+        return {
+          allowed:
+            mode === 'single' || Boolean(userObj && userObj.role !== 'guest'),
+        };
       }
     } catch {
       setCurrentUser(null);
     }
+    setAuthLoaded(true);
+    return { allowed: false };
   };
 
   const fetchItems = async () => {
@@ -103,6 +114,8 @@ const ScratchpadListPage = () => {
       if (res.ok) {
         const data = await res.json();
         setItems(Array.isArray(data.scratchpads) ? data.scratchpads : []);
+      } else if (res.status === 401) {
+        setItems([]);
       }
     } catch (err) {
       console.error('Failed to fetch scratchpads:', err);
@@ -113,8 +126,23 @@ const ScratchpadListPage = () => {
   };
 
   useEffect(() => {
-    fetchCurrentUser();
-    fetchItems();
+    const sync = async () => {
+      const { allowed } = await fetchCurrentUser();
+      if (allowed) {
+        await fetchItems();
+      } else {
+        setItems([]);
+        setLoading(false);
+      }
+    };
+    void sync();
+    const handleAuthChanged = () => {
+      void sync();
+    };
+    window.addEventListener('auth-changed', handleAuthChanged);
+    return () => {
+      window.removeEventListener('auth-changed', handleAuthChanged);
+    };
   }, []);
 
   useEffect(() => {
@@ -283,6 +311,26 @@ const ScratchpadListPage = () => {
       setIsBulkDeleting(false);
     }
   };
+
+  if (!authLoaded) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="w-6 h-6 border-2 border-[#b8864d] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (instanceMode === 'multi' && (!currentUser || currentUser.role === 'guest')) {
+    return (
+      <AuthGateScreen
+        onLoginSuccess={() => {
+          void fetchCurrentUser().then(({ allowed }) => {
+            if (allowed) void fetchItems();
+          });
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-light-primary dark:bg-[#0c0a09] text-stone-900 dark:text-stone-100">

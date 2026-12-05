@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/lib/i18n';
+import { clearPersistedBatchSession } from '@/lib/batch-search/storage';
 
 interface LoginDialogProps {
   isOpen: boolean;
@@ -62,6 +63,13 @@ export const LoginDialog = ({
     setLoading(true);
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
+      await clearPersistedBatchSession();
+      try {
+        localStorage.removeItem('chatModelKey');
+        localStorage.removeItem('chatModelProviderId');
+        localStorage.removeItem('embeddingModelKey');
+        localStorage.removeItem('embeddingModelProviderId');
+      } catch {}
       toast.success(t('auth.logoutSuccess') || 'Logged out');
       setIsOpen(false);
       onAuthChange();

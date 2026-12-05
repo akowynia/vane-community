@@ -6,6 +6,7 @@ import { z } from 'zod';
 import db, { ensureDiscoverTables } from '@/lib/db';
 import { discoverCustomSources } from '@/lib/db/schema';
 import { resolveDiscoverActor } from '@/lib/discover/auth';
+import configManager from '@/lib/config';
 import {
   extractDomainFromUrl,
   isValidCountryCode,
@@ -29,6 +30,13 @@ export const GET = async (req: Request) => {
   try {
     ensureDiscoverTables();
     const actor = await resolveDiscoverActor(req);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+    if (instanceMode === 'multi' && !actor.user) {
+      return Response.json(
+        { sources: [], canPersist: false, message: 'Authentication required.' },
+        { status: 401 },
+      );
+    }
     if (!actor.persistentUserId) {
       return Response.json({ sources: [], canPersist: false }, { status: 200 });
     }

@@ -43,9 +43,12 @@ export const GET = async (req: Request) => {
     const user = await resolveRequestUser(req as NextRequest);
     const instanceMode = configManager.getConfig('instanceMode', 'single');
 
-    // Guests in multi-user mode cannot view or execute crons
+    // Unauthenticated users in multi-user mode cannot view or execute crons
     if (instanceMode === 'multi' && !user) {
-      return Response.json({ crons: [] }, { status: 200 });
+      return Response.json(
+        { crons: [], message: 'Authentication required.' },
+        { status: 401 },
+      );
     }
 
     // 1. Fetch accessible waypoints first
