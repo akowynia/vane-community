@@ -21,12 +21,19 @@ import {
   Waypoints as WaypointsIcon,
   BookOpen,
   X,
+  Cpu,
   Presentation as PresentationIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/lib/i18n';
+import { useChat } from '@/lib/hooks/useChat';
+import {
+  ModelPickerModal,
+  useProvidersAndUsage,
+} from '@/components/MessageInputActions/ModelPickerShared';
 import ScratchpadEditor from '@/components/Scratchpad/ScratchpadEditor';
 import PresentationCanvas from '@/components/Presentation/PresentationCanvas';
+import type { PresentationProgressEvent } from '@/lib/presentation/types';
 import ScratchpadChat, { ScratchpadChatMessage } from '@/components/Scratchpad/ScratchpadChat';
 import ScratchpadTOC from '@/components/Scratchpad/ScratchpadTOC';
 import ScratchpadSourcesPanel from '@/components/Scratchpad/ScratchpadSourcesPanel';
@@ -50,6 +57,15 @@ const ScratchpadWorkspacePage = () => {
   const searchParams = useSearchParams();
   const { t } = useTranslation();
   const batchSearch = useBatchSearch();
+  const { chatModelProvider, setChatModelProvider } = useChat();
+  const {
+    providers: modelProviders,
+    isLoading: loadingModelProviders,
+    usageSummary: modelUsageSummary,
+    loadAll: loadModelProviders,
+    refreshUsage: refreshModelUsage,
+  } = useProvidersAndUsage({ lazy: true });
+  const [isModelPickerOpen, setIsModelPickerOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
@@ -69,6 +85,8 @@ const ScratchpadWorkspacePage = () => {
   // Selection & AI context
   const [selectedText, setSelectedText] = useState<string | null>(null);
   const [isAiGenerating, setIsAiGenerating] = useState(false);
+  const [generationProgress, setGenerationProgress] =
+    useState<PresentationProgressEvent | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const autoPromptTriggered = useRef(false);
 
@@ -109,7 +127,28 @@ const ScratchpadWorkspacePage = () => {
         setTitle(sp.title || t('scratchpad.untitled') || 'Untitled');
         setContent(sp.content || '');
         setSketchType(sp.type || 'note');
-        setMetadata(typeof sp.metadata === 'string' ? JSON.parse(sp.metadata || '{}') : (sp.metadata || {}));
+        const parsedMeta =
+          typeof sp.metadata === 'string'
+            ? JSON.parse(sp.metadata || '{}')
+            : sp.metadata || {};
+        setMetadata(parsedMeta);
+        if (
+          sp.type === 'presentation' &&
+          parsedMeta?.chatModel?.providerId &&
+          parsedMeta?.chatModel?.key
+        ) {
+          setChatModelProvider({
+            providerId: parsedMeta.chatModel.providerId,
+            key: parsedMeta.chatModel.key,
+          });
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(
+              'chatModelProviderId',
+              parsedMeta.chatModel.providerId,
+            );
+            localStorage.setItem('chatModelKey', parsedMeta.chatModel.key);
+          }
+        }
         setSources(sp.sources || []);
         setMessages(sp.messages || []);
         setVersions(sp.versions || []);
@@ -210,12 +249,85 @@ const ScratchpadWorkspacePage = () => {
     triggerAutoSave(newTitle, content);
   };
 
+  const handleSelectPresentationModel = async (
+    providerId: string,
+    modelKey: string,
+  ) => {
+    setChatModelProvider({ providerId, key: modelKey });
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('chatModelProviderId', providerId);
+      localStorage.setItem('chatModelKey', modelKey);
+    }
+    const nextMeta = { ...metadata, chatModel: { providerId, key: modelKey } };
+    setMetadata(nextMeta);
+    try {
+      await fetch(`/api/scratchpad/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ metadata: nextMeta }),
+      });
+      toast.success(
+        t('presentation.modelUpdatedToast') ||
+          'Active presentation model updated',
+      );
+    } catch (err) {
+      console.error('Failed to persist presentation model:', err);
+    }
+  };
+
+  const activePresentationModelKey =
+    chatModelProvider?.key ||
+    metadata?.chatModel?.key ||
+    (typeof window !== 'undefined' ? localStorage.getItem('chatModelKey') : '') ||
+    '';
+  const activePresentationProviderId =
+    chatModelProvider?.providerId ||
+    metadata?.chatModel?.providerId ||
+    (typeof window !== 'undefined' ? localStorage.getItem('chatModelProviderId') : '') ||
+    '';
+
   const handleAcceptPlan = async (approvedPlan: any) => {
-    setMetadata((prev: any) => ({ ...prev, plan: approvedPlan, planStatus: 'approved' }));
+    const nextMeta = {
+      ...metadata,
+      slideCount: approvedPlan?.slides?.length || metadata?.slideCount || 8,
+      plan: approvedPlan,
+      planStatus: 'approved',
+    };
+    setMetadata(nextMeta);
     await handleSendMessage('Presentation plan approved. Generate the final slides.', {
       isPresentation: true,
       planApproved: true,
       approvedPlan,
+    });
+  };
+
+  const handleChangeTheme = async (newTheme: string) => {
+    const nextMeta = { ...metadata, theme: newTheme };
+    setMetadata(nextMeta);
+    try {
+      await fetch(`/api/scratchpad/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ metadata: nextMeta }),
+      });
+      toast.success(t('presentation.themeUpdatedToast') || 'Visual theme updated');
+    } catch (err) {
+      console.error('Failed to update presentation theme:', err);
+    }
+  };
+
+  const handleSlideAction = async (
+    slideIndex: number,
+    action: 'regenerate_slide' | 'condense_slide',
+  ) => {
+    const promptText =
+      action === 'condense_slide'
+        ? `Condense slide ${slideIndex + 1} for clarity and brevity.`
+        : `Improve and regenerate slide ${slideIndex + 1} with sharper layout and visuals.`;
+    await handleSendMessage(promptText, {
+      isPresentation: true,
+      targetSlideIndex: slideIndex,
+      slideAction: action,
     });
   };
 
@@ -231,11 +343,14 @@ const ScratchpadWorkspacePage = () => {
       isPresentation?: boolean;
       planApproved?: boolean;
       approvedPlan?: any;
+      targetSlideIndex?: number;
+      slideAction?: 'edit_slide' | 'regenerate_slide' | 'condense_slide' | 'add_visual';
     },
   ) => {
     if (!userQuery.trim() || isAiGenerating) return;
 
     setIsAiGenerating(true);
+    setGenerationProgress(null);
     const messageId = crypto.randomUUID();
 
     // Determine query display text for user bubble if it is a clarification response
@@ -277,9 +392,17 @@ const ScratchpadWorkspacePage = () => {
     const activeSelectedText = selectedText;
     setSelectedText(null); // Clear selection after submit
 
-    // Prepare models & settings from storage
-    const chatModelProviderId = localStorage.getItem('chatModelProviderId') || 'openai';
-    const chatModelKey = localStorage.getItem('chatModelKey') || 'gpt-4o';
+    // Prepare models & settings from live state / storage / presentation metadata
+    const chatModelProviderId =
+      chatModelProvider?.providerId ||
+      localStorage.getItem('chatModelProviderId') ||
+      metadata?.chatModel?.providerId ||
+      'openai';
+    const chatModelKey =
+      chatModelProvider?.key ||
+      localStorage.getItem('chatModelKey') ||
+      metadata?.chatModel?.key ||
+      'gpt-4o';
     const embeddingModelProviderId = localStorage.getItem('embeddingModelProviderId') || 'openai';
     const embeddingModelKey = localStorage.getItem('embeddingModelKey') || 'text-embedding-3-small';
     const optimizationMode = localStorage.getItem('optimizationMode') || 'balanced';
@@ -337,6 +460,8 @@ const ScratchpadWorkspacePage = () => {
           planApproved: options?.planApproved ?? false,
           approvedPlan: options?.approvedPlan,
           presentationConfig: metadata,
+          targetSlideIndex: options?.targetSlideIndex,
+          slideAction: options?.slideAction,
         }),
       });
 
@@ -381,6 +506,11 @@ const ScratchpadWorkspacePage = () => {
               continue;
             }
 
+            if (data.type === 'presentation_progress') {
+              setGenerationProgress(data.progress || null);
+              continue;
+            }
+
             if (data.type === 'clarification') {
               setMessages((prev) =>
                 prev.map((msg) =>
@@ -418,6 +548,12 @@ const ScratchpadWorkspacePage = () => {
                 ),
               );
             } else if (data.type === 'presentation_plan') {
+              setMetadata((prev: any) => ({
+                ...prev,
+                slideCount: data.plan?.slides?.length || prev?.slideCount,
+                plan: data.plan,
+                planStatus: 'pending',
+              }));
               setMessages((prev) =>
                 prev.map((msg) =>
                   msg.id === assistantMsgId || (msg.messageId === messageId && msg.role === 'assistant')
@@ -589,6 +725,7 @@ const ScratchpadWorkspacePage = () => {
       }
     } finally {
       setIsAiGenerating(false);
+      setGenerationProgress(null);
       abortControllerRef.current = null;
     }
   };
@@ -720,6 +857,29 @@ const ScratchpadWorkspacePage = () => {
 
         {/* Action Buttons */}
         <div className="flex items-center space-x-1.5">
+          {/* Active Model Switcher for Presentation Workspace */}
+          {sketchType === 'presentation' && (
+            <button
+              type="button"
+              disabled={isAiGenerating}
+              onClick={() => {
+                if (modelProviders.length === 0) {
+                  loadModelProviders(true);
+                } else {
+                  refreshModelUsage();
+                }
+                setIsModelPickerOpen(true);
+              }}
+              title={t('presentation.modelLabel') || 'AI Model'}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 transition flex items-center space-x-1.5 disabled:opacity-50 max-w-[180px]"
+            >
+              <Cpu className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate font-mono text-[11px]">
+                {activePresentationModelKey || t('chat.selectModel') || 'Select model'}
+              </span>
+            </button>
+          )}
+
           {/* Load into Batch Studio Button */}
           {(sketchType === 'batch' || metadata?.isBatchExport) && (
             <button
@@ -732,7 +892,7 @@ const ScratchpadWorkspacePage = () => {
                   sources,
                 });
               }}
-              title={t('library.loadIntoStudio') || 'Załaduj do studia i regeneruj'}
+              title={t('library.loadIntoStudio') || 'Load into studio & regenerate'}
               className="p-2 rounded-xl text-xs font-semibold border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 transition flex items-center space-x-1.5 cursor-pointer shadow-sm"
             >
               <RotateCcw className="w-4 h-4 text-cyan-400" />
@@ -865,9 +1025,16 @@ const ScratchpadWorkspacePage = () => {
                 sources={sources}
                 readOnly={isAiGenerating}
                 isGenerating={isAiGenerating}
+                generationProgress={generationProgress}
                 onChangeContent={handleContentChange}
+                onChangeTheme={handleChangeTheme}
+                onSlideAction={handleSlideAction}
                 hoveredSourceIndex={hoveredSourceIndex}
                 onHoverCitation={setHoveredSourceIndex}
+                onClickCitation={(idx) => {
+                  setHoveredSourceIndex(idx);
+                  setDrawerTab('sources');
+                }}
               />
             ) : (
               <ScratchpadEditor
@@ -1044,6 +1211,18 @@ const ScratchpadWorkspacePage = () => {
           fetchCurrentUser();
           fetchScratchpad();
         }}
+      />
+
+      <ModelPickerModal
+        isOpen={isModelPickerOpen}
+        onClose={() => setIsModelPickerOpen(false)}
+        providers={modelProviders}
+        isLoading={loadingModelProviders}
+        selectedProviderId={activePresentationProviderId}
+        selectedModelKey={activePresentationModelKey}
+        onSelectModel={handleSelectPresentationModel}
+        usageSummary={modelUsageSummary}
+        title={t('presentation.modelLabel') || 'AI Model'}
       />
     </div>
   );

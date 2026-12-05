@@ -313,8 +313,8 @@ const ScratchpadChat: React.FC<ScratchpadChatProps> = ({
             </div>
             <h4 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
               {isPresentation
-                ? (t('presentation.aiCopilotTitle') || 'AI Asystent Prezentacji')
-                : (t('scratchpad.aiCopilotTitle') || 'AI Copilot Szkicownika')}
+                ? (t('presentation.aiCopilotTitle') || 'AI Presentation Assistant')
+                : (t('scratchpad.aiCopilotTitle') || 'AI Scratchpad Copilot')}
             </h4>
             <p className="text-xs text-stone-500 max-w-sm mt-1">
               {isPresentation
@@ -420,7 +420,7 @@ const ScratchpadChat: React.FC<ScratchpadChatProps> = ({
                     {msg.selectedText && (
                       <div className="mb-1 text-[11px] px-2.5 py-1 rounded-lg bg-[#b8864d]/15 text-[#b8864d] border border-[#b8864d]/30 max-w-full truncate flex items-center space-x-1">
                         <Pin className="w-3 h-3 shrink-0" />
-                        <span className="font-semibold shrink-0">{t('scratchpad.selectionLabel') || 'Zaznaczenie:'}</span>
+                        <span className="font-semibold shrink-0">{t('scratchpad.selectionLabel') || 'Selection:'}</span>
                         <span className="truncate italic">"{msg.selectedText}"</span>
                       </div>
                     )}
@@ -435,7 +435,7 @@ const ScratchpadChat: React.FC<ScratchpadChatProps> = ({
                       <div className="p-1 rounded-md bg-[#b8864d]/15 text-[#b8864d]">
                         <Bot className="w-3.5 h-3.5" />
                       </div>
-                      <span>{t('scratchpad.assistantLabel') || 'Asystent'}</span>
+                      <span>{t('scratchpad.assistantLabel') || 'Assistant'}</span>
                     </div>
 
                     {/* Note Clarification Box if present */}
@@ -602,8 +602,8 @@ const ScratchpadChat: React.FC<ScratchpadChatProps> = ({
                           <Sparkles className="w-3.5 h-3.5 text-[#b8864d]" />
                           <span>
                             {isPresentation
-                              ? (t('presentation.expansionSuggestions') || 'Sugestie rozszerzenia prezentacji:')
-                              : (t('scratchpad.expansionSuggestions') || 'Sugestie rozszerzenia notatki:')}
+                              ? (t('presentation.expansionSuggestions') || 'Presentation expansion suggestions:')
+                              : (t('scratchpad.expansionSuggestions') || 'Note expansion suggestions:')}
                           </span>
                         </div>
                         <div className="flex flex-col gap-1.5">
@@ -638,8 +638,8 @@ const ScratchpadChat: React.FC<ScratchpadChatProps> = ({
             <Sparkles className={`w-3.5 h-3.5 ${isPresentation ? 'text-amber-500' : 'text-[#b8864d]'} animate-spin`} />
             <span>
               {isPresentation
-                ? (t('presentation.generatingSlides') || 'Przygotowywanie prezentacji i slajdów...')
-                : (t('scratchpad.applyingChanges') || 'Wprowadzanie zmian w notatce...')}
+                ? (t('presentation.generatingSlides') || 'Generating slides and charts...')
+                : (t('scratchpad.applyingChanges') || 'Applying changes to note...')}
             </span>
           </div>
         )}

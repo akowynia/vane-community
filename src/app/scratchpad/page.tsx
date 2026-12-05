@@ -148,6 +148,10 @@ const ScratchpadListPage = () => {
 
   const handleCreatePresentation = async (config: CreatePresentationConfig) => {
     try {
+      if (config.chatModel?.providerId && config.chatModel?.key && typeof window !== 'undefined') {
+        localStorage.setItem('chatModelProviderId', config.chatModel.providerId);
+        localStorage.setItem('chatModelKey', config.chatModel.key);
+      }
       const res = await fetch('/api/scratchpad', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
