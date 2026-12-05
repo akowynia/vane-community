@@ -76,6 +76,7 @@ const reasoningModels = [
   'gpt-oss',
   'deepseek-r1',
   'qwen3',
+  'qwen4',
   'deepseek-v3.1',
   'magistral',
   'nemotron-3',

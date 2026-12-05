@@ -415,6 +415,8 @@ export const POST = async (req: Request) => {
       userId: user?.id,
     });
 
+    let isSessionSettled = false;
+
     const cleanup = () => {
       clearInterval(heartbeatInterval);
       disconnect();
@@ -460,6 +462,7 @@ export const POST = async (req: Request) => {
           );
         }
       } else if (event === 'end') {
+        isSessionSettled = true;
         queueHandle.finish();
         safeWrite(
           JSON.stringify({
@@ -470,6 +473,7 @@ export const POST = async (req: Request) => {
           session.removeAllListeners();
         });
       } else if (event === 'error') {
+        isSessionSettled = true;
         queueHandle.finish(data.data);
         safeWrite(
           JSON.stringify({
@@ -594,16 +598,26 @@ export const POST = async (req: Request) => {
           err?.message === 'Client disconnected' ||
           err?.name === 'AbortError'
         ) {
+          isSessionSettled = true;
           queueHandle.finish('Client disconnected');
           return;
         }
         console.error('Error during search execution:', err);
+        isSessionSettled = true;
         queueHandle.finish(err);
         try {
           session.emit('error', {
             data: err?.message || 'An unexpected error occurred during search.',
           });
         } catch { }
+      } finally {
+        if (!isSessionSettled) {
+          isSessionSettled = true;
+          queueHandle.finish();
+          try {
+            session.emit('end', {});
+          } catch {}
+        }
       }
     })();
 

@@ -37,6 +37,20 @@ import {
   slugifyArtifactTitle,
 } from '@/lib/artifacts/helpers';
 
+const sanitizeCitations = (text: string, maxValidIndex: number): string => {
+  if (!text) return text;
+  if (maxValidIndex <= 0) {
+    return text.replace(/\[\d+\]/g, '');
+  }
+  return text.replace(/\[(\d+)\]/g, (match, p1) => {
+    const n = parseInt(p1, 10);
+    if (isNaN(n) || n <= 0 || n > maxValidIndex) {
+      return '';
+    }
+    return match;
+  });
+};
+
 class SearchAgent {
   async searchAsync(session: SessionManager, input: SearchAgentInput) {
     try {
@@ -81,6 +95,41 @@ class SearchAgent {
       }
 
       if (input.config.mode === 'deep') {
+        const deepStartTime = performance.now();
+        let deepTimeToFirstTokenMs: number | undefined;
+        let deepTextBlockId: string | null = null;
+        let deepSourcesEmitted = false;
+
+        const emitDeepSourcesAndComplete = (
+          sources: Array<{
+            title: string;
+            url: string;
+            publishedDate?: string;
+          }>,
+        ) => {
+          if (deepSourcesEmitted) return;
+          deepSourcesEmitted = true;
+
+          if (sources && sources.length > 0) {
+            session.emitBlock({
+              id: crypto.randomUUID(),
+              type: 'source',
+              data: sources.map((s) => ({
+                content: s.title,
+                metadata: {
+                  title: s.title,
+                  url: s.url,
+                  publishedDate: s.publishedDate,
+                },
+              })),
+            });
+          }
+
+          session.emit('data', {
+            type: 'researchComplete',
+          });
+        };
+
         const deepRes = await deepResearchEngine.runDeepResearch(
           input.followUp,
           input.config.llm,
@@ -89,34 +138,123 @@ class SearchAgent {
             systemInstructions: input.config.systemInstructions,
             maxDepth: 2,
             signal: input.signal,
+            onSourcesReady: (sources) => {
+              emitDeepSourcesAndComplete(sources);
+            },
+            onWhitepaperChunk: (fullTextSoFar, delta) => {
+              if (deepTimeToFirstTokenMs === undefined && delta) {
+                deepTimeToFirstTokenMs = Math.round(
+                  performance.now() - deepStartTime,
+                );
+              }
+
+              if (!deepTextBlockId) {
+                const block: TextBlock = {
+                  id: crypto.randomUUID(),
+                  type: 'text',
+                  data: fullTextSoFar,
+                };
+                session.emitBlock(block);
+                deepTextBlockId = block.id;
+              } else {
+                const block = session.getBlock(deepTextBlockId) as TextBlock | null;
+                if (block) {
+                  block.data = fullTextSoFar;
+                  session.updateBlock(block.id, [
+                    {
+                      op: 'replace',
+                      path: '/data',
+                      value: fullTextSoFar,
+                    },
+                  ]);
+                }
+              }
+            },
+            onWhitepaperReset: () => {
+              if (deepTextBlockId) {
+                const block = session.getBlock(deepTextBlockId) as TextBlock | null;
+                if (block) {
+                  block.data = '';
+                  session.updateBlock(block.id, [
+                    {
+                      op: 'replace',
+                      path: '/data',
+                      value: '',
+                    },
+                  ]);
+                }
+              }
+            },
           },
         );
 
-        session.emit('data', {
-          type: 'researchComplete',
+        emitDeepSourcesAndComplete(deepRes.sources || []);
+
+        const finalWhitepaper = sanitizeCitations(
+          deepRes.whitepaper,
+          deepRes.sources?.length || 0,
+        );
+
+        if (!deepTextBlockId) {
+          const block: TextBlock = {
+            id: crypto.randomUUID(),
+            type: 'text',
+            data: finalWhitepaper,
+          };
+          session.emitBlock(block);
+          deepTextBlockId = block.id;
+        } else {
+          const block = session.getBlock(deepTextBlockId) as TextBlock | null;
+          if (block && block.data !== finalWhitepaper) {
+            block.data = finalWhitepaper;
+            session.updateBlock(block.id, [
+              {
+                op: 'replace',
+                path: '/data',
+                value: finalWhitepaper,
+              },
+            ]);
+          }
+        }
+
+        const totalDurationMs = Math.round(performance.now() - deepStartTime);
+        const promptText = deepRes.promptText || input.followUp;
+        const promptTokens = getTokenCount(promptText);
+        const completionTokens = getTokenCount(finalWhitepaper);
+        const totalTokens = promptTokens + completionTokens;
+
+        await recordLlmMetric({
+          chatId: input.chatId,
+          messageId: input.messageId,
+          providerId: input.config.providerId || 'default',
+          modelKey: input.config.modelKey || 'default',
+          query: input.followUp,
+          step: 'answer',
+          promptText,
+          promptTokens,
+          completionText: finalWhitepaper,
+          completionTokens,
+          totalTokens,
+          durationMs: totalDurationMs,
+          timeToFirstTokenMs: deepTimeToFirstTokenMs,
+          optimizationMode: input.config.mode,
+          status: 'success',
         });
 
-        const block: TextBlock = {
+        session.emitBlock({
           id: crypto.randomUUID(),
-          type: 'text',
-          data: deepRes.whitepaper,
-        };
-        session.emitBlock(block);
+          type: 'metrics',
+          data: {
+            modelKey: input.config.modelKey || 'default',
+            providerId: input.config.providerId || 'default',
+            durationMs: totalDurationMs,
+            promptTokens,
+            completionTokens,
+            totalTokens,
+          },
+        });
 
-        if (deepRes.sources && deepRes.sources.length > 0) {
-          session.emitBlock({
-            id: crypto.randomUUID(),
-            type: 'source',
-            data: deepRes.sources.map((s) => ({
-              content: s.title,
-              metadata: {
-                title: s.title,
-                url: s.url,
-                publishedDate: s.publishedDate,
-              },
-            })),
-          });
-        }
+        session.emit('end', {});
 
         await db
           .update(messages)
@@ -171,6 +309,8 @@ class SearchAgent {
             })),
           });
         }
+
+        session.emit('end', {});
 
         await db
           .update(messages)
@@ -477,20 +617,6 @@ class SearchAgent {
           input.config.mode,
           searchResults?.isTokenLimitReached,
         );
-      };
-
-      const sanitizeCitations = (text: string, maxValidIndex: number): string => {
-        if (!text) return text;
-        if (maxValidIndex <= 0) {
-          return text.replace(/\[\d+\]/g, '');
-        }
-        return text.replace(/\[(\d+)\]/g, (match, p1) => {
-          const n = parseInt(p1, 10);
-          if (isNaN(n) || n <= 0 || n > maxValidIndex) {
-            return '';
-          }
-          return match;
-        });
       };
 
       let writerPrompt = buildWriterPrompt(finalContext);
