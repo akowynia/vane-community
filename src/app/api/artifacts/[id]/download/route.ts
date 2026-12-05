@@ -11,14 +11,8 @@ import {
   canAccessArtifact,
   getArtifactWithVersions,
 } from '@/lib/artifacts/service';
-import {
-  getDefaultExtensionForArtifact,
-  getMimeTypeForArtifact,
-  markdownTableToSafeCsv,
-  sanitizeArtifactFilename,
-  stripThinkingFromArtifact,
-} from '@/lib/artifacts/helpers';
-import { generateDocxUint8Array } from '@/lib/export/exportDocx';
+import { renderArtifactForDownload } from '@/lib/artifacts/exporter';
+import { buildContentDispositionHeader } from '@/lib/artifacts/helpers';
 
 export const GET = async (
   req: Request,
@@ -66,82 +60,31 @@ export const GET = async (
       return Response.json({ message: 'Version not found.' }, { status: 404 });
     }
 
-    const title = targetVersion?.title || artifact.title;
-    const rawContent = targetVersion?.content ?? artifact.content;
-    const content = stripThinkingFromArtifact(rawContent);
-    const kind = targetVersion?.kind || artifact.kind;
+    const rendered = await renderArtifactForDownload({
+      artifact,
+      requestedFormat,
+      targetVersion,
+    });
 
-    const effectiveFormat =
-      requestedFormat ||
-      getDefaultExtensionForArtifact(kind, artifact.language);
+    const headers: Record<string, string> = {
+      'Content-Type': rendered.mimeType,
+      'Content-Disposition': buildContentDispositionHeader(rendered.filename),
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+    };
 
-    if (effectiveFormat === 'docx') {
-      const styleCfg = artifact.docxStyleConfig || {};
-      const sourcesList = Array.isArray(artifact.sources)
-        ? artifact.sources.map((s: any) => ({
-            title: s?.metadata?.title || s?.title,
-            url: s?.metadata?.url || s?.url,
-            snippet: s?.content || s?.snippet,
-          }))
-        : [];
-
-      const docxBytes = await generateDocxUint8Array({
-        documentTitle: title,
-        includeSources: styleCfg.includeSources ?? true,
-        includeMetadata: styleCfg.includeMetadata ?? true,
-        pageSize: styleCfg.pageSize || 'A4',
-        singleDocumentMode: true,
-        sections: [
-          {
-            title,
-            subtitle: styleCfg.subtitle,
-            date: new Date(
-              targetVersion?.createdAt || artifact.updatedAt,
-            ).toLocaleDateString(),
-            content,
-            sources: sourcesList,
-          },
-        ],
-      });
-
-      const filename = sanitizeArtifactFilename(title, 'docx');
-      return new Response(Buffer.from(docxBytes), {
-        status: 200,
-        headers: {
-          'Content-Type':
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          'Content-Disposition': `attachment; filename="${filename}"`,
-          'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': 'no-store',
-        },
-      });
+    if (rendered.isActiveMarkup) {
+      headers['Content-Security-Policy'] = 'sandbox';
     }
 
-    let bodyText = content;
-    let mimeType = getMimeTypeForArtifact(kind, artifact.language);
-    let ext = effectiveFormat;
+    const body =
+      rendered.data instanceof Uint8Array
+        ? Buffer.from(rendered.data)
+        : rendered.data;
 
-    if (effectiveFormat === 'csv') {
-      bodyText = markdownTableToSafeCsv(content);
-      mimeType = 'text/csv; charset=utf-8';
-    } else if (effectiveFormat === 'md') {
-      mimeType = 'text/markdown; charset=utf-8';
-    } else if (effectiveFormat === 'txt') {
-      mimeType = 'text/plain; charset=utf-8';
-    } else {
-      ext = getDefaultExtensionForArtifact(kind, artifact.language);
-      mimeType = `${mimeType}; charset=utf-8`;
-    }
-
-    const filename = sanitizeArtifactFilename(title, ext);
-    return new Response(bodyText, {
+    return new Response(body, {
       status: 200,
-      headers: {
-        'Content-Type': mimeType,
-        'Content-Disposition': `attachment; filename="${filename}"`,
-        'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'no-store',
-      },
+      headers,
     });
   } catch (err: any) {
     console.error('Error downloading artifact:', err);

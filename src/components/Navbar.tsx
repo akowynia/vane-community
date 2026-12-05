@@ -354,6 +354,7 @@ const Navbar = () => {
     waypointInfo,
     loading,
     openFlashcardsEditor,
+    artifactsBetaEnabled,
     artifacts,
     artifactsPanelOpen,
     setArtifactsPanelOpen,
@@ -444,26 +445,31 @@ const Navbar = () => {
           </div>
 
           <div className="flex items-center gap-1 min-w-0">
-            <button
-              type="button"
-              onClick={() => setArtifactsPanelOpen(!artifactsPanelOpen)}
-              title={t('artifacts.panelTitle') || 'Artifacts'}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-200 ${
-                artifactsPanelOpen
-                  ? 'bg-[#b8864d]/20 text-[#b8864d]'
-                  : 'text-black/75 dark:text-stone-200 hover:bg-light-secondary dark:hover:bg-dark-secondary hover:text-[#b8864d]'
-              }`}
-            >
-              <Files size={15} className="text-[#b8864d]" />
-              <span className="hidden sm:inline whitespace-nowrap">
-                {t('artifacts.panelTitle') || 'Artifacts'}
-              </span>
-              {artifacts.length > 0 && (
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#b8864d]/20 text-[#b8864d]">
-                  {artifacts.length}
+            {artifactsBetaEnabled && (
+              <button
+                type="button"
+                onClick={() => setArtifactsPanelOpen(!artifactsPanelOpen)}
+                title={t('artifacts.panelTitle') || 'Artifacts'}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-200 ${
+                  artifactsPanelOpen
+                    ? 'bg-[#b8864d]/20 text-[#b8864d]'
+                    : 'text-black/75 dark:text-stone-200 hover:bg-light-secondary dark:hover:bg-dark-secondary hover:text-[#b8864d]'
+                }`}
+              >
+                <Files size={15} className="text-[#b8864d]" />
+                <span className="hidden sm:inline whitespace-nowrap">
+                  {t('artifacts.panelTitle') || 'Artifacts'}
                 </span>
-              )}
-            </button>
+                <span className="hidden md:inline text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider">
+                  {t('common.beta') || 'BETA'}
+                </span>
+                {artifacts.length > 0 && (
+                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#b8864d]/20 text-[#b8864d]">
+                    {artifacts.length}
+                  </span>
+                )}
+              </button>
+            )}
             <button
               type="button"
               disabled={!hasUsableFlashcardContent}

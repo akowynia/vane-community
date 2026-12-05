@@ -17,6 +17,7 @@ export const GET = async (req: Request) => {
 
     const url = new URL(req.url);
     const kind = url.searchParams.get('kind');
+    const mode = url.searchParams.get('mode');
     const search = (url.searchParams.get('q') || '').trim().toLowerCase();
     const chatId = url.searchParams.get('chatId');
 
@@ -24,6 +25,9 @@ export const GET = async (req: Request) => {
 
     if (kind && kind !== 'all') {
       items = items.filter((item) => item.kind === kind);
+    }
+    if (mode && mode !== 'all') {
+      items = items.filter((item) => (item.mode || 'general') === mode);
     }
     if (chatId) {
       items = items.filter((item) => item.chatId === chatId);

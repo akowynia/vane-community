@@ -24,6 +24,7 @@ import AccessControlDialog from './Settings/AccessControlDialog';
 import LoginDialog from './Auth/LoginDialog';
 import { useTranslation } from '@/lib/i18n';
 import { useChat } from '@/lib/hooks/useChat';
+import { getEnableArtifactsBeta } from '@/lib/config/clientRegistry';
 import VaneLogo from './VaneLogo';
 import { toast } from 'sonner';
 import QueueTrigger from './Queue/QueueTrigger';
@@ -45,6 +46,7 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
   >('users');
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [artifactsBetaEnabled, setArtifactsBetaEnabled] = useState(false);
   const [currentUser, setCurrentUser] = useState<{
     id: string;
     username: string;
@@ -100,6 +102,16 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     fetchCurrentUser();
+    const syncArtifactsBeta = () => {
+      setArtifactsBetaEnabled(getEnableArtifactsBeta());
+    };
+    syncArtifactsBeta();
+    window.addEventListener('client-config-changed', syncArtifactsBeta);
+    window.addEventListener('storage', syncArtifactsBeta);
+    return () => {
+      window.removeEventListener('client-config-changed', syncArtifactsBeta);
+      window.removeEventListener('storage', syncArtifactsBeta);
+    };
   }, []);
 
   const isSoloMode = instanceMode === 'single';
@@ -113,13 +125,24 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const navLinks = [
-    {
-      icon: Files,
-      href: '/artifacts',
-      active: segments.includes('artifacts'),
-      label: t('navigation.artifacts') || 'Artifacts',
-    },
+  const navLinks: Array<{
+    icon: React.ComponentType<any>;
+    href: string;
+    active: boolean;
+    label: string;
+    badge?: string;
+  }> = [
+    ...(artifactsBetaEnabled
+      ? [
+          {
+            icon: Files,
+            href: '/artifacts',
+            active: segments.includes('artifacts'),
+            label: t('navigation.artifacts') || 'Artifacts',
+            badge: t('common.beta') || 'BETA',
+          },
+        ]
+      : []),
     {
       icon: Compass,
       href: '/discover',
@@ -246,6 +269,11 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
                     'transition-transform duration-200',
                   )}
                 />
+                {link.badge && (
+                  <span className="absolute top-1 right-1 text-[7px] px-1 py-[1px] rounded bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase leading-none">
+                    {link.badge}
+                  </span>
+                )}
                 <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
                   {link.label}
                 </span>
@@ -375,6 +403,11 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
               <div className="absolute top-0 -mt-3 h-0.5 w-8 rounded-full bg-black dark:bg-[#b8864d]" />
             )}
             <link.icon size={20} />
+            {link.badge && (
+              <span className="absolute top-0.5 right-1 text-[7px] px-1 py-[1px] rounded bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase leading-none">
+                {link.badge}
+              </span>
+            )}
             <p className="text-[10px] font-medium leading-tight truncate">{link.label}</p>
           </Link>
         ))}

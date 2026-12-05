@@ -39,6 +39,16 @@ const Beta = ({
             default: true,
             scope: 'client',
           },
+          {
+            name: 'Chat Artifacts & Document Studio',
+            key: 'enableArtifactsBeta',
+            type: 'switch',
+            required: false,
+            description:
+              'Enable experimental Chat Artifacts studio with live streaming documents, multiple creation modes, and multi-format export (DOCX, XLSX, PPTX, PDF, HTML, MD).',
+            default: false,
+            scope: 'client',
+          },
         ];
 
   return (

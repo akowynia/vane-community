@@ -4,7 +4,7 @@
  */
 
 import JSZip from 'jszip';
-import { ParsedSlide } from '@/components/Presentation/PresentationCanvas';
+import type { ParsedSlide } from '@/components/Presentation/PresentationCanvas';
 
 export interface ExportPptxOptions {
   title: string;
@@ -231,7 +231,7 @@ const buildTableGraphicFrameXml = (
       </p:graphicFrame>`;
 };
 
-export const exportPresentationToPptx = async (options: ExportPptxOptions): Promise<void> => {
+async function buildPptxZip(options: ExportPptxOptions): Promise<JSZip> {
   const {
     title,
     slides,
@@ -880,13 +880,30 @@ export const exportPresentationToPptx = async (options: ExportPptxOptions): Prom
     }
   }
 
+  return zip;
+}
+
+export const generatePptxUint8Array = async (
+  options: ExportPptxOptions,
+): Promise<Uint8Array> => {
+  const zip = await buildPptxZip(options);
+  return await zip.generateAsync({
+    type: 'uint8array',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 },
+  });
+};
+
+export const exportPresentationToPptx = async (options: ExportPptxOptions): Promise<void> => {
+  const zip = await buildPptxZip(options);
+
   // Generate binary PPTX blob & trigger download
   const pptxBlob = await zip.generateAsync({
     type: 'blob',
     mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   });
 
-  const filename = `${(title || 'presentation').toLowerCase().replace(/[^a-z0-9а-яążśźęćńółüöä-]/gi, '_')}.pptx`;
+  const filename = `${(options.title || 'presentation').toLowerCase().replace(/[^a-z0-9а-яążśźęćńółüöä-]/gi, '_')}.pptx`;
   const url = URL.createObjectURL(pptxBlob);
   const a = document.createElement('a');
   a.href = url;

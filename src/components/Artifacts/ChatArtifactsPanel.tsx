@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Files,
   FileText,
@@ -9,35 +8,49 @@ import {
   Code2,
   GitBranch,
   FileSpreadsheet,
+  Presentation,
+  Globe,
+  Database,
+  FileType2,
   Plus,
-  Download,
+  Upload,
+  Archive,
   Copy,
   Check,
   Trash2,
   History,
   Eye,
   Pencil,
+  SlidersHorizontal,
   MessageSquarePlus,
   PanelLeftClose,
   RotateCcw,
   Save,
   Loader2,
   Lock,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   ArtifactKind,
+  ArtifactMode,
   ChatArtifactRecord,
   ChatArtifactVersionRecord,
+  DocxStyleConfig,
 } from '@/lib/types';
+import {
+  ARTIFACT_MODES,
+  ARTIFACT_QUICK_TRANSFORMS,
+  getArtifactModeConfig,
+} from '@/lib/artifacts/modes';
 import { useChat } from '@/lib/hooks/useChat';
 import { useTranslation } from '@/lib/i18n';
-import CodeBlock from '@/components/MessageRenderer/CodeBlock';
-import MermaidBlock from '@/components/MessageRenderer/MermaidBlock';
-import CalloutBlock from '@/components/MessageRenderer/CalloutBlock';
 import { computeLineDiff, getDiffStats } from '@/lib/scratchpad/diff';
 import { cn } from '@/lib/utils';
+import ArtifactExportMenu from './ArtifactExportMenu';
+import ArtifactPreviewRenderer from './ArtifactPreviewRenderer';
+import ArtifactStyleSettingsForm from './ArtifactStyleSettingsForm';
 
 const kindMeta: Record<
   ArtifactKind,
@@ -45,59 +58,14 @@ const kindMeta: Record<
 > = {
   note: { label: 'Note', badge: 'MD', icon: FileText },
   docx: { label: 'Word Document', badge: 'DOCX', icon: FileCheck2 },
+  spreadsheet: { label: 'Spreadsheet', badge: 'XLSX', icon: FileSpreadsheet },
+  presentation: { label: 'Presentation', badge: 'PPTX', icon: Presentation },
+  pdf: { label: 'PDF Document', badge: 'PDF', icon: FileType2 },
+  html: { label: 'HTML Report', badge: 'HTML', icon: Globe },
+  data: { label: 'Structured Data', badge: 'DATA', icon: Database },
   code: { label: 'Code', badge: 'CODE', icon: Code2 },
   diagram: { label: 'Diagram', badge: 'DIAG', icon: GitBranch },
   table: { label: 'Table', badge: 'CSV', icon: FileSpreadsheet },
-};
-
-const safeMarkdownOptions: MarkdownToJSX.Options = {
-  renderRule(next, node, renderChildren, state) {
-    if (node.type === RuleType.codeInline) {
-      return `\`${node.text ?? ''}\``;
-    }
-    if (node.type === RuleType.codeBlock) {
-      if ((node.lang || '').toLowerCase() === 'mermaid') {
-        return <MermaidBlock key={state.key} chart={node.text ?? ''} />;
-      }
-      return (
-        <CodeBlock key={state.key} language={node.lang || ''}>
-          {node.text ?? ''}
-        </CodeBlock>
-      );
-    }
-    return next();
-  },
-  overrides: {
-    blockquote: {
-      component: CalloutBlock,
-    },
-    a: {
-      component: ({
-        href,
-        children,
-        ...props
-      }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
-        const cleanHref = (href || '').trim();
-        const isSafe =
-          cleanHref.startsWith('http://') ||
-          cleanHref.startsWith('https://') ||
-          cleanHref.startsWith('#');
-        if (!isSafe) {
-          return <span>{children}</span>;
-        }
-        return (
-          <a
-            href={cleanHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            {...props}
-          >
-            {children}
-          </a>
-        );
-      },
-    },
-  },
 };
 
 export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
@@ -107,17 +75,32 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
     chatId,
     loading: isAiGenerating,
     artifacts,
+    streamingArtifact,
     activeArtifactId,
     setActiveArtifactId,
     setTargetArtifactId,
     setArtifactsPanelOpen,
     refreshArtifacts,
+    sendMessage,
   } = useChat();
   const { t } = useTranslation();
 
-  const [viewMode, setViewMode] = useState<'preview' | 'edit' | 'history'>(
-    'preview',
-  );
+  const displayArtifacts: ChatArtifactRecord[] = useMemo(() => {
+    if (!streamingArtifact) return artifacts;
+    const exists = artifacts.some((a) => a.id === streamingArtifact.id);
+    if (exists) {
+      return artifacts.map((a) =>
+        a.id === streamingArtifact.id ? streamingArtifact : a,
+      );
+    }
+    return [streamingArtifact, ...artifacts];
+  }, [artifacts, streamingArtifact]);
+
+  const previewScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const [viewMode, setViewMode] = useState<
+    'preview' | 'edit' | 'settings' | 'history'
+  >('preview');
   const [versions, setVersions] = useState<ChatArtifactVersionRecord[]>([]);
   const [loadingVersions, setLoadingVersions] = useState(false);
   const [selectedDiffVersionId, setSelectedDiffVersionId] = useState<
@@ -128,17 +111,43 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
   const [editContent, setEditContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [exportingZip, setExportingZip] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isCreating, setIsCreating] = useState(false);
   const [newTitle, setNewTitle] = useState('');
-  const [newKind, setNewKind] = useState<ArtifactKind>('note');
+  const [newMode, setNewMode] = useState<ArtifactMode>('report');
+  const [newKind, setNewKind] = useState<ArtifactKind>('docx');
 
   const activeArtifact: ChatArtifactRecord | null = useMemo(() => {
-    if (!artifacts.length) return null;
+    if (!displayArtifacts.length) return null;
     return (
-      artifacts.find((a) => a.id === activeArtifactId) || artifacts[0] || null
+      displayArtifacts.find((a) => a.id === activeArtifactId) ||
+      displayArtifacts[0] ||
+      null
     );
-  }, [artifacts, activeArtifactId]);
+  }, [displayArtifacts, activeArtifactId]);
+
+  const isActiveArtifactStreaming = Boolean(
+    streamingArtifact && activeArtifact?.id === streamingArtifact.id,
+  );
+
+  useEffect(() => {
+    if (isActiveArtifactStreaming && viewMode !== 'preview') {
+      setViewMode('preview');
+    }
+  }, [isActiveArtifactStreaming, viewMode]);
+
+  useEffect(() => {
+    if (isActiveArtifactStreaming && previewScrollRef.current) {
+      const el = previewScrollRef.current;
+      const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+      if (nearBottom) {
+        el.scrollTop = el.scrollHeight;
+      }
+    }
+  }, [isActiveArtifactStreaming, activeArtifact?.content]);
 
   useEffect(() => {
     if (activeArtifact) {
@@ -148,7 +157,12 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
       setEditTitle('');
       setEditContent('');
     }
-  }, [activeArtifact?.id, activeArtifact?.currentVersion, activeArtifact?.content, activeArtifact?.title]);
+  }, [
+    activeArtifact?.id,
+    activeArtifact?.currentVersion,
+    activeArtifact?.content,
+    activeArtifact?.title,
+  ]);
 
   const loadVersions = useCallback(async (artifactId: string) => {
     setLoadingVersions(true);
@@ -175,11 +189,23 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
     if (viewMode === 'history' && activeArtifact?.id) {
       loadVersions(activeArtifact.id);
     }
-  }, [viewMode, activeArtifact?.id, activeArtifact?.currentVersion, loadVersions]);
+  }, [
+    viewMode,
+    activeArtifact?.id,
+    activeArtifact?.currentVersion,
+    loadVersions,
+  ]);
+
+  const handleModeChangeInCreator = (mode: ArtifactMode) => {
+    setNewMode(mode);
+    const cfg = getArtifactModeConfig(mode);
+    setNewKind(cfg.defaultKind);
+  };
 
   const handleCreateArtifact = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatId || !newTitle.trim()) return;
+    const modeCfg = getArtifactModeConfig(newMode);
     try {
       const res = await fetch(`/api/chats/${chatId}/artifacts`, {
         method: 'POST',
@@ -187,7 +213,9 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
         body: JSON.stringify({
           title: newTitle.trim(),
           kind: newKind,
-          content: `# ${newTitle.trim()}\n\n`,
+          mode: newMode,
+          targetFormat: modeCfg.defaultFormat,
+          content: modeCfg.starterTemplate(newTitle.trim()),
         }),
       });
       if (!res.ok) {
@@ -205,6 +233,65 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
       toast.success(t('artifacts.createdSuccess') || 'Artifact created');
     } catch (err: any) {
       toast.error(err?.message || 'Error creating artifact');
+    }
+  };
+
+  const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !chatId) return;
+
+    setImporting(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(`/api/chats/${chatId}/artifacts/import`, {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || 'Import failed');
+      }
+      await refreshArtifacts(chatId);
+      if (data.artifact?.id) {
+        setActiveArtifactId(data.artifact.id);
+      }
+      setViewMode('preview');
+      toast.success(t('artifacts.importedSuccess') || 'File imported as artifact');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to import file');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleExportChatBundle = async () => {
+    if (!chatId || artifacts.length === 0 || exportingZip) return;
+    setExportingZip(true);
+    try {
+      const res = await fetch('/api/artifacts/export-bundle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chatId, format: 'native' }),
+      });
+      if (!res.ok) {
+        throw new Error('Bundle export failed');
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vane-artifacts-bundle.zip';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success(t('artifacts.bundleExported') || 'Downloaded ZIP bundle');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to export ZIP bundle');
+    } finally {
+      setExportingZip(false);
     }
   };
 
@@ -234,6 +321,49 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleSaveStyleSettings = async (payload: {
+    mode: ArtifactMode;
+    docxStyleConfig: DocxStyleConfig;
+  }) => {
+    if (!activeArtifact) return;
+    const res = await fetch(`/api/artifacts/${activeArtifact.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        metadataOnly: true,
+        mode: payload.mode,
+        docxStyleConfig: payload.docxStyleConfig,
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      toast.error(err.message || 'Failed to save settings');
+      return;
+    }
+    await refreshArtifacts(chatId);
+    toast.success(t('artifacts.settingsSaved') || 'Document settings saved');
+    setViewMode('preview');
+  };
+
+  const handleQuickTransform = async (transformId: string) => {
+    if (!activeArtifact || isAiGenerating) return;
+    const tr = ARTIFACT_QUICK_TRANSFORMS.find((x) => x.id === transformId);
+    if (!tr) return;
+    await sendMessage(
+      `${tr.instruction} (Target artifact: "${activeArtifact.title}")`,
+      undefined,
+      false,
+      undefined,
+      undefined,
+      {
+        targetArtifactId: activeArtifact.id,
+        mode: tr.targetMode || activeArtifact.mode || 'general',
+        kind: tr.targetKind || activeArtifact.kind,
+        skipClarification: true,
+      },
+    );
   };
 
   const handleRevertVersion = async (versionId: string) => {
@@ -299,74 +429,6 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
 
   const diffStats = useMemo(() => getDiffStats(diffLines), [diffLines]);
 
-  const renderPreview = () => {
-    if (!activeArtifact) return null;
-    const content = activeArtifact.content || '';
-    const lang = (activeArtifact.language || '').toLowerCase();
-
-    if (activeArtifact.kind === 'diagram') {
-      if (lang === 'svg' || content.trim().startsWith('<svg')) {
-        return (
-          <iframe
-            title={activeArtifact.title}
-            sandbox="allow-scripts"
-            srcDoc={`<!doctype html><html><body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:transparent;">${content}</body></html>`}
-            className="w-full h-80 rounded-xl border border-light-200 dark:border-[#2a241d] bg-white"
-          />
-        );
-      }
-      return <MermaidBlock chart={content} />;
-    }
-
-    if (activeArtifact.kind === 'code') {
-      if (lang === 'html') {
-        return (
-          <div className="space-y-2">
-            <iframe
-              title={activeArtifact.title}
-              sandbox="allow-scripts"
-              srcDoc={content}
-              className="w-full h-72 rounded-xl border border-light-200 dark:border-[#2a241d] bg-white"
-            />
-            <CodeBlock language="html">{content}</CodeBlock>
-          </div>
-        );
-      }
-      return <CodeBlock language={lang || 'text'}>{content}</CodeBlock>;
-    }
-
-    return (
-      <div className="space-y-3">
-        {activeArtifact.kind === 'docx' && (
-          <div className="p-2.5 rounded-xl bg-[#b8864d]/10 border border-[#b8864d]/30 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <FileCheck2 className="w-4 h-4 text-[#b8864d] shrink-0" />
-              <div className="text-[11px] min-w-0">
-                <p className="font-semibold text-black dark:text-stone-100 truncate">
-                  {t('artifacts.docxPreviewBanner') || 'Word Document (.docx)'}
-                </p>
-                <p className="text-black/60 dark:text-stone-400">
-                  {activeArtifact.docxStyleConfig?.pageSize || 'A4'} • v
-                  {activeArtifact.currentVersion}
-                </p>
-              </div>
-            </div>
-            <a
-              href={`/api/artifacts/${activeArtifact.id}/download?format=docx`}
-              className="px-2.5 py-1 rounded-lg bg-[#b8864d] text-stone-950 text-[11px] font-semibold hover:brightness-110 transition shrink-0 inline-flex items-center gap-1"
-            >
-              <Download className="w-3 h-3" />
-              <span>.docx</span>
-            </a>
-          </div>
-        )}
-        <div className="prose prose-sm dark:prose-invert max-w-none break-words text-black dark:text-stone-100 prose-headings:font-semibold prose-p:leading-relaxed prose-table:text-xs">
-          <Markdown options={safeMarkdownOptions}>{content}</Markdown>
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div
       className={cn(
@@ -383,12 +445,50 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
           <span className="text-xs font-semibold text-black dark:text-stone-100 truncate">
             {t('artifacts.panelTitle') || 'Artifacts'}
           </span>
+          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider shrink-0">
+            {t('common.beta') || 'BETA'}
+          </span>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-[#b8864d]/20 text-[#b8864d] font-semibold">
-            {artifacts.length}
+            {displayArtifacts.length}
           </span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".docx,.md,.txt,.csv,.tsv,.json,.yaml,.yml,.xml,.html,.svg,.mmd,.ts,.tsx,.js,.py,.sql,.sh,.css"
+            onChange={handleFileImport}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={isAiGenerating || !chatId || importing}
+            onClick={() => fileInputRef.current?.click()}
+            title={t('artifacts.importFile') || 'Import File (.docx, .csv, .md...)'}
+            className="p-1.5 rounded-lg text-black/70 dark:text-stone-300 hover:bg-light-200 dark:hover:bg-[#221c16] hover:text-[#b8864d] disabled:opacity-40 transition"
+          >
+            {importing ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Upload className="w-4 h-4" />
+            )}
+          </button>
+          {artifacts.length > 1 && (
+            <button
+              type="button"
+              disabled={exportingZip}
+              onClick={handleExportChatBundle}
+              title={t('artifacts.downloadBundleZip') || 'Download All (.zip)'}
+              className="p-1.5 rounded-lg text-black/70 dark:text-stone-300 hover:bg-light-200 dark:hover:bg-[#221c16] hover:text-[#b8864d] disabled:opacity-40 transition"
+            >
+              {exportingZip ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Archive className="w-4 h-4" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             disabled={isAiGenerating || !chatId}
@@ -429,18 +529,38 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
             }
             className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-light-200 dark:border-[#2e2720] bg-light-primary dark:bg-[#0d0b09] text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
           />
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
+            <select
+              value={newMode}
+              onChange={(e) =>
+                handleModeChangeInCreator(e.target.value as ArtifactMode)
+              }
+              className="px-2 py-1.5 text-xs rounded-lg border border-light-200 dark:border-[#2e2720] bg-light-primary dark:bg-[#0d0b09] text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
+            >
+              {ARTIFACT_MODES.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {t(m.labelKey) || m.label}
+                </option>
+              ))}
+            </select>
             <select
               value={newKind}
               onChange={(e) => setNewKind(e.target.value as ArtifactKind)}
-              className="flex-1 px-2 py-1.5 text-xs rounded-lg border border-light-200 dark:border-[#2e2720] bg-light-primary dark:bg-[#0d0b09] text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
+              className="px-2 py-1.5 text-xs rounded-lg border border-light-200 dark:border-[#2e2720] bg-light-primary dark:bg-[#0d0b09] text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
             >
-              <option value="note">Markdown Note</option>
               <option value="docx">Word (.docx)</option>
-              <option value="code">Code</option>
-              <option value="diagram">Diagram</option>
+              <option value="note">Markdown (.md)</option>
+              <option value="spreadsheet">Excel (.xlsx)</option>
+              <option value="presentation">Slides (.pptx)</option>
+              <option value="pdf">PDF Print (.pdf)</option>
+              <option value="html">HTML Report</option>
               <option value="table">Table (CSV)</option>
+              <option value="data">JSON / YAML</option>
+              <option value="diagram">Diagram</option>
+              <option value="code">Code</option>
             </select>
+          </div>
+          <div className="flex justify-end">
             <button
               type="submit"
               className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#b8864d] text-stone-950 hover:brightness-110 transition"
@@ -452,7 +572,7 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
       )}
 
       {/* Empty State */}
-      {artifacts.length === 0 ? (
+      {displayArtifacts.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3">
           <div className="p-3 rounded-2xl bg-[#b8864d]/10 text-[#b8864d]">
             <Files className="w-6 h-6" />
@@ -463,7 +583,7 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
             </p>
             <p className="text-[11px] text-black/55 dark:text-stone-400 leading-relaxed max-w-[240px]">
               {t('artifacts.emptyDescription') ||
-                'Ask the chat to save a note, generate a .docx file, or create code/diagrams — or click + above.'}
+                'Ask the chat to create a report, statement, Excel sheet, slides, or code — or click + / import above.'}
             </p>
           </div>
         </div>
@@ -471,7 +591,7 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
         <>
           {/* Artifact Tabs */}
           <div className="px-2.5 py-2 border-b border-light-200 dark:border-[#251f19] flex items-center gap-1.5 overflow-x-auto shrink-0 [scrollbar-width:none]">
-            {artifacts.map((art) => {
+            {displayArtifacts.map((art) => {
               const meta = kindMeta[art.kind] || kindMeta.note;
               const Icon = meta.icon;
               const isActive = activeArtifact?.id === art.id;
@@ -481,7 +601,7 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
                   type="button"
                   onClick={() => setActiveArtifactId(art.id)}
                   className={cn(
-                    'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border shrink-0 max-w-[170px] transition',
+                    'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border shrink-0 max-w-[175px] transition',
                     isActive
                       ? 'border-[#b8864d]/70 bg-[#b8864d]/15 text-black dark:text-[#f3d5ab] font-medium'
                       : 'border-transparent text-black/65 dark:text-stone-400 hover:bg-light-200/70 dark:hover:bg-[#1c1713]',
@@ -499,50 +619,71 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
 
           {/* Active Artifact Toolbar */}
           {activeArtifact && (
-            <div className="px-3 py-2 border-b border-light-200 dark:border-[#251f19] flex flex-wrap items-center justify-between gap-2 shrink-0 bg-light-primary/30 dark:bg-[#14110e]">
-              <div className="flex items-center gap-1 bg-light-200/60 dark:bg-[#1d1814] p-0.5 rounded-lg">
+            <div className="px-3 py-2 border-b border-light-200 dark:border-[#251f19] space-y-2 shrink-0 bg-light-primary/30 dark:bg-[#14110e]">
+              {/* Row 1: Segmented View Switcher */}
+              <div className="grid grid-cols-4 gap-0.5 bg-light-200/60 dark:bg-[#1d1814] p-0.5 rounded-lg">
                 <button
                   type="button"
                   onClick={() => setViewMode('preview')}
+                  title={t('artifacts.tabPreview') || 'Preview'}
                   className={cn(
-                    'inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition',
+                    'inline-flex items-center justify-center gap-1 px-1.5 py-1 rounded-md text-[11px] font-medium transition truncate',
                     viewMode === 'preview'
                       ? 'bg-light-primary dark:bg-[#2a231c] text-black dark:text-stone-100 shadow-sm'
-                      : 'text-black/60 dark:text-stone-400',
+                      : 'text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-200',
                   )}
                 >
-                  <Eye className="w-3 h-3" />
-                  <span>{t('artifacts.tabPreview') || 'Preview'}</span>
+                  <Eye className="w-3 h-3 shrink-0" />
+                  <span className="truncate">
+                    {t('artifacts.tabPreview') || 'Preview'}
+                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode('edit')}
+                  title={t('common.edit') || 'Edit'}
                   className={cn(
-                    'inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition',
+                    'inline-flex items-center justify-center gap-1 px-1.5 py-1 rounded-md text-[11px] font-medium transition truncate',
                     viewMode === 'edit'
                       ? 'bg-light-primary dark:bg-[#2a231c] text-black dark:text-stone-100 shadow-sm'
-                      : 'text-black/60 dark:text-stone-400',
+                      : 'text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-200',
                   )}
                 >
-                  <Pencil className="w-3 h-3" />
-                  <span>{t('common.edit') || 'Edit'}</span>
+                  <Pencil className="w-3 h-3 shrink-0" />
+                  <span className="truncate">
+                    {t('common.edit') || 'Edit'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('settings')}
+                  title={t('artifacts.tabSettings') || 'Style & Metadata'}
+                  className={cn(
+                    'inline-flex items-center justify-center gap-1 px-1.5 py-1 rounded-md text-[11px] font-medium transition truncate',
+                    viewMode === 'settings'
+                      ? 'bg-light-primary dark:bg-[#2a231c] text-black dark:text-stone-100 shadow-sm'
+                      : 'text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-200',
+                  )}
+                >
+                  <SlidersHorizontal className="w-3 h-3 shrink-0" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode('history')}
+                  title={t('artifacts.tabHistory') || 'History'}
                   className={cn(
-                    'inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition',
+                    'inline-flex items-center justify-center gap-1 px-1.5 py-1 rounded-md text-[11px] font-medium transition truncate',
                     viewMode === 'history'
                       ? 'bg-light-primary dark:bg-[#2a231c] text-black dark:text-stone-100 shadow-sm'
-                      : 'text-black/60 dark:text-stone-400',
+                      : 'text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-200',
                   )}
                 >
-                  <History className="w-3 h-3" />
-                  <span>{t('artifacts.tabHistory') || 'History'}</span>
+                  <History className="w-3 h-3 shrink-0" />
                 </button>
               </div>
 
-              <div className="flex items-center gap-1">
+              {/* Row 2: Actions Bar */}
+              <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
                   disabled={isAiGenerating}
@@ -558,73 +699,91 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
                   title={
                     t('artifacts.updateViaChat') || 'Update via chat prompt'
                   }
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-[#b8864d]/15 text-[#b8864d] hover:bg-[#b8864d]/25 disabled:opacity-40 transition"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#b8864d]/15 text-[#b8864d] hover:bg-[#b8864d]/25 disabled:opacity-40 transition truncate"
                 >
-                  <MessageSquarePlus className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">
+                  <MessageSquarePlus className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">
                     {t('artifacts.askChat') || 'Edit in Chat'}
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  title={t('common.copy') || 'Copy'}
-                  className="p-1.5 rounded-lg text-black/65 dark:text-stone-300 hover:bg-light-200 dark:hover:bg-[#221c16] transition"
-                >
-                  {copied ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                </button>
-
-                <a
-                  href={`/api/artifacts/${activeArtifact.id}/download${activeArtifact.kind === 'docx' ? '?format=docx' : ''}`}
-                  title={t('common.export') || 'Download'}
-                  className="p-1.5 rounded-lg text-black/65 dark:text-stone-300 hover:bg-light-200 dark:hover:bg-[#221c16] hover:text-[#b8864d] transition"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                </a>
-
-                {(activeArtifact.kind === 'note' ||
-                  activeArtifact.kind === 'table') && (
-                  <a
-                    href={`/api/artifacts/${activeArtifact.id}/download?format=docx`}
-                    title={t('artifacts.exportDocx') || 'Download as .docx'}
-                    className="px-1.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-[#b8864d] hover:bg-[#b8864d]/15 transition"
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    title={t('common.copy') || 'Copy'}
+                    className="p-1.5 rounded-lg text-black/65 dark:text-stone-300 hover:bg-light-200 dark:hover:bg-[#221c16] transition"
                   >
-                    .docx
-                  </a>
-                )}
+                    {copied ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
 
-                <button
-                  type="button"
-                  disabled={isAiGenerating}
-                  onClick={() => handleDeleteArtifact(activeArtifact.id)}
-                  title={t('common.delete') || 'Delete'}
-                  className="p-1.5 rounded-lg text-black/50 dark:text-stone-400 hover:bg-red-500/10 hover:text-red-500 disabled:opacity-40 transition"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                  <ArtifactExportMenu
+                    artifact={activeArtifact}
+                    compact
+                    align="right"
+                  />
+
+                  <button
+                    type="button"
+                    disabled={isAiGenerating}
+                    onClick={() => handleDeleteArtifact(activeArtifact.id)}
+                    title={t('common.delete') || 'Delete'}
+                    className="p-1.5 rounded-lg text-black/50 dark:text-stone-400 hover:bg-red-500/10 hover:text-red-500 disabled:opacity-40 transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           )}
 
-          {/* AI Lock Banner */}
+          {/* Quick AI Transforms */}
+          {activeArtifact && viewMode === 'preview' && (
+            <div className="px-3 py-2 border-b border-light-200 dark:border-[#251f19] flex flex-wrap items-center gap-1.5 shrink-0 bg-light-primary/20 dark:bg-[#0e0c0a]">
+              <Sparkles className="w-3 h-3 text-[#b8864d] shrink-0" />
+              {ARTIFACT_QUICK_TRANSFORMS.map((tr) => (
+                <button
+                  key={tr.id}
+                  type="button"
+                  disabled={isAiGenerating}
+                  onClick={() => handleQuickTransform(tr.id)}
+                  className="px-2 py-0.5 rounded-md text-[10.5px] font-medium border border-light-200 dark:border-[#2a231c] bg-light-primary dark:bg-[#161310] text-black/75 dark:text-stone-300 hover:border-[#b8864d]/70 hover:text-[#b8864d] disabled:opacity-40 transition"
+                >
+                  {t(tr.labelKey) || tr.fallbackLabel}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* AI Lock / Live Writing Banner */}
           {isAiGenerating && (
             <div className="px-3 py-1.5 bg-[#b8864d]/15 border-b border-[#b8864d]/25 flex items-center gap-2 text-[11px] text-[#b8864d] font-medium shrink-0">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               <span>
-                {t('artifacts.aiUpdatingLock') ||
-                  'AI is processing — editing locked'}
+                {isActiveArtifactStreaming
+                  ? t('artifacts.liveWritingBanner') ||
+                    'Writing document live...'
+                  : t('artifacts.aiUpdatingLock') ||
+                    'AI is processing — editing locked'}
               </span>
             </div>
           )}
 
           {/* Body */}
-          <div className="flex-1 overflow-y-auto p-3.5 min-h-0">
-            {viewMode === 'preview' && renderPreview()}
+          <div
+            ref={previewScrollRef}
+            className="flex-1 overflow-y-auto p-3.5 min-h-0"
+          >
+            {viewMode === 'preview' && activeArtifact && (
+              <ArtifactPreviewRenderer
+                artifact={activeArtifact}
+                isStreaming={isActiveArtifactStreaming}
+              />
+            )}
 
             {viewMode === 'edit' && activeArtifact && (
               <div className="flex flex-col h-full space-y-2.5">
@@ -660,6 +819,14 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
                   )}
                 />
               </div>
+            )}
+
+            {viewMode === 'settings' && activeArtifact && (
+              <ArtifactStyleSettingsForm
+                artifact={activeArtifact}
+                disabled={isAiGenerating}
+                onSave={handleSaveStyleSettings}
+              />
             )}
 
             {viewMode === 'history' && activeArtifact && (
@@ -703,23 +870,21 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
                                 </p>
                               )}
                             </div>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <a
-                                href={`/api/artifacts/${activeArtifact.id}/download?versionId=${ver.id}${activeArtifact.kind === 'docx' ? '&format=docx' : ''}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-stone-500 hover:text-[#b8864d]"
-                                title={t('common.export') || 'Download'}
-                              >
-                                <Download className="w-3.5 h-3.5" />
-                              </a>
-                              {ver.versionNumber !== activeArtifact.currentVersion && (
+                            <div
+                              className="flex items-center gap-1 shrink-0"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <ArtifactExportMenu
+                                artifact={activeArtifact}
+                                versionId={ver.id}
+                                compact
+                              />
+                              {ver.versionNumber !==
+                                activeArtifact.currentVersion && (
                                 <button
                                   type="button"
                                   disabled={isAiGenerating}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleRevertVersion(ver.id);
-                                  }}
+                                  onClick={() => handleRevertVersion(ver.id)}
                                   className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold bg-[#b8864d]/15 text-[#b8864d] hover:bg-[#b8864d]/25 disabled:opacity-40"
                                 >
                                   <RotateCcw className="w-3 h-3" />

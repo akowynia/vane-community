@@ -608,6 +608,8 @@ export const ensureChatArtifactsTables = () => {
         title TEXT NOT NULL,
         slug TEXT NOT NULL,
         kind TEXT NOT NULL DEFAULT 'note',
+        mode TEXT NOT NULL DEFAULT 'general',
+        target_format TEXT,
         language TEXT,
         mime_type TEXT NOT NULL DEFAULT 'text/markdown',
         content TEXT NOT NULL DEFAULT '',
@@ -630,6 +632,7 @@ export const ensureChatArtifactsTables = () => {
         title TEXT NOT NULL,
         content TEXT NOT NULL,
         kind TEXT NOT NULL DEFAULT 'note',
+        mode TEXT NOT NULL DEFAULT 'general',
         summary TEXT,
         prompt TEXT,
         author TEXT NOT NULL DEFAULT 'ai',
@@ -639,6 +642,19 @@ export const ensureChatArtifactsTables = () => {
 
       CREATE INDEX IF NOT EXISTS idx_chat_artifact_versions_artifact_id ON chat_artifact_versions(artifact_id);
     `);
+    try {
+      sqlite.exec(
+        "ALTER TABLE chat_artifacts ADD COLUMN mode TEXT NOT NULL DEFAULT 'general';",
+      );
+    } catch {}
+    try {
+      sqlite.exec('ALTER TABLE chat_artifacts ADD COLUMN target_format TEXT;');
+    } catch {}
+    try {
+      sqlite.exec(
+        "ALTER TABLE chat_artifact_versions ADD COLUMN mode TEXT NOT NULL DEFAULT 'general';",
+      );
+    } catch {}
   } catch (e) {
     console.warn('ensureChatArtifactsTables error:', e);
   }

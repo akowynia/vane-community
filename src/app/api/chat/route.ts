@@ -43,6 +43,72 @@ const embeddingModelSchema: z.ZodType<ModelWithProvider> = z.object({
 const artifactOptionsSchema = z
   .object({
     targetArtifactId: z.string().nullable().optional(),
+    mode: z
+      .enum([
+        'general',
+        'report',
+        'statement',
+        'specification',
+        'protocol',
+        'proposal',
+        'audit',
+        'academic',
+        'spreadsheet',
+        'presentation',
+        'code',
+      ])
+      .nullable()
+      .optional(),
+    kind: z
+      .enum([
+        'note',
+        'docx',
+        'code',
+        'diagram',
+        'table',
+        'spreadsheet',
+        'presentation',
+        'pdf',
+        'html',
+        'data',
+      ])
+      .nullable()
+      .optional(),
+    targetFormat: z.string().max(24).nullable().optional(),
+    tone: z
+      .enum(['formal', 'executive', 'technical', 'academic', 'concise'])
+      .nullable()
+      .optional(),
+    clarificationPolicy: z.enum(['auto', 'always', 'never']).optional(),
+    documentConfig: z
+      .object({
+        pageSize: z.enum(['A4', 'LETTER']).optional(),
+        includeSources: z.boolean().optional(),
+        includeMetadata: z.boolean().optional(),
+        subtitle: z.string().max(200).optional(),
+        theme: z.enum(['vane', 'corporate', 'academic', 'minimal']).optional(),
+        tone: z
+          .enum(['formal', 'executive', 'technical', 'academic', 'concise'])
+          .optional(),
+        includeCover: z.boolean().optional(),
+        includeToc: z.boolean().optional(),
+        includePageNumbers: z.boolean().optional(),
+        author: z.string().max(120).optional(),
+        organization: z.string().max(160).optional(),
+        documentNumber: z.string().max(80).optional(),
+        reportingPeriod: z.string().max(120).optional(),
+        slideTheme: z
+          .enum([
+            'dark-modern',
+            'minimal-light',
+            'cyber-tech',
+            'business-emerald',
+            'warm-gold',
+          ])
+          .optional(),
+      })
+      .nullable()
+      .optional(),
     skipClarification: z.boolean().optional(),
     clarificationResponse: z
       .object({
@@ -69,6 +135,7 @@ const bodySchema = z.object({
   embeddingModel: embeddingModelSchema,
   systemInstructions: z.string().nullable().optional().default(''),
   waypointId: z.string().nullable().optional(),
+  artifactsEnabled: z.boolean().optional(),
   artifactOptions: artifactOptionsSchema,
 });
 
@@ -377,6 +444,13 @@ export const POST = async (req: Request) => {
               type: 'researchComplete',
             }) + '\n',
           );
+        } else if (data.type === 'artifactStreaming') {
+          safeWrite(
+            JSON.stringify({
+              type: 'artifactStreaming',
+              artifact: data.artifact,
+            }) + '\n',
+          );
         } else if (data.type === 'artifactUpdated') {
           safeWrite(
             JSON.stringify({
@@ -499,7 +573,9 @@ export const POST = async (req: Request) => {
           messageId: body.message.messageId,
           signal: queueHandle.signal,
           userId: user?.id,
-          artifactOptions: body.artifactOptions,
+          artifactsEnabled: body.artifactsEnabled === true,
+          artifactOptions:
+            body.artifactsEnabled === true ? body.artifactOptions : undefined,
           config: {
             llm,
             embedding: embedding,

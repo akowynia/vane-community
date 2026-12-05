@@ -176,13 +176,83 @@ export type FlashcardBlock = {
   data: FlashcardSetData;
 };
 
-export type ArtifactKind = 'note' | 'docx' | 'code' | 'diagram' | 'table';
+export type ArtifactKind =
+  | 'note'
+  | 'docx'
+  | 'code'
+  | 'diagram'
+  | 'table'
+  | 'spreadsheet'
+  | 'presentation'
+  | 'pdf'
+  | 'html'
+  | 'data';
+
+export type ArtifactMode =
+  | 'general'
+  | 'report'
+  | 'statement'
+  | 'specification'
+  | 'protocol'
+  | 'proposal'
+  | 'audit'
+  | 'academic'
+  | 'spreadsheet'
+  | 'presentation'
+  | 'code';
+
+export type ArtifactTone =
+  | 'formal'
+  | 'executive'
+  | 'technical'
+  | 'academic'
+  | 'concise';
+
+export type ArtifactDocumentTheme =
+  | 'vane'
+  | 'corporate'
+  | 'academic'
+  | 'minimal';
+
+export type ArtifactSlideTheme =
+  | 'dark-modern'
+  | 'minimal-light'
+  | 'cyber-tech'
+  | 'business-emerald'
+  | 'warm-gold';
+
+export type ArtifactExportFormat =
+  | 'docx'
+  | 'xlsx'
+  | 'pptx'
+  | 'pdf'
+  | 'html'
+  | 'md'
+  | 'txt'
+  | 'csv'
+  | 'tsv'
+  | 'json'
+  | 'yaml'
+  | 'xml'
+  | 'svg'
+  | 'mmd'
+  | 'code';
 
 export interface DocxStyleConfig {
   pageSize?: 'A4' | 'LETTER';
   includeSources?: boolean;
   includeMetadata?: boolean;
   subtitle?: string;
+  theme?: ArtifactDocumentTheme;
+  tone?: ArtifactTone;
+  includeCover?: boolean;
+  includeToc?: boolean;
+  includePageNumbers?: boolean;
+  author?: string;
+  organization?: string;
+  documentNumber?: string;
+  reportingPeriod?: string;
+  slideTheme?: ArtifactSlideTheme;
 }
 
 export interface ChatArtifactRecord {
@@ -192,6 +262,8 @@ export interface ChatArtifactRecord {
   title: string;
   slug: string;
   kind: ArtifactKind;
+  mode?: ArtifactMode;
+  targetFormat?: string | null;
   language?: string | null;
   mimeType: string;
   content: string;
@@ -210,6 +282,7 @@ export interface ChatArtifactVersionRecord {
   title: string;
   content: string;
   kind: ArtifactKind;
+  mode?: ArtifactMode;
   summary?: string | null;
   prompt?: string | null;
   author: 'ai' | 'user';
@@ -220,6 +293,8 @@ export interface ArtifactEventData {
   artifactId: string;
   title: string;
   kind: ArtifactKind;
+  mode?: ArtifactMode;
+  targetFormat?: string | null;
   action: 'created' | 'updated';
   versionNumber: number;
   summary?: string;
@@ -243,6 +318,8 @@ export interface ChatClarificationData {
   originalQuery?: string;
   targetArtifactId?: string | null;
   targetKind?: ArtifactKind | null;
+  targetMode?: ArtifactMode | null;
+  targetFormat?: string | null;
 }
 
 export type ClarificationBlock = {

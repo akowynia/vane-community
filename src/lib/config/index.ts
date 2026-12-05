@@ -56,6 +56,7 @@ const ALLOWED_CONFIG_KEYS = new Set([
   'disabledModels',
   'beta.enablePresentations',
   'beta.enablePresentonBeta',
+  'beta.enableArtifactsBeta',
   'beta.presentations',
   'auth.adminPassword',
   'mcpServers',
@@ -158,6 +159,7 @@ class ConfigManager {
     beta: {
       enablePresentations: true,
       enablePresentonBeta: true,
+      enableArtifactsBeta: false,
     },
   };
   uiConfigSections: UIConfigSections = {
@@ -379,6 +381,16 @@ class ConfigManager {
         description:
           'Generate editable PowerPoint (.pptx) and PDF decks via Presenton MCP using deep web research.',
         default: true,
+        scope: 'client',
+      },
+      {
+        name: 'Chat Artifacts & Document Studio',
+        key: 'enableArtifactsBeta',
+        type: 'switch',
+        required: false,
+        description:
+          'Enable experimental Chat Artifacts studio with live streaming documents, multiple creation modes, and multi-format export (DOCX, XLSX, PPTX, PDF, HTML, MD).',
+        default: false,
         scope: 'client',
       },
     ],
@@ -662,10 +674,14 @@ class ConfigManager {
       config.beta = {
         enablePresentations: false,
         enablePresentonBeta: false,
+        enableArtifactsBeta: false,
       };
     } else {
       if (config.beta.enablePresentonBeta === undefined) {
         config.beta.enablePresentonBeta = false;
+      }
+      if (config.beta.enableArtifactsBeta === undefined) {
+        config.beta.enableArtifactsBeta = false;
       }
     }
     return config;
@@ -911,6 +927,7 @@ class ConfigManager {
       key === 'preferences.showNewsWidget' ||
       key === 'beta.enablePresentations' ||
       key === 'beta.enablePresentonBeta' ||
+      key === 'beta.enableArtifactsBeta' ||
       key === 'beta.presentations'
     ) {
       if (typeof val !== 'boolean') {

@@ -3,10 +3,14 @@
 import { Message } from '@/components/ChatWindow';
 import {
   ArtifactKind,
+  ArtifactMode,
+  ArtifactTone,
   Block,
   ChatArtifactRecord,
+  DocxStyleConfig,
   FlashcardSetData,
 } from '@/lib/types';
+import { getArtifactModeConfig, getKindForFormat, isValidArtifactMode } from '@/lib/artifacts/modes';
 import { ArtifactChatOptions } from '@/lib/agents/search/types';
 import {
   createContext,
@@ -22,7 +26,10 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getSuggestions } from '../actions';
 import { MinimalProvider } from '../models/types';
-import { getAutoMediaSearch } from '../config/clientRegistry';
+import {
+  getAutoMediaSearch,
+  getEnableArtifactsBeta,
+} from '../config/clientRegistry';
 import { applyPatch } from 'rfc6902';
 import { Widget } from '@/components/ChatWindow';
 
@@ -42,6 +49,25 @@ export type Section = {
     completionTokens: number;
     totalTokens: number;
   };
+};
+
+export interface ArtifactDraftConfig {
+  enabled: boolean;
+  mode: ArtifactMode;
+  kind: ArtifactKind;
+  targetFormat: string;
+  tone: ArtifactTone;
+  clarificationPolicy: 'auto' | 'always' | 'never';
+  documentConfig?: DocxStyleConfig;
+}
+
+export const DEFAULT_ARTIFACT_DRAFT_CONFIG: ArtifactDraftConfig = {
+  enabled: false,
+  mode: 'general',
+  kind: 'note',
+  targetFormat: 'md',
+  tone: 'concise',
+  clarificationPolicy: 'auto',
 };
 
 type ChatContext = {
@@ -101,13 +127,18 @@ type ChatContext = {
     targetMessageId: string,
     flashcards: FlashcardSetData | null,
   ) => void;
+  artifactsBetaEnabled: boolean;
   artifacts: ChatArtifactRecord[];
+  streamingArtifact: (ChatArtifactRecord & { isStreaming?: boolean }) | null;
   activeArtifactId: string | null;
   setActiveArtifactId: (id: string | null) => void;
   targetArtifactId: string | null;
   setTargetArtifactId: (id: string | null) => void;
   artifactsPanelOpen: boolean;
   setArtifactsPanelOpen: (open: boolean) => void;
+  artifactDraftConfig: ArtifactDraftConfig;
+  setArtifactDraftConfig: React.Dispatch<React.SetStateAction<ArtifactDraftConfig>>;
+  clearArtifactDraftConfig: () => void;
   refreshArtifacts: (targetChatId?: string) => Promise<void>;
   resolveClarification: (params: {
     messageId: string;
@@ -117,10 +148,15 @@ type ChatContext = {
     customText?: string;
     originalQuery: string;
     targetArtifactId?: string | null;
+    targetMode?: ArtifactMode | null;
+    targetFormat?: string | null;
+    targetKind?: ArtifactKind | null;
   }) => Promise<void>;
   saveMessageAsArtifact: (params: {
     title: string;
     kind: ArtifactKind;
+    mode?: ArtifactMode;
+    targetFormat?: string | null;
     content: string;
   }) => Promise<void>;
 };
@@ -413,13 +449,18 @@ export const chatContext = createContext<ChatContext>({
   openFlashcardsEditor: () => {},
   closeFlashcardsEditor: () => {},
   setMessageFlashcards: () => {},
+  artifactsBetaEnabled: false,
   artifacts: [],
+  streamingArtifact: null,
   activeArtifactId: null,
   setActiveArtifactId: () => {},
   targetArtifactId: null,
   setTargetArtifactId: () => {},
   artifactsPanelOpen: false,
   setArtifactsPanelOpen: () => {},
+  artifactDraftConfig: DEFAULT_ARTIFACT_DRAFT_CONFIG,
+  setArtifactDraftConfig: () => {},
+  clearArtifactDraftConfig: () => {},
   refreshArtifacts: async () => {},
   resolveClarification: async () => {},
   saveMessageAsArtifact: async () => {},
@@ -431,6 +472,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const searchParams = useSearchParams();
   const initialMessage = searchParams.get('q');
   const waypointParam = searchParams.get('waypoint');
+  const artifactModeParam = searchParams.get('artifactMode');
+  const artifactFormatParam = searchParams.get('artifactFormat');
 
   const [waypointId, setWaypointIdState] = useState<string | null>(waypointParam || null);
   const waypointIdRef = useRef<string | null>(waypointParam || null);
@@ -473,10 +516,56 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [flashcardsAnchorMessageId, setFlashcardsAnchorMessageId] = useState<
     string | null
   >(null);
+  const [artifactsBetaEnabled, setArtifactsBetaEnabled] = useState(false);
   const [artifacts, setArtifacts] = useState<ChatArtifactRecord[]>([]);
+  const [streamingArtifact, setStreamingArtifact] = useState<
+    (ChatArtifactRecord & { isStreaming?: boolean }) | null
+  >(null);
   const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
   const [targetArtifactId, setTargetArtifactId] = useState<string | null>(null);
   const [artifactsPanelOpen, setArtifactsPanelOpen] = useState(false);
+  const [artifactDraftConfig, setArtifactDraftConfig] =
+    useState<ArtifactDraftConfig>(DEFAULT_ARTIFACT_DRAFT_CONFIG);
+
+  const clearArtifactDraftConfig = useCallback(() => {
+    setArtifactDraftConfig(DEFAULT_ARTIFACT_DRAFT_CONFIG);
+  }, []);
+
+  useEffect(() => {
+    const syncArtifactsBeta = () => {
+      const enabled = getEnableArtifactsBeta();
+      setArtifactsBetaEnabled(enabled);
+      if (!enabled) {
+        setArtifactsPanelOpen(false);
+        setArtifactDraftConfig(DEFAULT_ARTIFACT_DRAFT_CONFIG);
+        setTargetArtifactId(null);
+        setStreamingArtifact(null);
+      }
+    };
+    syncArtifactsBeta();
+    window.addEventListener('client-config-changed', syncArtifactsBeta);
+    window.addEventListener('storage', syncArtifactsBeta);
+    return () => {
+      window.removeEventListener('client-config-changed', syncArtifactsBeta);
+      window.removeEventListener('storage', syncArtifactsBeta);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!artifactsBetaEnabled) return;
+    if (artifactModeParam && isValidArtifactMode(artifactModeParam)) {
+      const cfg = getArtifactModeConfig(artifactModeParam);
+      const fmt = artifactFormatParam || cfg.defaultFormat;
+      setArtifactDraftConfig({
+        enabled: true,
+        mode: cfg.id,
+        kind: getKindForFormat(fmt, cfg.defaultKind),
+        targetFormat: fmt,
+        tone: cfg.defaultTone,
+        clarificationPolicy: 'auto',
+      });
+    }
+  }, [artifactsBetaEnabled, artifactModeParam, artifactFormatParam]);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const [researchEnded, setResearchEnded] = useState(false);
@@ -865,6 +954,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       abortControllerRef.current = null;
     }
     abortReconnect();
+    setStreamingArtifact(null);
     setLoading(false);
     const newId = crypto.randomBytes(20).toString('hex');
     setChatId(newId);
@@ -880,9 +970,11 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     setFlashcardsEditorOpen(false);
     setFlashcardsAnchorMessageId(null);
     setArtifacts([]);
+    setStreamingArtifact(null);
     setActiveArtifactId(null);
     setTargetArtifactId(null);
     setArtifactsPanelOpen(false);
+    setArtifactDraftConfig(DEFAULT_ARTIFACT_DRAFT_CONFIG);
     const wpFromUrl =
       typeof window !== 'undefined'
         ? new URLSearchParams(window.location.search).get('waypoint')
@@ -981,10 +1073,15 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
   // Auto-open artifacts panel on desktop when artifacts exist upon initial load
   useEffect(() => {
-    if (artifacts.length > 0 && typeof window !== 'undefined' && window.innerWidth >= 1280) {
+    if (
+      artifactsBetaEnabled &&
+      artifacts.length > 0 &&
+      typeof window !== 'undefined' &&
+      window.innerWidth >= 1280
+    ) {
       setArtifactsPanelOpen(true);
     }
-  }, [artifacts.length]);
+  }, [artifactsBetaEnabled, artifacts.length]);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -1079,6 +1176,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       if (data.type === 'error') {
+        setStreamingArtifact(null);
         toast.error(data.data);
         setLoading(false);
         setMessages((prev) =>
@@ -1146,8 +1244,19 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         }
       }
 
+      if (data.type === 'artifactStreaming' && data.artifact) {
+        const liveArtifact = data.artifact as ChatArtifactRecord;
+        setStreamingArtifact({ ...liveArtifact, isStreaming: true });
+        setActiveArtifactId(liveArtifact.id);
+        if (getEnableArtifactsBeta()) {
+          setArtifactsPanelOpen(true);
+        }
+        return;
+      }
+
       if (data.type === 'artifactUpdated' && data.artifact) {
         const updatedArtifact = data.artifact as ChatArtifactRecord;
+        setStreamingArtifact(null);
         setArtifacts((prev) => {
           const idx = prev.findIndex((a) => a.id === updatedArtifact.id);
           if (idx === -1) return [updatedArtifact, ...prev];
@@ -1156,7 +1265,9 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           return next;
         });
         setActiveArtifactId(updatedArtifact.id);
-        setArtifactsPanelOpen(true);
+        if (getEnableArtifactsBeta()) {
+          setArtifactsPanelOpen(true);
+        }
       }
 
       if (data.type === 'updateBlock') {
@@ -1184,6 +1295,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         }
 
         handledMessageEndRef.current.add(messageId);
+        setStreamingArtifact(null);
 
         const currentMsg = messagesRef.current.find(
           (msg) => msg.messageId === messageId,
@@ -1272,6 +1384,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       abortControllerRef.current = null;
     }
     abortReconnect();
+    setStreamingArtifact(null);
     setLoading(false);
     setMessages((prev) =>
       prev.map((msg, idx) => {
@@ -1400,13 +1513,48 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     if (loading || !message) return;
     setFlashcardsEditorOpen(false);
     setFlashcardsAnchorMessageId(null);
-    const effectiveTargetArtifactId =
-      artifactOptions?.targetArtifactId !== undefined
+    const isArtifactsEnabled = getEnableArtifactsBeta();
+    const effectiveTargetArtifactId = isArtifactsEnabled
+      ? artifactOptions?.targetArtifactId !== undefined
         ? artifactOptions.targetArtifactId
-        : targetArtifactId;
+        : targetArtifactId
+      : null;
     if (!artifactOptions?.targetArtifactId && targetArtifactId) {
       setTargetArtifactId(null);
     }
+
+    const activeDraft =
+      isArtifactsEnabled && artifactDraftConfig.enabled
+        ? artifactDraftConfig
+        : null;
+    const mergedArtifactOptions: ArtifactChatOptions | undefined =
+      isArtifactsEnabled &&
+      (effectiveTargetArtifactId ||
+        activeDraft ||
+        artifactOptions?.mode ||
+        artifactOptions?.kind ||
+        artifactOptions?.targetFormat ||
+        artifactOptions?.skipClarification ||
+        artifactOptions?.clarificationResponse)
+        ? {
+            targetArtifactId: effectiveTargetArtifactId || null,
+            mode: artifactOptions?.mode ?? activeDraft?.mode ?? null,
+            kind: artifactOptions?.kind ?? activeDraft?.kind ?? null,
+            targetFormat:
+              artifactOptions?.targetFormat ?? activeDraft?.targetFormat ?? null,
+            tone: artifactOptions?.tone ?? activeDraft?.tone ?? null,
+            clarificationPolicy:
+              artifactOptions?.clarificationPolicy ??
+              activeDraft?.clarificationPolicy ??
+              'auto',
+            documentConfig:
+              artifactOptions?.documentConfig ??
+              activeDraft?.documentConfig ??
+              null,
+            skipClarification: artifactOptions?.skipClarification,
+            clarificationResponse: artifactOptions?.clarificationResponse,
+          }
+        : undefined;
     abortReconnect();
     setLoading(true);
     setResearchEnded(false);
@@ -1509,16 +1657,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           },
           systemInstructions: localStorage.getItem('systemInstructions'),
           waypointId: effectiveWaypointId || undefined,
-          artifactOptions:
-            effectiveTargetArtifactId ||
-            artifactOptions?.skipClarification ||
-            artifactOptions?.clarificationResponse
-              ? {
-                  targetArtifactId: effectiveTargetArtifactId || null,
-                  skipClarification: artifactOptions?.skipClarification,
-                  clarificationResponse: artifactOptions?.clarificationResponse,
-                }
-              : undefined,
+          artifactsEnabled: isArtifactsEnabled,
+          artifactOptions: isArtifactsEnabled ? mergedArtifactOptions : undefined,
         }),
       });
 
@@ -1592,6 +1732,9 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     customText,
     originalQuery,
     targetArtifactId: clarifTargetId,
+    targetMode: clarifTargetMode,
+    targetFormat: clarifTargetFormat,
+    targetKind: clarifTargetKind,
   }) => {
     if (loading) return;
 
@@ -1655,6 +1798,9 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       undefined,
       {
         targetArtifactId: clarifTargetId ?? null,
+        mode: clarifTargetMode ?? undefined,
+        targetFormat: clarifTargetFormat ?? undefined,
+        kind: clarifTargetKind ?? undefined,
         skipClarification: true,
         clarificationResponse:
           status === 'answered'
@@ -1671,6 +1817,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const saveMessageAsArtifact: ChatContext['saveMessageAsArtifact'] = async ({
     title,
     kind,
+    mode,
+    targetFormat,
     content,
   }) => {
     if (!chatId) return;
@@ -1678,7 +1826,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       const res = await fetch(`/api/chats/${chatId}/artifacts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, kind, content }),
+        body: JSON.stringify({ title, kind, mode, targetFormat, content }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -1688,7 +1836,9 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       if (data.artifact) {
         setArtifacts((prev) => [data.artifact, ...prev]);
         setActiveArtifactId(data.artifact.id);
-        setArtifactsPanelOpen(true);
+        if (getEnableArtifactsBeta()) {
+          setArtifactsPanelOpen(true);
+        }
         toast.success(`Saved "${data.artifact.title}"`);
       }
     } catch (err: any) {
@@ -1742,13 +1892,18 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         openFlashcardsEditor,
         closeFlashcardsEditor,
         setMessageFlashcards,
+        artifactsBetaEnabled,
         artifacts,
+        streamingArtifact,
         activeArtifactId,
         setActiveArtifactId,
         targetArtifactId,
         setTargetArtifactId,
         artifactsPanelOpen,
         setArtifactsPanelOpen,
+        artifactDraftConfig,
+        setArtifactDraftConfig,
+        clearArtifactDraftConfig,
         refreshArtifacts,
         resolveClarification,
         saveMessageAsArtifact,

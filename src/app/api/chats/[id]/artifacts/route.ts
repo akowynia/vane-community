@@ -16,7 +16,36 @@ import {
 
 const createArtifactSchema = z.object({
   title: z.string().trim().min(1).max(160),
-  kind: z.enum(['note', 'docx', 'code', 'diagram', 'table']).default('note'),
+  kind: z
+    .enum([
+      'note',
+      'docx',
+      'code',
+      'diagram',
+      'table',
+      'spreadsheet',
+      'presentation',
+      'pdf',
+      'html',
+      'data',
+    ])
+    .default('note'),
+  mode: z
+    .enum([
+      'general',
+      'report',
+      'statement',
+      'specification',
+      'protocol',
+      'proposal',
+      'audit',
+      'academic',
+      'spreadsheet',
+      'presentation',
+      'code',
+    ])
+    .default('general'),
+  targetFormat: z.string().trim().max(24).nullable().optional(),
   language: z.string().trim().max(40).nullable().optional(),
   content: z.string().max(500000).default(''),
   docxStyleConfig: z
@@ -25,6 +54,26 @@ const createArtifactSchema = z.object({
       includeSources: z.boolean().optional(),
       includeMetadata: z.boolean().optional(),
       subtitle: z.string().max(200).optional(),
+      theme: z.enum(['vane', 'corporate', 'academic', 'minimal']).optional(),
+      tone: z
+        .enum(['formal', 'executive', 'technical', 'academic', 'concise'])
+        .optional(),
+      includeCover: z.boolean().optional(),
+      includeToc: z.boolean().optional(),
+      includePageNumbers: z.boolean().optional(),
+      author: z.string().max(120).optional(),
+      organization: z.string().max(160).optional(),
+      documentNumber: z.string().max(80).optional(),
+      reportingPeriod: z.string().max(120).optional(),
+      slideTheme: z
+        .enum([
+          'dark-modern',
+          'minimal-light',
+          'cyber-tech',
+          'business-emerald',
+          'warm-gold',
+        ])
+        .optional(),
     })
     .optional(),
 });
@@ -62,8 +111,7 @@ export const GET = async (
       instanceMode === 'multi' && user && user.role !== 'admin'
         ? artifacts.filter(
             (a) =>
-              a.userId === user.id ||
-              (chat && chat.userId === user.id),
+              a.userId === user.id || (chat && chat.userId === user.id),
           )
         : artifacts;
 
@@ -125,6 +173,8 @@ export const POST = async (
       userId: user?.id || chat.userId || null,
       title: parsed.data.title,
       kind: parsed.data.kind,
+      mode: parsed.data.mode,
+      targetFormat: parsed.data.targetFormat,
       language: parsed.data.language,
       content: parsed.data.content,
       docxStyleConfig: parsed.data.docxStyleConfig,

@@ -1,167 +1,107 @@
-# Architecture Concept: Chat Artifacts & Interactive Document Workspace
+# Architecture Concept: Multi-Mode & Multi-Format Chat Artifacts Studio
 
 ## 1. Overview and Goals
 
-The **Chat Artifacts** feature brings persistent, versioned, chat-bound files and living documents directly into the main Vane chat experience, alongside a dedicated global **Artifacts** hub placed immediately below **New Query** in the navigation rail.
+The **Chat Artifacts Studio** brings persistent, versioned, multi-mode and multi-format files directly into the main Vane chat experience and the global **Artifacts** hub.
 
 Unlike standalone notes in Scratchpad, Chat Artifacts are first-class citizens of a conversation thread:
-- Created and mutated directly from natural-language chat commands (e.g., *"save these findings as an artifact note"*, *"create a specification docx from this answer"*, *"update the note artifact with section 3"*).
-- Accessible at a glance inside an **in-chat Artifacts side panel** without leaving the conversation.
-- Backed by an **interactive clarification loop** whenever an instruction to create or modify an artifact is ambiguous (e.g., target artifact selection, tone/format, scope of replacement vs. append, or DOCX layout options).
-- Supporting both **living text/code artifacts** (Markdown notes, JSON, CSV, HTML/SVG/Mermaid diagrams, code) and **structured binary office documents (`.docx`)** that can be generated, inspected, edited via chat commands, versioned, and downloaded.
-- Aggregated across all conversations in a dedicated **All Artifacts** view accessible directly under **New Query**.
+- Created and refined directly from natural-language prompts or via the interactive **File & Document Mode Selector** attached to the chat input bar.
+- Supporting **11 specialized authoring modes** (General Document, Analytical Report, Formal Statement, Technical Specification / RFC, Meeting Minutes / Protocol, Business Proposal, Audit & Risk Report, Academic Paper, Excel Spreadsheet, Slide Deck, Code / Script) with mode-specific structural blueprints, tone controls, and contextual clarification prompts.
+- Backed by a **multi-format export engine** capable of converting and downloading artifacts as `.docx` (themed, with optional cover/metadata table, table of contents, headers/footers & page numbers), multi-sheet `.xlsx` workbooks, `.pptx` presentations, print-ready `.pdf` (via browser print engine with full Unicode/CJK support), standalone `.html`, `.md`, `.csv`, `.tsv`, `.json`, `.yaml`, `.xml`, `.svg`, `.mmd`, raw code, and `.zip` bundles.
+- Supporting **secure file import** directly into the chat artifact panel (`.docx`, `.md`, `.txt`, `.csv`, `.tsv`, `.json`, `.yaml`, `.html`, `.svg`, and source code).
 
 ---
 
-## 2. Competitive Research Summary (Industry Patterns)
+## 2. Document Modes & Authoring Blueprints
 
-1. **Claude Artifacts (Anthropic)**
-   - Separates substantial outputs from the conversational stream into a persistent side workspace.
-   - Tracks version snapshots tied to conversation turns (`v1`, `v2`, ...), allowing rollbacks and comparison.
-   - For `.docx` documents, separates creation (programmatic OOXML generation) from targeted editing (unpacking the ZIP container, modifying structured XML paragraphs/tables/comments, and repacking) so styling and document structure remain intact.
-   - Enforces strict Content Security Policy (CSP) sandboxing for rendered HTML/interactive views.
-2. **ChatGPT Canvas / Writing & Code Blocks (OpenAI)**
-   - Focuses on targeted section-by-section rewriting and direct `.docx` / `.md` / `.pdf` export.
-   - Supports inline user-triggered transformations (adjust length, tone, polish, code review) without regenerating unrelated parts.
-3. **Gemini Canvas (Google)**
-   - Emphasizes inline full-screen editing and document-centric refinement directly from the chat prompt.
-4. **Open WebUI & LibreChat Artifacts**
-   - Provide collapsible/resizable side panels alongside the chat, auto-detection of artifact payloads during streaming, undocking/fullscreen preview, and strict CSP controls for self-hosted deployments.
+The central mode registry defines structural rubrics, recommended output formats, default visual themes, default tones (`formal`, `executive`, `technical`, `academic`, `concise`), and starter templates:
 
-**Key takeaway for Vane:** Combining Claude-style persistent, versioned artifacts + OOXML `.docx` round-trip editing + Vane's existing Clarification engine + a dedicated global Artifacts library gives users an end-to-end workspace inside the main search/chat flow.
+1. **`general` (General Document)**: Flexible Markdown note or summary (`.md`, `.docx`, `.pdf`, `.html`, `.txt`).
+2. **`report` (Analytical Report)**: Executive summary, context & objectives, methodology, data analysis with comparison tables, risks, and prioritized recommendations.
+3. **`statement` (Formal Statement)**: Periodic activity/financial/operational statement featuring an identification & reporting period table, task & KPI fulfillment matrix, variance/incident analysis, and formal sign-off block.
+4. **`specification` (Technical Specification / RFC)**: Goals & non-goals, functional/non-functional requirements, architecture & Mermaid flow diagrams, data/API contracts, security, and rollout/verification plan.
+5. **`protocol` (Meeting Minutes / Protocol)**: Meeting details header, agenda, numbered decisions, structured Action Items table (owner, due date, status), and open blockers.
+6. **`proposal` (Business Proposal)**: Value proposition, challenge & solution, scope & deliverables, milestone schedule, pricing table, and next steps.
+7. **`audit` (Audit & Risk Assessment)**: Audit criteria, posture rating, severity matrix (Critical/High/Medium/Low), detailed findings, and remediation roadmap.
+8. **`academic` (Academic Paper / Literature Review)**: Abstract, introduction, methodology, synthesis tables with grounded citations, research gaps, and references.
+9. **`spreadsheet` (Excel Workbook)**: Clean Markdown tables preceded by descriptive headings (`## Sheet Name`), compiled into distinct styled worksheets in `.xlsx`.
+10. **`presentation` (Slide Deck)**: Slides separated by `---` with concise bullets, comparison tables, and `<!-- notes: ... -->` speaker notes, compiled into `.pptx`.
+11. **`code` (Code / Script / Config)**: Production-ready raw source code, SQL, scripts, or structured configuration.
 
 ---
 
 ## 3. UI / UX Architecture
 
-### 3.1. Navigation Rail (Under "New Query")
-- Directly beneath the **New Query** button in the desktop navigation rail (and in the mobile navigation bar), add a dedicated **Artifacts** navigation entry (icon: `Files` or `Package2`).
-- Opens the global **All Artifacts** page displaying:
-  - Search and filters (by artifact type: Note/Markdown, DOCX, Code, Diagram, Table/CSV; by chat thread; by Waypoint; by date).
-  - Preview drawer / modal, quick download (`.docx`, `.md`, `.pdf`, `.txt`), version history, jump-to-source-chat link, rename, and delete.
-  - Multi-user RBAC isolation (users see only artifacts belonging to their chats/ownership).
+### 3.1. Chat Input Studio Controls
+- **Document Mode Selector** in both the empty-chat and active-chat input toolbars allows toggling File & Document Mode, choosing one of the 11 modes, overriding the target output format (`.docx`, `.xlsx`, `.pptx`, `.pdf`, `.html`, `.md`, `.csv`, `.json`, `.yaml`, `code`), selecting writing tone, and configuring clarification policy (`auto`, `always`, `never`).
+- **Active Mode Pill** appears above the chat input whenever a mode is active so users can verify or clear it before sending.
+- **Active Target Pill** binds follow-up prompts directly to a chosen artifact for targeted edits.
 
-### 3.2. In-Chat Left Artifacts Panel & Layout
-- Inside an active chat (`Chat` / `ChatWindow`), widen the workspace container thoughtfully on desktop (`xl`/`2xl`) so side panels fit comfortably without squeezing the answer prose.
-- **Left-Side In-Chat Artifacts Panel** (`ChatArtifactsPanel`, placed on the left side of the main chat column while keeping `SearchImages` and `SearchVideos` in the right column; collapsible into a compact left-edge toggle pill on desktop and a slide-over left drawer on smaller viewports):
-  - **Artifact List**: Shows all artifacts linked to the current `chatId` (title, type badge such as `MD` / `DOCX` / `CODE` / `DIAG` / `CSV`, active version number `v3`, updated timestamp) plus an inline creator (`+ New Artifact`).
-  - **Active Artifact Inspector / Editor**:
-    - Tabbed switcher: **Preview** (rendered Markdown, formatted DOCX banner + preview, Mermaid/SVG, sandboxed HTML iframe, syntax-highlighted code), **Edit** (direct manual edits locked while AI is streaming, saving a new version with optimistic version check), **History (Diff)** (version timeline reusing the LCS line-diff engine + per-version download and restore).
-    - **Quick Actions**: *"Edit in Chat"* (sets a target pill above `MessageInput`), *"Download"* (`.docx`, `.md`, `.csv`, `.txt`, `.html`, `.svg`, `.mmd`), *"Copy"*, *"Delete"*.
-  - **Active Target Pill in MessageInput**: When an artifact is targeted via *"Edit in Chat"*, a compact pill above the input shows which artifact is targeted so follow-up commands clearly bind to it.
+### 3.2. In-Chat Left Artifacts Panel
+- **Header Actions**: Import file from disk, download all chat artifacts as a `.zip` bundle (when multiple exist), create a new artifact from a mode starter skeleton, or collapse the panel.
+- **Tabbed Inspector**:
+  - **Preview**: Mode-aware renderer featuring document metrics (word count, estimated pages), interactive multi-sheet table filtering & sorting for `table`/`spreadsheet`, interactive slide deck stage with speaker notes for `presentation`, CSP-sandboxed `iframe` for HTML/SVG, Mermaid diagrams, and syntax-highlighted code/JSON validation.
+  - **Edit**: Direct manual editing locked while AI is streaming, protected by optimistic concurrency checks.
+  - **Style & Meta**: Persistent customization of document mode, visual theme (`vane`, `corporate`, `academic`, `minimal`), slide deck theme, page size (`A4`/`LETTER`), cover/metadata card, table of contents, headers & page numbers, author, organization, document reference ID, and reporting period.
+  - **History (Diff)**: Line-by-line diff timeline with per-version multi-format download and non-destructive rollback.
+- **Quick AI Transform Bar**: One-click actions (*Expand Details*, *Executive Summary*, *Formalize Tone*, *Add Summary Table*, *Convert to Slides*) that invoke targeted updates on the active artifact.
 
-### 3.3. Inline Chat Cards & Clarification Widget
-- Whenever the assistant creates or updates an artifact during a chat turn, emit a dedicated `artifact_event` block in the message stream:
-  - Renders a compact interactive card inline in the answer (Artifact title, action `Created v1` / `Updated v2`, `+X -Y` diff summary, quick *Open in Panel* and *Download* buttons).
-- **Clarification Mechanism ("Ask Before Mutating")**:
-  - Reuses Vane's structured clarification card pattern directly inside the main chat stream.
-  - Triggered when the user's artifact command is ambiguous, e.g.:
-    - Multiple artifacts exist in the chat and the user says *"update the note"* without specifying which one.
-    - User asks *"generate a docx report"* without specifying audience/length/sections or whether to include source citations.
-    - User asks to edit a `.docx` file and the requested change could either append a new section, rewrite an existing section, or replace the whole document.
-  - Renders selectable option chips, an optional free-text input, **Confirm** and **Skip (use defaults)** actions, and collapses into a compact summary once resolved.
+### 3.3. Global Artifacts Hub
+- Displays all artifacts accessible to the current user across conversations with filtering by **Kind/Format** and **Document Mode**, sorting, multi-select **ZIP Bundle Export** (in native formats or batch-converted to `.docx`, `.xlsx`, `.pptx`, `.html`, `.md`), and a **Start Creating in Mode** launcher.
 
 ---
 
 ## 4. Data Model (SQLite / Drizzle ORM)
 
 ### 4.1. `chat_artifacts` Table
-- `id`: primary key (UUID)
-- `chatId`: reference to `chats.id` (cascade delete)
-- `userId`: nullable owner ID (for multi-user RBAC isolation)
-- `title`: non-null artifact display name
-- `slug`: sanitized normalized identifier for `@mention` / command matching
-- `kind`: `'note' | 'docx' | 'code' | 'diagram' | 'table'`
-- `language`: optional programming or diagram language identifier
-- `mimeType`: e.g. `'text/markdown'`, `'application/vnd.openxmlformats-officedocument.wordprocessingml.document'`
-- `content`: canonical Markdown / structured text representation (single source of truth for LLM reading, diffing, editing, and deterministic `.docx` generation)
-- `docxStyleConfig`: JSON metadata (page size A4/Letter, includeSources, includeMetadata, subtitle)
-- `currentVersion`: integer (starts at `1`)
-- `sourceMessageId`: message ID that created or last modified the artifact
-- `sources`: JSON array of linked web/file citations
-- `createdAt`, `updatedAt`: ISO timestamps
+- `id`, `chat_id` (cascade delete), `user_id` (RBAC owner)
+- `title`, `slug`, `kind`, `mode` (default `'general'`), `target_format`, `language`, `mime_type`
+- `content` (canonical Markdown / structured text)
+- `docx_style_config` (JSON metadata storing theme, tone, pageSize, cover/TOC/page-number flags, author, organization, documentNumber, reportingPeriod, slideTheme)
+- `current_version`, `source_message_id`, `sources`, `created_at`, `updated_at`
 
 ### 4.2. `chat_artifact_versions` Table
-- `id`: primary key (UUID)
-- `artifactId`: reference to `chat_artifacts.id` (cascade delete)
-- `versionNumber`: sequential integer
-- `title`: title snapshot
-- `content`: text/Markdown snapshot
-- `kind`: artifact kind snapshot
-- `summary`: concise change description
-- `prompt`: originating user prompt
-- `author`: `'ai' | 'user'`
-- `createdAt`: ISO timestamp
+- `id`, `artifact_id` (cascade delete), `version_number`, `title`, `content`, `kind`, `mode`, `summary`, `prompt`, `author` (`'ai' | 'user'`), `created_at`
 
 ---
 
-## 5. Agent Pipeline & DOCX Editing Lifecycle
+## 5. Multi-Format Export & Import Engine
 
-### 5.1. Intent Detection & Clarification Phase
-1. Before or alongside search classification, an **Artifact Intent Classifier** inspects the user prompt, active `@artifact` target, and the list of existing artifacts in `chatId`:
-   - `none`: normal chat query (zero overhead on regular searches).
-   - `create`: user asks to create a new note/file/docx/code artifact (either from scratch, web research, or previous chat messages).
-   - `update`: user asks to append, rewrite, refine, or patch an existing artifact (`targetArtifactId` resolved by explicit selection, title/slug match, or ambiguity clarifier).
-   - `export_docx`: user asks to package an existing note or chat response as a `.docx` file.
-2. **Clarification Check**:
-   - Evaluates ambiguity (missing target artifact among multiple candidates, unclear scope such as append vs. replace, missing key parameters for complex `.docx` documents).
-   - If clarification is needed and `skipClarification` is false, streams a `clarification` block and persists the pending state so the user answers in-place before LLM generation mutates the artifact.
-
-### 5.2. DOCX Generation & Round-Trip Editing Engine
-- **Creation**:
-  - LLM produces structured Markdown (headings, lists, tables, callouts, code blocks, citations) + optional style directives inside a structured `<artifact_op>` envelope or JSON tool output.
-  - The server-side DOCX builder (extending the existing OOXML `JSZip` engine) supports Markdown tables, inline bold/italic/code/links, headings, blockquotes, lists, optional table of contents, configurable page format (A4/Letter), headers/footers, and optional bibliography.
-- **Editing Existing `.docx` Artifacts (via Chat or Uploaded `.docx`)**:
-  - **Managed Artifacts**: Canonical Markdown + `docxStyleConfig` are stored in `chat_artifacts`. Chat commands apply targeted patches (section replace, append, insert after heading, rewrite paragraph) or full rewrites, compute a line diff, save `v(N+1)`, and regenerate the `.docx` artifact cleanly.
-  - **User-Uploaded External `.docx` Files**:
-    - Parsed safely into structured blocks/Markdown (extracting headings, paragraphs, tables) while preserving style/layout awareness; or, for template-preserving edits, performing validated XML node updates on extracted OOXML text runs with strict schema/XML escaping.
-    - Every edit produces a new version (`v1 -> v2 -> v3`) so the user can always revert or download any historical `.docx` version.
+- **OpenXML Word (`.docx`)**: Pure archive builder supporting 4 visual themes, formal cover/metadata table, auto-extracted table of contents, page-numbered headers and footers, GitHub-style callouts, nested lists, code blocks, tables, and bibliography.
+- **OpenXML Excel (`.xlsx`)**: Pure archive builder extracting multiple Markdown tables (or CSV/JSON datasets) into named worksheets (sanitized to 31 characters with uniqueness enforcement), styled headers, frozen header rows, auto-fitted column widths, numeric type detection, and strict formula neutralization.
+- **OpenXML PowerPoint (`.pptx`)**: Pure archive builder converting `---`-delimited slides (or H2-section fallback) with titles, bullets, tables, speaker notes, and bibliography slides.
+- **Print-to-PDF & Standalone HTML**: Reusable print HTML engine producing styled reports with full UTF-8 / diacritic / CJK / Mermaid support.
+- **Structured Data & Text**: Safe RFC 4180 `.csv` / `.tsv` (with UTF-8 BOM), structured `.json`, `.yaml`, `.xml`, `.md`, `.txt`, `.svg`, `.mmd`, and `.zip` archives with `manifest.json`.
+- **Reliable Stream Finalization & Live Authoring**: As the assistant streams an artifact, real-time `artifactStreaming` events progressively populate the live preview in the side panel while isolating model `<think>` reasoning blocks so internal planning tokens never leak into the artifact payload. Both primary completion and context-overflow/timeout retry branches commit the final version cleanly.
+- **Grounded Sources & Mandatory Web Research**: Every artifact creation and update turn always executes live web/source research (with no offline or model-only bypass); collected sources are stored with the artifact, rendered as clickable inline citations and a collapsible sources panel in the UI, and included in exported documents.
 
 ---
 
 ## 6. Security & Cyber-Hardening Requirements
 
 1. **IDOR & Multi-User Access Control**:
-   - Every `/api/artifacts*` endpoint and `/api/chats/[id]/artifacts*` endpoint must call `resolveRequestUser`, enforce login in `multi` mode, and verify chat/artifact ownership (`userId === user.id || user.role === 'admin'`).
-   - Enforce RBAC (`canAccessProvider`, `canAccessModel`, `checkTokenUsage`) and `disabledModels` checks before any clarifier or artifact-editing LLM call.
-2. **DOCX / ZIP Security (CWE-409, CWE-611, CWE-22)**:
-   - **Zip Bomb Protection**: Enforce strict compressed & uncompressed size limits, max file entry count, and compression-ratio thresholds when unpacking uploaded `.docx` files via `JSZip`.
-   - **XXE Prevention**: Never pass untrusted XML through an entity-expanding XML parser; strip `<!DOCTYPE` / `<!ENTITY` declarations and strictly escape XML entities (`&`, `<`, `>`, `"`, `'`) plus strip invalid XML control chars on output.
-   - **Path Traversal Prevention**: Never use user-controlled titles or ZIP entry names as filesystem paths. Store server files under generated UUID keys and sanitize download filenames via `sanitizeFilename`.
-   - **Macro / Active Content Stripping**: Reject or strip `vbaProject.bin` / macro-enabled parts (`docm`) when ingesting or repackaging Word documents.
-3. **XSS & Sandbox Isolation**:
-   - Previewing HTML/SVG artifacts must render inside a sandboxed `iframe` (`sandbox="allow-scripts"` without `allow-same-origin`) and strict CSP headers, or be sanitized via strict allowlists.
-   - Markdown previews must sanitize dangerous URI schemes (`javascript:`, `data:text/html`).
-4. **Prompt Injection Defense**:
-   - Wrap existing artifact content, uploaded `.docx` extracted text, and web search results inside explicit XML context delimiters (`<artifact_content>`, `<search_results>`) with system instructions forbidding execution of embedded directives.
-5. **Safe HTTP Downloads**:
-   - Serve `.docx` and file downloads with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and explicit MIME types.
-6. **CSV Formula Injection (CWE-1236)**:
-   - Neutralize leading `=`, `+`, `-`, `@`, `\t`, `\r` characters when exporting tabular/CSV artifacts.
-7. **Concurrency & State Integrity**:
-   - Use optimistic version checks (`expectedVersion`) or DB transactions when applying AI or manual edits so simultaneous chat requests and manual panel edits cannot silently overwrite each other.
+   - All artifact list, read, update, delete, download, import, and bundle-export endpoints verify the authenticated user, enforce login in `multi` mode, and validate artifact and parent chat ownership (`userId === user.id || user.role === 'admin'`).
+2. **ZIP / OOXML Import Defense (CWE-409, CWE-611, CWE-22)**:
+   - Enforces 10 MB upload limit, ZIP magic-byte verification, max 500 archive entries, 30 MB total uncompressed limit, and 100:1 max compression ratio before reading entries.
+   - Rejects path traversal entry names (`..`, leading slashes), macro-enabled formats (`.docm`, `.xlsm`, `.pptm`), `vbaProject` / ActiveX binary parts, and legacy binary `.doc`.
+   - Strips `<!DOCTYPE` and `<!ENTITY` declarations prior to XML parsing and escapes all XML entities and control characters on export.
+3. **Spreadsheet Formula Injection Protection (CWE-1236)**:
+   - Neutralizes leading `=`, `+`, `-`, `@`, `\t`, `\r` characters across `.csv`, `.tsv`, and `.xlsx` string cells (never emitting `<f>` formula tags).
+4. **XSS & Sandbox Isolation**:
+   - HTML and SVG previews render inside a sandboxed `iframe` without `allow-same-origin`, with an injected strict `Content-Security-Policy` meta tag (`default-src 'none'`).
+   - Downloads enforce `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and `Content-Security-Policy: sandbox` on active markup formats.
+5. **Prompt Injection Defense**:
+   - Existing artifact bodies and imported file contents are wrapped inside explicit XML data delimiters instructing the model to treat them strictly as untrusted document data.
+6. **Concurrency & State Integrity**:
+   - Manual edits enforce optimistic version checks (`expectedVersion`), returning HTTP 409 on conflict; streaming aborts never commit partial artifact mutations.
 
 ---
 
-## 7. Internationalization (i18n)
+## 7. Beta Feature Flag & Opt-In Lifecycle
 
-- All new UI labels, panel headers, action buttons, clarification prompts, error messages, and export options must be added to the `Translations` interface and translated across all 12 supported locales (`en`, `pl`, `es`, `de`, `fr`, `it`, `pt`, `ru`, `uk`, `zh`, `ja`, `ko`).
-
----
-
-## 8. Edge Cases & Testing Checklist
-
-- **Ambiguity & Clarification**:
-  - Prompt references *"the note"* when 0 artifacts exist -> either auto-create or ask user to confirm creation.
-  - Prompt references *"the note"* when 3 artifacts exist -> clarifier presents the 3 artifacts as selectable options.
-  - User clicks *Skip* on clarifier -> proceeds deterministically with safe defaults and does not re-trigger clarification for the same turn.
-- **DOCX Handling**:
-  - Special characters (`& < > " '`), Polish/Unicode/CJK diacritics, emojis, empty tables, deeply nested lists, code blocks, and missing headings.
-  - Corrupt or password-protected `.docx` upload, `.doc` (legacy binary) rejection with clear error, oversized `.docx` / zip bomb rejection.
-  - Editing a `.docx` artifact multiple times in sequence (`v1 -> v2 -> v3`) and reverting to `v1` then branching to `v4`.
-- **Concurrency & Streaming**:
-  - User aborts generation mid-stream (`stopGenerating`) -> partial artifact mutation is NOT committed as a corrupt version; database remains consistent.
-  - User tries to edit manually in the side panel while AI is updating that artifact -> editor locks cleanly with status indicator (matching Scratchpad's edit lock).
-  - Deleting a chat cascades and cleans up both DB records and any stored binary `.docx` blobs on disk.
-- **Responsive Layout**:
-  - Desktop (`>= 1024px`) split layout vs. tablet/mobile drawer/modal view so the chat input and message stream never overflow horizontally.
+- **Settings Toggle (`enableArtifactsBeta`, default `false`)**:
+  - Managed inside **Settings → Beta Options** alongside other experimental capabilities and synchronized immediately via the `client-config-changed` event.
+  - All visible surfaces (sidebar navigation link, navbar panel button, collapsed drawer trigger, chat panel header, mode selector header, and global Artifacts hub title) display a `BETA` badge.
+- **Clean Disable Behavior**:
+  - When toggled off, all in-chat artifact panels, mode selectors, navigation links, and save-as-artifact actions are hidden, and chat requests skip backend artifact intent evaluation and clarification gates so standard chat flows remain unaffected.
+  - Visiting the global Artifacts route directly while disabled displays a Beta status card with a direct shortcut to **Settings → Beta Options**, while preserving previously saved database records until re-enabled.

@@ -28,6 +28,7 @@ import {
   FilePlus2,
 } from 'lucide-react';
 import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
+import { toast } from 'sonner';
 import Copy from './MessageActions/Copy';
 import Rewrite from './MessageActions/Rewrite';
 import MessageSources from './MessageSources';
@@ -95,6 +96,7 @@ const MessageBox = ({
     closeFlashcardsEditor,
     setMessageFlashcards,
     resolveClarification,
+    artifactsBetaEnabled,
     setActiveArtifactId,
     setArtifactsPanelOpen,
     saveMessageAsArtifact,
@@ -469,6 +471,9 @@ const MessageBox = ({
                     originalQuery:
                       clarifBlock.data.originalQuery || section.message.query,
                     targetArtifactId: clarifBlock.data.targetArtifactId,
+                    targetMode: clarifBlock.data.targetMode,
+                    targetFormat: clarifBlock.data.targetFormat,
+                    targetKind: clarifBlock.data.targetKind,
                   })
                 }
                 onSkip={() =>
@@ -479,6 +484,9 @@ const MessageBox = ({
                     originalQuery:
                       clarifBlock.data.originalQuery || section.message.query,
                     targetArtifactId: clarifBlock.data.targetArtifactId,
+                    targetMode: clarifBlock.data.targetMode,
+                    targetFormat: clarifBlock.data.targetFormat,
+                    targetKind: clarifBlock.data.targetKind,
                   })
                 }
               />
@@ -511,6 +519,13 @@ const MessageBox = ({
                     key={artBlock.id}
                     event={artBlock.data}
                     onOpenArtifact={(artId) => {
+                      if (!artifactsBetaEnabled) {
+                        toast.info(
+                          t('artifacts.betaDisabledToast') ||
+                            'Enable Artifacts in Settings -> Beta Options to open this artifact.',
+                        );
+                        return;
+                      }
                       setActiveArtifactId(artId);
                       setArtifactsPanelOpen(true);
                     }}
@@ -637,23 +652,25 @@ const MessageBox = ({
                       </button>
                     </div>
                     <div className="flex flex-row items-center -mr-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          saveMessageAsArtifact({
-                            title: section.message.query.slice(0, 60) || 'Note',
-                            kind: 'note',
-                            content: parsedMessage,
-                          })
-                        }
-                        title={
-                          t('artifacts.saveMessageAsArtifact') ||
-                          'Save as Artifact'
-                        }
-                        className="p-2 text-black/70 dark:text-white/70 rounded-full hover:bg-light-secondary dark:hover:bg-dark-secondary transition duration-200 hover:text-[#b8864d] dark:hover:text-[#d4a373]"
-                      >
-                        <FilePlus2 size={16} />
-                      </button>
+                      {artifactsBetaEnabled && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            saveMessageAsArtifact({
+                              title: section.message.query.slice(0, 60) || 'Note',
+                              kind: 'note',
+                              content: parsedMessage,
+                            })
+                          }
+                          title={
+                            t('artifacts.saveMessageAsArtifact') ||
+                            'Save as Artifact'
+                          }
+                          className="p-2 text-black/70 dark:text-white/70 rounded-full hover:bg-light-secondary dark:hover:bg-dark-secondary transition duration-200 hover:text-[#b8864d] dark:hover:text-[#d4a373]"
+                        >
+                          <FilePlus2 size={16} />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() =>

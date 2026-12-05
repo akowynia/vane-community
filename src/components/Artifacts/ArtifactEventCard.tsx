@@ -9,8 +9,14 @@ import {
   Download,
   PanelLeftOpen,
   FileCheck2,
+  Presentation,
+  Globe,
+  Database,
+  FileType2,
 } from 'lucide-react';
 import { ArtifactEventData, ArtifactKind } from '@/lib/types';
+import { getArtifactModeConfig } from '@/lib/artifacts/modes';
+import { getDefaultExtensionForArtifact } from '@/lib/artifacts/helpers';
 import { useTranslation } from '@/lib/i18n';
 
 interface ArtifactEventCardProps {
@@ -27,7 +33,16 @@ const kindIcon = (kind: ArtifactKind) => {
     case 'diagram':
       return GitBranch;
     case 'table':
+    case 'spreadsheet':
       return FileSpreadsheet;
+    case 'presentation':
+      return Presentation;
+    case 'html':
+      return Globe;
+    case 'data':
+      return Database;
+    case 'pdf':
+      return FileType2;
     case 'note':
     default:
       return FileText;
@@ -40,6 +55,18 @@ export const ArtifactEventCard: React.FC<ArtifactEventCardProps> = ({
 }) => {
   const { t } = useTranslation();
   const Icon = kindIcon(event.kind);
+  const modeCfg =
+    event.mode && event.mode !== 'general'
+      ? getArtifactModeConfig(event.mode)
+      : null;
+
+  const defaultExt = getDefaultExtensionForArtifact(
+    event.kind,
+    null,
+    event.targetFormat,
+  );
+  const downloadFormatQuery =
+    defaultExt && defaultExt !== 'md' ? `?format=${defaultExt}` : '';
 
   const actionLabel =
     event.action === 'created'
@@ -59,13 +86,19 @@ export const ArtifactEventCard: React.FC<ArtifactEventCardProps> = ({
             <span className="text-xs font-semibold text-black dark:text-stone-100 truncate">
               {event.title}
             </span>
+            {modeCfg && (
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-black/80 dark:text-stone-200 font-medium">
+                {t(modeCfg.labelKey) || modeCfg.label}
+              </span>
+            )}
             <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#b8864d]/20 text-[#b8864d] font-semibold">
-              {event.kind}
+              .{defaultExt}
             </span>
             <span className="text-[11px] text-black/60 dark:text-stone-400">
               {actionLabel}
             </span>
-            {(event.addedLines !== undefined || event.removedLines !== undefined) && (
+            {(event.addedLines !== undefined ||
+              event.removedLines !== undefined) && (
               <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">
                 <span className="text-emerald-600 dark:text-emerald-400">
                   +{event.addedLines || 0}
@@ -94,11 +127,11 @@ export const ArtifactEventCard: React.FC<ArtifactEventCardProps> = ({
           <span>{t('artifacts.openInPanel') || 'Open'}</span>
         </button>
         <a
-          href={`/api/artifacts/${event.artifactId}/download${event.kind === 'docx' ? '?format=docx' : ''}`}
+          href={`/api/artifacts/${event.artifactId}/download${downloadFormatQuery}`}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-light-200 dark:border-[#2e2720] bg-light-primary dark:bg-[#120f0d] text-black/80 dark:text-stone-200 hover:border-[#b8864d]/60 transition"
         >
           <Download className="w-3.5 h-3.5 text-[#b8864d]" />
-          <span>{event.kind === 'docx' ? '.docx' : t('common.export') || 'Download'}</span>
+          <span>.{defaultExt}</span>
         </a>
       </div>
     </div>

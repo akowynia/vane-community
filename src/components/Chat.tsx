@@ -15,6 +15,7 @@ const Chat = () => {
     loading,
     messageAppeared,
     messages,
+    artifactsBetaEnabled,
     artifacts,
     artifactsPanelOpen,
     setArtifactsPanelOpen,
@@ -73,33 +74,37 @@ const Chat = () => {
   return (
     <div className="relative flex flex-col xl:flex-row xl:items-start xl:gap-6">
       {/* Desktop Left Artifacts Panel */}
-      {artifactsPanelOpen ? (
-        <aside className="hidden xl:block xl:w-[340px] 2xl:w-[390px] shrink-0 sticky top-20 pt-4 z-30">
-          <ChatArtifactsPanel />
-        </aside>
-      ) : (
-        <div className="hidden xl:block shrink-0 sticky top-24 pt-6 z-30">
-          <button
-            type="button"
-            onClick={() => setArtifactsPanelOpen(true)}
-            title={t('artifacts.openPanel') || 'Open Artifacts Panel'}
-            className="flex flex-col items-center gap-1.5 px-2.5 py-3 rounded-2xl border border-light-200 dark:border-[#2e2720] bg-light-secondary/90 dark:bg-[#14110e]/90 hover:border-[#b8864d]/70 text-black/70 dark:text-stone-300 hover:text-[#b8864d] shadow-md transition active:scale-95"
-          >
-            <PanelLeftOpen className="w-4 h-4 text-[#b8864d]" />
-            <span className="text-[10px] font-semibold">
-              {t('artifacts.panelTitle') || 'Artifacts'}
-            </span>
-            {artifacts.length > 0 && (
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#b8864d]/20 text-[#b8864d] font-bold">
-                {artifacts.length}
+      {artifactsBetaEnabled &&
+        (artifactsPanelOpen ? (
+          <aside className="hidden xl:block xl:w-[340px] 2xl:w-[390px] shrink-0 sticky top-20 pt-4 z-30">
+            <ChatArtifactsPanel />
+          </aside>
+        ) : (
+          <div className="hidden xl:block shrink-0 sticky top-24 pt-6 z-30">
+            <button
+              type="button"
+              onClick={() => setArtifactsPanelOpen(true)}
+              title={t('artifacts.openPanel') || 'Open Artifacts Panel'}
+              className="flex flex-col items-center gap-1.5 px-2.5 py-3 rounded-2xl border border-light-200 dark:border-[#2e2720] bg-light-secondary/90 dark:bg-[#14110e]/90 hover:border-[#b8864d]/70 text-black/70 dark:text-stone-300 hover:text-[#b8864d] shadow-md transition active:scale-95"
+            >
+              <PanelLeftOpen className="w-4 h-4 text-[#b8864d]" />
+              <span className="text-[10px] font-semibold">
+                {t('artifacts.panelTitle') || 'Artifacts'}
               </span>
-            )}
-          </button>
-        </div>
-      )}
+              <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider">
+                {t('common.beta') || 'BETA'}
+              </span>
+              {artifacts.length > 0 && (
+                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#b8864d]/20 text-[#b8864d] font-bold">
+                  {artifacts.length}
+                </span>
+              )}
+            </button>
+          </div>
+        ))}
 
       {/* Mobile / Tablet Slide-over Left Artifacts Drawer */}
-      {artifactsPanelOpen && (
+      {artifactsBetaEnabled && artifactsPanelOpen && (
         <div className="xl:hidden fixed inset-0 z-50 flex">
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-xs"
@@ -113,7 +118,7 @@ const Chat = () => {
 
       {/* Main Chat Column */}
       <div className="flex-1 min-w-0 max-w-screen-lg mx-auto w-full flex flex-col space-y-6 pt-8 pb-44 lg:pb-28 sm:px-4 md:px-6">
-        {!artifactsPanelOpen && artifacts.length > 0 && (
+        {artifactsBetaEnabled && !artifactsPanelOpen && artifacts.length > 0 && (
           <div className="xl:hidden flex justify-start">
             <button
               type="button"
@@ -123,6 +128,9 @@ const Chat = () => {
               <Files className="w-3.5 h-3.5" />
               <span>
                 {t('artifacts.panelTitle') || 'Artifacts'} ({artifacts.length})
+              </span>
+              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider">
+                {t('common.beta') || 'BETA'}
               </span>
             </button>
           </div>

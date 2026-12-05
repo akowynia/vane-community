@@ -4,6 +4,7 @@ import { chatArtifacts, chatArtifactVersions, chats } from '@/lib/db/schema';
 import { and, desc, eq, isNull, or } from 'drizzle-orm';
 import {
   ArtifactKind,
+  ArtifactMode,
   ChatArtifactRecord,
   ChatArtifactVersionRecord,
   DocxStyleConfig,
@@ -13,6 +14,7 @@ import {
   slugifyArtifactTitle,
   stripThinkingFromArtifact,
 } from './helpers';
+import { getArtifactModeConfig } from './modes';
 import { computeLineDiff, getDiffStats } from '@/lib/scratchpad/diff';
 import { AuthUser } from '@/lib/security/rbac';
 
@@ -73,7 +75,6 @@ export async function listArtifactsForUser(params: {
         ),
         orderBy: [desc(chatArtifacts.updatedAt)],
       });
-      // Filter unowned records strictly against parent chat ownership
       const allUserChats = await db.query.chats.findMany({
         where: eq(chats.userId, user.id),
         columns: { id: true, title: true },
@@ -104,10 +105,13 @@ export async function listArtifactsForUser(params: {
  * Creates a new chat artifact and its initial version snapshot transactionally.
  */
 export async function createChatArtifact(input: {
+  id?: string;
   chatId: string;
   userId?: string | null;
   title: string;
   kind: ArtifactKind;
+  mode?: ArtifactMode;
+  targetFormat?: string | null;
   language?: string | null;
   content: string;
   docxStyleConfig?: DocxStyleConfig;
@@ -122,16 +126,23 @@ export async function createChatArtifact(input: {
 }> {
   ensureChatArtifactsTables();
   const now = new Date().toISOString();
-  const id = crypto.randomUUID();
+  const id = input.id || crypto.randomUUID();
   const cleanTitle = (input.title || 'Untitled Artifact').trim().slice(0, 160);
   const cleanContent = stripThinkingFromArtifact(input.content || '');
   const mimeType = getMimeTypeForArtifact(input.kind, input.language);
   const slug = slugifyArtifactTitle(cleanTitle);
+  const mode: ArtifactMode = input.mode || 'general';
+  const modeCfg = getArtifactModeConfig(mode);
+  const targetFormat =
+    input.targetFormat !== undefined ? input.targetFormat : modeCfg.defaultFormat;
 
   const styleConfig: DocxStyleConfig = {
     pageSize: 'A4',
     includeSources: true,
     includeMetadata: true,
+    includePageNumbers: true,
+    theme: modeCfg.defaultTheme,
+    tone: modeCfg.defaultTone,
     ...(input.docxStyleConfig || {}),
   };
 
@@ -144,6 +155,8 @@ export async function createChatArtifact(input: {
         title: cleanTitle,
         slug,
         kind: input.kind,
+        mode,
+        targetFormat: targetFormat || null,
         language: input.language || null,
         mimeType,
         content: cleanContent,
@@ -164,6 +177,7 @@ export async function createChatArtifact(input: {
         title: cleanTitle,
         content: cleanContent,
         kind: input.kind,
+        mode,
         summary: input.summary || 'Initial version',
         prompt: input.prompt || null,
         author: input.author || 'ai',
@@ -189,6 +203,8 @@ export async function updateChatArtifactWithVersion(input: {
   artifactId: string;
   title?: string;
   kind?: ArtifactKind;
+  mode?: ArtifactMode;
+  targetFormat?: string | null;
   language?: string | null;
   content: string;
   docxStyleConfig?: DocxStyleConfig;
@@ -223,6 +239,9 @@ export async function updateChatArtifactWithVersion(input: {
   const now = new Date().toISOString();
   const nextTitle = (input.title || existing.title).trim().slice(0, 160);
   const nextKind = (input.kind || existing.kind) as ArtifactKind;
+  const nextMode = (input.mode || existing.mode || 'general') as ArtifactMode;
+  const nextTargetFormat =
+    input.targetFormat !== undefined ? input.targetFormat : existing.targetFormat;
   const nextLanguage =
     input.language !== undefined ? input.language : existing.language;
   const nextContent = stripThinkingFromArtifact(input.content);
@@ -268,6 +287,8 @@ export async function updateChatArtifactWithVersion(input: {
         title: nextTitle,
         slug: nextSlug,
         kind: nextKind,
+        mode: nextMode,
+        targetFormat: nextTargetFormat || null,
         language: nextLanguage || null,
         mimeType: nextMimeType,
         content: nextContent,
@@ -288,6 +309,7 @@ export async function updateChatArtifactWithVersion(input: {
         title: nextTitle,
         content: nextContent,
         kind: nextKind,
+        mode: nextMode,
         summary:
           input.summary ||
           `Updated (+${diffStats.added} / -${diffStats.removed} lines)`,
@@ -307,6 +329,72 @@ export async function updateChatArtifactWithVersion(input: {
     versionNumber: nextVersionNumber,
     addedLines: diffStats.added,
     removedLines: diffStats.removed,
+  };
+}
+
+/**
+ * Updates artifact style, metadata, mode, or title without bumping content version history.
+ */
+export async function updateChatArtifactMetadata(input: {
+  artifactId: string;
+  title?: string;
+  kind?: ArtifactKind;
+  mode?: ArtifactMode;
+  targetFormat?: string | null;
+  language?: string | null;
+  docxStyleConfig?: DocxStyleConfig;
+}): Promise<{ artifact: ChatArtifactRecord }> {
+  ensureChatArtifactsTables();
+  const existing = await db.query.chatArtifacts.findFirst({
+    where: eq(chatArtifacts.id, input.artifactId),
+  });
+
+  if (!existing) {
+    throw new Error('Artifact not found');
+  }
+
+  const now = new Date().toISOString();
+  const nextTitle = (input.title || existing.title).trim().slice(0, 160);
+  const nextKind = (input.kind || existing.kind) as ArtifactKind;
+  const nextMode = (input.mode || existing.mode || 'general') as ArtifactMode;
+  const nextTargetFormat =
+    input.targetFormat !== undefined ? input.targetFormat : existing.targetFormat;
+  const nextLanguage =
+    input.language !== undefined ? input.language : existing.language;
+  const nextMimeType = getMimeTypeForArtifact(nextKind, nextLanguage);
+  const nextSlug = slugifyArtifactTitle(nextTitle);
+
+  const existingStyle =
+    typeof existing.docxStyleConfig === 'string'
+      ? JSON.parse(existing.docxStyleConfig || '{}')
+      : existing.docxStyleConfig || {};
+  const nextStyleConfig: DocxStyleConfig = {
+    ...existingStyle,
+    ...(input.docxStyleConfig || {}),
+  };
+
+  await db
+    .update(chatArtifacts)
+    .set({
+      title: nextTitle,
+      slug: nextSlug,
+      kind: nextKind,
+      mode: nextMode,
+      targetFormat: nextTargetFormat || null,
+      language: nextLanguage || null,
+      mimeType: nextMimeType,
+      docxStyleConfig: nextStyleConfig,
+      updatedAt: now,
+    })
+    .where(eq(chatArtifacts.id, input.artifactId))
+    .execute();
+
+  const updated = await db.query.chatArtifacts.findFirst({
+    where: eq(chatArtifacts.id, input.artifactId),
+  });
+
+  return {
+    artifact: normalizeArtifactRow(updated),
   };
 }
 
@@ -336,6 +424,7 @@ export async function revertChatArtifactToVersion(input: {
     artifactId: input.artifactId,
     title: targetVersion.title,
     kind: targetVersion.kind as ArtifactKind,
+    mode: (targetVersion.mode || 'general') as ArtifactMode,
     content: targetVersion.content,
     summary: `Reverted to v${targetVersion.versionNumber}`,
     author: 'user',
@@ -368,6 +457,7 @@ export async function getArtifactWithVersions(artifactId: string): Promise<{
     versions: versions.map((v) => ({
       ...v,
       kind: v.kind as ArtifactKind,
+      mode: (v.mode || 'general') as ArtifactMode,
       author: (v.author === 'user' ? 'user' : 'ai') as 'ai' | 'user',
     })),
   };
@@ -394,6 +484,8 @@ function normalizeArtifactRow(row: any): ChatArtifactRecord {
   return {
     ...row,
     kind: (row.kind || 'note') as ArtifactKind,
+    mode: (row.mode || 'general') as ArtifactMode,
+    targetFormat: row.targetFormat || null,
     sources: Array.isArray(sources) ? sources : [],
     docxStyleConfig: docxStyleConfig || {},
   };

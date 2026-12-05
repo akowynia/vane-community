@@ -26,6 +26,11 @@ export const getEnablePresentations = () =>
 export const getEnablePresentonBeta = () =>
   getClientConfig('enablePresentonBeta', 'true') === 'true';
 
+export const getEnableArtifactsBeta = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return getClientConfig('enableArtifactsBeta', 'false') === 'true';
+};
+
 export const getMeasurementUnit = () => {
   const value =
     getClientConfig('measureUnit') ??
