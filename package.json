@@ -10,7 +10,9 @@
     "lint": "next lint",
     "format:write": "prettier . --write",
     "docs:dev": "mkdocs serve",
-    "docs:build": "mkdocs build --strict"
+    "docs:build": "mkdocs build --strict",
+    "skills:sync": "node scripts/sync-agent-skills.mjs",
+    "skills:check": "node scripts/sync-agent-skills.mjs --check"
   },
   "dependencies": {
     "@google/genai": "^1.34.0",
