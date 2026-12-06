@@ -544,6 +544,13 @@ export const en: Translations = {
     exposeNetworkNotice: 'Allows other devices on your local network to connect. Requires an admin password or API key.',
     selectLanguage: 'Language',
     back: 'Back',
+    setupVerifyTitle: 'Verify First-Run Setup',
+    setupVerifyDesc: 'This instance is not accessed over local loopback. Enter the SETUP_TOKEN from server logs or your configured API_KEY to unlock initial setup.',
+    setupTokenLabel: 'Setup Token or API Key',
+    setupTokenPlaceholder: 'Paste SETUP_TOKEN or API_KEY',
+    setupVerifySubmit: 'Unlock Setup',
+    setupVerifyVerifying: 'Verifying...',
+    setupVerifyInvalid: 'Invalid setup token or API key.',
   },
   accessControl: {
     usernameLengthError: 'Username must be between 3 and 32 characters.',

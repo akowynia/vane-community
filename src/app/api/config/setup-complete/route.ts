@@ -1,19 +1,18 @@
 import configManager from '@/lib/config';
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/security/rbac';
+import { requireSetupOrAdmin } from '@/lib/security/rbac';
+import { SETUP_TOKEN_COOKIE } from '@/lib/security/setupToken';
 
 export const POST = async (req: NextRequest) => {
   try {
-    if (configManager.isSetupComplete()) {
-      const adminCheck = await requireAdmin(req);
-      if (adminCheck instanceof NextResponse) {
-        return adminCheck;
-      }
+    const authCheck = await requireSetupOrAdmin(req);
+    if (authCheck instanceof NextResponse) {
+      return authCheck;
     }
 
     configManager.markSetupComplete();
 
-    return Response.json(
+    const response = NextResponse.json(
       {
         message: 'Setup marked as complete.',
       },
@@ -21,6 +20,8 @@ export const POST = async (req: NextRequest) => {
         status: 200,
       },
     );
+    response.cookies.delete(SETUP_TOKEN_COOKIE);
+    return response;
   } catch (err) {
     console.error('Error marking setup as complete: ', err);
     return Response.json(

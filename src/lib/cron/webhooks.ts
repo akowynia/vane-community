@@ -1,5 +1,8 @@
 import crypto from 'crypto';
-import { validateUrlForSSRF } from '@/lib/security/ssrf';
+import {
+  validateUrlForSSRF,
+  safeFetchWithSsrfRedirects,
+} from '@/lib/security/ssrf';
 import {
   CronWebhookConfig,
   WebhookChannelType,
@@ -24,7 +27,9 @@ function formatNotificationText(
 ): string {
   const statusEmoji = payload.status === 'success' ? '✅' : '❌';
   const title = `*${statusEmoji} Vane Research Task: ${payload.cronName}*`;
-  const spaceInfo = payload.waypointName ? `_Space: ${payload.waypointName}_\n` : '';
+  const spaceInfo = payload.waypointName
+    ? `_Space: ${payload.waypointName}_\n`
+    : '';
   const promptInfo = `*Prompt:* ${payload.prompt}\n`;
 
   if (payload.status === 'error') {
@@ -34,9 +39,14 @@ function formatNotificationText(
   const contentToDisplay =
     mode === 'full' && payload.fullContent
       ? payload.fullContent
-      : payload.summary || payload.fullContent || 'Task completed successfully.';
+      : payload.summary ||
+        payload.fullContent ||
+        'Task completed successfully.';
 
-  const truncatedContent = truncateText(contentToDisplay, mode === 'full' ? 3800 : 1200);
+  const truncatedContent = truncateText(
+    contentToDisplay,
+    mode === 'full' ? 3800 : 1200,
+  );
 
   let sourcesSection = '';
   if (payload.sources && payload.sources.length > 0) {
@@ -94,7 +104,9 @@ async function sendTelegram(
         type: 'telegram',
         success: false,
         statusCode: res.status,
-        error: data.description || `HTTP ${res.status}: Failed to deliver Telegram message`,
+        error:
+          data.description ||
+          `HTTP ${res.status}: Failed to deliver Telegram message`,
       };
     }
 
@@ -142,10 +154,12 @@ async function sendDiscord(
 
   const isSuccess = payload.status === 'success';
   const color = isSuccess ? 0x22c55e : 0xef4444; // Green or Red
-  const description =
-    isSuccess
-      ? truncateText(payload.summary || payload.fullContent || 'Research completed.', 2000)
-      : `**Error:** ${payload.error || 'Unknown error'}`;
+  const description = isSuccess
+    ? truncateText(
+        payload.summary || payload.fullContent || 'Research completed.',
+        2000,
+      )
+    : `**Error:** ${payload.error || 'Unknown error'}`;
 
   const fields: Array<{ name: string; value: string; inline?: boolean }> = [
     { name: 'Prompt', value: truncateText(payload.prompt, 1000) },
@@ -176,12 +190,16 @@ async function sendDiscord(
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
 
-    const res = await fetch(config.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ embeds: [embed] }),
-      signal: controller.signal,
-    });
+    const { response: res } = await safeFetchWithSsrfRedirects(
+      config.url,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ embeds: [embed] }),
+        signal: controller.signal,
+      },
+      { maxRedirects: 3 },
+    );
 
     clearTimeout(timeout);
 
@@ -237,10 +255,16 @@ async function sendSlack(
     };
   }
 
-  const statusText = payload.status === 'success' ? ':white_check_mark: Completed' : ':x: Failed';
+  const statusText =
+    payload.status === 'success'
+      ? ':white_check_mark: Completed'
+      : ':x: Failed';
   const mainText =
     payload.status === 'success'
-      ? truncateText(payload.summary || payload.fullContent || 'Research finished.', 2000)
+      ? truncateText(
+          payload.summary || payload.fullContent || 'Research finished.',
+          2000,
+        )
       : `*Error:* ${payload.error || 'Execution failed'}`;
 
   const blocks: any[] = [
@@ -256,7 +280,10 @@ async function sendSlack(
       type: 'section',
       fields: [
         { type: 'mrkdwn', text: `*Status:*\n${statusText}` },
-        { type: 'mrkdwn', text: `*Space:*\n${payload.waypointName || 'Default'}` },
+        {
+          type: 'mrkdwn',
+          text: `*Space:*\n${payload.waypointName || 'Default'}`,
+        },
       ],
     },
     {
@@ -290,12 +317,16 @@ async function sendSlack(
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
 
-    const res = await fetch(config.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ blocks }),
-      signal: controller.signal,
-    });
+    const { response: res } = await safeFetchWithSsrfRedirects(
+      config.url,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ blocks }),
+        signal: controller.signal,
+      },
+      { maxRedirects: 3 },
+    );
 
     clearTimeout(timeout);
 
@@ -369,12 +400,16 @@ async function sendGenericWebhook(
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
 
-    const res = await fetch(config.url, {
-      method: 'POST',
-      headers,
-      body: serializedBody,
-      signal: controller.signal,
-    });
+    const { response: res } = await safeFetchWithSsrfRedirects(
+      config.url,
+      {
+        method: 'POST',
+        headers,
+        body: serializedBody,
+        signal: controller.signal,
+      },
+      { maxRedirects: 3 },
+    );
 
     clearTimeout(timeout);
 
@@ -483,4 +518,3 @@ export async function dispatchCronWebhooks(
     };
   });
 }
-

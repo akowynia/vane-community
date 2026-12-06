@@ -544,6 +544,13 @@ export const de: Translations = {
     exposeNetworkNotice: 'Ermöglicht anderen Geräten in deinem lokalen Netzwerk die Verbindung. Erfordert ein Admin-Passwort oder einen API-Schlüssel.',
     selectLanguage: 'Sprache',
     back: 'Zurück',
+    setupVerifyTitle: 'Ersteinrichtung verifizieren',
+    setupVerifyDesc: 'Dieser Zugriff erfolgt nicht über das lokale Loopback-Interface. Gib das SETUP_TOKEN aus den Server-Logs oder deinen API_KEY ein, um die Einrichtung freizuschalten.',
+    setupTokenLabel: 'Setup-Token oder API-Schlüssel',
+    setupTokenPlaceholder: 'SETUP_TOKEN oder API_KEY einfügen',
+    setupVerifySubmit: 'Einrichtung entsperren',
+    setupVerifyVerifying: 'Wird überprüft...',
+    setupVerifyInvalid: 'Ungültiges Setup-Token oder ungültiger API-Schlüssel.',
   },
   accessControl: {
     usernameLengthError: 'Der Benutzername muss zwischen 3 und 32 Zeichen lang sein.',

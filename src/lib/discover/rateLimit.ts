@@ -20,7 +20,9 @@ const ACTION_LIMITS: Record<
 };
 
 const pruneBuckets = (now: number) => {
-  if (buckets.size <= MAX_BUCKETS) return;
+  if (buckets.size < MAX_BUCKETS) return;
+
+  // First evict stale entries older than 120 seconds
   for (const [key, bucket] of buckets.entries()) {
     if (
       bucket.timestamps.length === 0 ||
@@ -28,7 +30,13 @@ const pruneBuckets = (now: number) => {
     ) {
       buckets.delete(key);
     }
-    if (buckets.size <= MAX_BUCKETS) break;
+  }
+
+  // Hard cap: evict oldest entries (Map preserves insertion/LRU order)
+  while (buckets.size >= MAX_BUCKETS) {
+    const oldestKey = buckets.keys().next().value;
+    if (oldestKey === undefined) break;
+    buckets.delete(oldestKey);
   }
 };
 
@@ -40,12 +48,14 @@ export const checkDiscoverRateLimit = (
   const config = ACTION_LIMITS[action];
   const fullKey = `${actorKey}:${action}`;
 
-  pruneBuckets(now);
-
   const existing = buckets.get(fullKey) || { timestamps: [] };
   const validTimestamps = existing.timestamps.filter(
     (ts) => now - ts < config.windowMs,
   );
+
+  if (!buckets.has(fullKey)) {
+    pruneBuckets(now);
+  }
 
   if (validTimestamps.length >= config.maxRequests) {
     const oldest = validTimestamps[0];
@@ -53,11 +63,13 @@ export const checkDiscoverRateLimit = (
       1,
       Math.ceil((config.windowMs - (now - oldest)) / 1000),
     );
+    buckets.delete(fullKey);
     buckets.set(fullKey, { timestamps: validTimestamps });
     return { allowed: false, retryAfterSeconds };
   }
 
   validTimestamps.push(now);
+  buckets.delete(fullKey);
   buckets.set(fullKey, { timestamps: validTimestamps });
   return { allowed: true };
 };

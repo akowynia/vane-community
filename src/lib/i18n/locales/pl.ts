@@ -544,6 +544,13 @@ export const pl: Translations = {
     exposeNetworkNotice: 'Zezwala na połączenia z innych urządzeń w sieci. Wymaga ustawienia hasła administratora lub klucza API.',
     selectLanguage: 'Język',
     back: 'Wstecz',
+    setupVerifyTitle: 'Weryfikacja pierwszej konfiguracji',
+    setupVerifyDesc: 'Połączenie nie pochodzi z lokalnego interfejsu loopback. Wpisz SETUP_TOKEN z logów serwera lub skonfigurowany klucz API_KEY, aby odblokować kreator.',
+    setupTokenLabel: 'Token konfiguracji lub klucz API',
+    setupTokenPlaceholder: 'Wklej SETUP_TOKEN lub API_KEY',
+    setupVerifySubmit: 'Odblokuj konfigurację',
+    setupVerifyVerifying: 'Weryfikowanie...',
+    setupVerifyInvalid: 'Nieprawidłowy token konfiguracji lub klucz API.',
   },
   accessControl: {
     usernameLengthError: 'Nazwa użytkownika musi mieć od 3 do 32 znaków.',

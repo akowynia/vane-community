@@ -1,6 +1,10 @@
+import { randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
 /**
  * Session Token implementation using Web Crypto API (crypto.subtle)
- * Completely compatible across Node.js runtime and Edge runtime.
+ * with a non-predictable secret loaded from env or persisted in DATA_DIR.
  */
 
 export interface SessionPayload {
@@ -12,14 +16,68 @@ export interface SessionPayload {
 }
 
 const DEFAULT_SESSION_DURATION_SECONDS = 7 * 24 * 60 * 60; // 7 days
+const PHASE_PRODUCTION_BUILD = 'phase-production-build';
 
-function getSecretKey(): string {
-  return (
+const globalForSession = globalThis as typeof globalThis & {
+  __vaneSessionSecret?: string;
+};
+
+function getSecretKey(): string | null {
+  const envSecret =
     process.env.AUTH_SECRET ||
     process.env.API_KEY ||
-    process.env.SESSION_SECRET ||
-    'vane-community-default-session-secret-key-replace-in-prod'
-  );
+    process.env.SESSION_SECRET;
+  if (envSecret && envSecret.trim().length > 0) {
+    return envSecret.trim();
+  }
+
+  if (globalForSession.__vaneSessionSecret) {
+    return globalForSession.__vaneSessionSecret;
+  }
+
+  // Never touch disk or generate secrets during Next.js production build analysis
+  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) {
+    return null;
+  }
+
+  const dataDir = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+  const secretPath = path.join(path.resolve(dataDir), 'session.secret');
+  const dir = path.dirname(secretPath);
+
+  if (!fs.existsSync(dir)) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+    } catch {
+      // Ignore directory creation failure and fall back to ephemeral secret
+    }
+  }
+
+  if (fs.existsSync(secretPath)) {
+    try {
+      const existing = fs.readFileSync(secretPath, 'utf-8').trim();
+      if (existing.length >= 32) {
+        globalForSession.__vaneSessionSecret = existing;
+        return existing;
+      }
+    } catch {
+      // Regenerate if unreadable
+    }
+  }
+
+  const generated = randomBytes(32).toString('hex');
+  try {
+    fs.writeFileSync(secretPath, generated, { mode: 0o600 });
+    try {
+      fs.chmodSync(secretPath, 0o600);
+    } catch {
+      // Ignore on platforms where chmod fails
+    }
+  } catch (err) {
+    console.warn('[SECURITY] Failed to persist session.secret file:', err);
+  }
+
+  globalForSession.__vaneSessionSecret = generated;
+  return generated;
 }
 
 function base64UrlEncode(str: string): string {
@@ -55,6 +113,11 @@ async function getCryptoKey(secret: string): Promise<CryptoKey> {
 export async function createSessionToken(
   payload: Omit<SessionPayload, 'exp' | 'iat'> & { exp?: number },
 ): Promise<string> {
+  const secret = getSecretKey();
+  if (!secret) {
+    throw new Error('Session secret is unavailable.');
+  }
+
   const now = Math.floor(Date.now() / 1000);
   const fullPayload: SessionPayload = {
     ...payload,
@@ -67,7 +130,7 @@ export async function createSessionToken(
   const encodedPayload = base64UrlEncode(JSON.stringify(fullPayload));
   const dataToSign = `${encodedHeader}.${encodedPayload}`;
 
-  const key = await getCryptoKey(getSecretKey());
+  const key = await getCryptoKey(secret);
   const enc = new TextEncoder();
   const signature = await crypto.subtle.sign(
     'HMAC',
@@ -92,6 +155,9 @@ export async function verifySessionToken(
 ): Promise<SessionPayload | null> {
   if (!token || typeof token !== 'string') return null;
 
+  const secret = getSecretKey();
+  if (!secret) return null;
+
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return null;
@@ -99,7 +165,7 @@ export async function verifySessionToken(
     const [encodedHeader, encodedPayload, encodedSignature] = parts;
     const dataToVerify = `${encodedHeader}.${encodedPayload}`;
 
-    const key = await getCryptoKey(getSecretKey());
+    const key = await getCryptoKey(secret);
     const enc = new TextEncoder();
 
     // Convert signature from base64url back to Buffer
@@ -118,9 +184,7 @@ export async function verifySessionToken(
 
     if (!isValid) return null;
 
-    const payload: SessionPayload = JSON.parse(
-      base64UrlDecode(encodedPayload),
-    );
+    const payload: SessionPayload = JSON.parse(base64UrlDecode(encodedPayload));
 
     const now = Math.floor(Date.now() / 1000);
     if (payload.exp && payload.exp < now) {
@@ -128,7 +192,7 @@ export async function verifySessionToken(
     }
 
     return payload;
-  } catch (err) {
+  } catch {
     return null;
   }
 }
@@ -152,6 +216,8 @@ export function isSecureCookie(req?: Request | any | null): boolean {
     return forwardedProto.toLowerCase().trim() === 'https';
   }
 
-  const urlProto = req.nextUrl?.protocol || (req.url ? new URL(req.url, 'http://localhost').protocol : '');
+  const urlProto =
+    req.nextUrl?.protocol ||
+    (req.url ? new URL(req.url, 'http://localhost').protocol : '');
   return urlProto.replace(':', '').toLowerCase() === 'https';
 }

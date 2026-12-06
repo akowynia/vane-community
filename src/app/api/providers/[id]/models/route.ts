@@ -2,18 +2,16 @@ import ModelRegistry from '@/lib/models/registry';
 import { Model } from '@/lib/models/types';
 import { NextRequest, NextResponse } from 'next/server';
 import configManager from '@/lib/config';
-import { requireAdmin } from '@/lib/security/rbac';
+import { requireSetupOrAdmin } from '@/lib/security/rbac';
 
 export const POST = async (
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) => {
   try {
-    if (configManager.isSetupComplete()) {
-      const adminCheck = await requireAdmin(req);
-      if (adminCheck instanceof NextResponse) {
-        return adminCheck;
-      }
+    const authCheck = await requireSetupOrAdmin(req);
+    if (authCheck instanceof NextResponse) {
+      return authCheck;
     }
 
     const { id } = await params;
@@ -63,11 +61,9 @@ export const DELETE = async (
   { params }: { params: Promise<{ id: string }> },
 ) => {
   try {
-    if (configManager.isSetupComplete()) {
-      const adminCheck = await requireAdmin(req);
-      if (adminCheck instanceof NextResponse) {
-        return adminCheck;
-      }
+    const authCheck = await requireSetupOrAdmin(req);
+    if (authCheck instanceof NextResponse) {
+      return authCheck;
     }
 
     const { id } = await params;

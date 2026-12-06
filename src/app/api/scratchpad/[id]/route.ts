@@ -1,7 +1,13 @@
 export const dynamic = 'force-dynamic';
 
 import db, { ensureScratchpadTables } from '@/lib/db';
-import { scratchpads, scratchpadVersions, scratchpadMessages, waypoints, scratchpadTemplates } from '@/lib/db/schema';
+import {
+  scratchpads,
+  scratchpadVersions,
+  scratchpadMessages,
+  waypoints,
+  scratchpadTemplates,
+} from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { resolveRequestUser } from '@/lib/security/rbac';
@@ -40,15 +46,21 @@ export const GET = async (
     });
 
     if (!item) {
-      return Response.json({ message: 'Scratchpad not found.' }, { status: 404 });
+      return Response.json(
+        { message: 'Scratchpad not found.' },
+        { status: 404 },
+      );
     }
 
     if (instanceMode === 'multi') {
       if (!user) {
         return Response.json({ message: 'Login required.' }, { status: 401 });
       }
-      if (user.role !== 'admin' && item.userId && item.userId !== user.id) {
-        return Response.json({ message: 'You do not have permission to access this scratchpad.' }, { status: 403 });
+      if (user.role !== 'admin' && item.userId !== user.id) {
+        return Response.json(
+          { message: 'You do not have permission to access this scratchpad.' },
+          { status: 403 },
+        );
       }
     }
 
@@ -84,8 +96,12 @@ export const GET = async (
     let templateInfo: any = null;
     if (item.templateId) {
       try {
-        const acceptLang = req.headers.get('accept-language')?.slice(0, 2) || 'en';
-        const builtinLoc = getLocalizedBuiltinTemplate(item.templateId, acceptLang);
+        const acceptLang =
+          req.headers.get('accept-language')?.slice(0, 2) || 'en';
+        const builtinLoc = getLocalizedBuiltinTemplate(
+          item.templateId,
+          acceptLang,
+        );
         if (builtinLoc) {
           templateInfo = {
             id: item.templateId,
@@ -183,15 +199,21 @@ export const PUT = async (
     });
 
     if (!existing) {
-      return Response.json({ message: 'Scratchpad not found.' }, { status: 404 });
+      return Response.json(
+        { message: 'Scratchpad not found.' },
+        { status: 404 },
+      );
     }
 
     if (instanceMode === 'multi') {
       if (!user) {
         return Response.json({ message: 'Login required.' }, { status: 401 });
       }
-      if (user.role !== 'admin' && existing.userId && existing.userId !== user.id) {
-        return Response.json({ message: 'You do not have permission to edit this scratchpad.' }, { status: 403 });
+      if (user.role !== 'admin' && existing.userId !== user.id) {
+        return Response.json(
+          { message: 'You do not have permission to edit this scratchpad.' },
+          { status: 403 },
+        );
       }
     }
 
@@ -218,12 +240,26 @@ export const PUT = async (
     }
 
     const now = new Date().toISOString();
-    const newTitle = parsed.data.title !== undefined ? parsed.data.title : existing.title;
-    const newContent = parsed.data.content !== undefined ? parsed.data.content : existing.content;
-    const newType = parsed.data.type !== undefined ? parsed.data.type : existing.type;
-    const newMetadata = parsed.data.metadata !== undefined ? parsed.data.metadata : existing.metadata;
-    const newWaypointId = parsed.data.waypointId !== undefined ? parsed.data.waypointId : existing.waypointId;
-    const newTemplateId = parsed.data.templateId !== undefined ? parsed.data.templateId : existing.templateId;
+    const newTitle =
+      parsed.data.title !== undefined ? parsed.data.title : existing.title;
+    const newContent =
+      parsed.data.content !== undefined
+        ? parsed.data.content
+        : existing.content;
+    const newType =
+      parsed.data.type !== undefined ? parsed.data.type : existing.type;
+    const newMetadata =
+      parsed.data.metadata !== undefined
+        ? parsed.data.metadata
+        : existing.metadata;
+    const newWaypointId =
+      parsed.data.waypointId !== undefined
+        ? parsed.data.waypointId
+        : existing.waypointId;
+    const newTemplateId =
+      parsed.data.templateId !== undefined
+        ? parsed.data.templateId
+        : existing.templateId;
 
     await db
       .update(scratchpads)
@@ -297,7 +333,10 @@ export const DELETE = async (
     });
 
     if (!existing) {
-      return Response.json({ message: 'Scratchpad not found.' }, { status: 404 });
+      return Response.json(
+        { message: 'Scratchpad not found.' },
+        { status: 404 },
+      );
     }
 
     const authError = requireDeleteActor(user, instanceMode);
@@ -320,12 +359,19 @@ export const DELETE = async (
 
     // Delete associated versions and messages atomically
     db.transaction((tx) => {
-      tx.delete(scratchpadVersions).where(eq(scratchpadVersions.scratchpadId, id)).run();
-      tx.delete(scratchpadMessages).where(eq(scratchpadMessages.scratchpadId, id)).run();
+      tx.delete(scratchpadVersions)
+        .where(eq(scratchpadVersions.scratchpadId, id))
+        .run();
+      tx.delete(scratchpadMessages)
+        .where(eq(scratchpadMessages.scratchpadId, id))
+        .run();
       tx.delete(scratchpads).where(eq(scratchpads.id, id)).run();
     });
 
-    return Response.json({ success: true, message: 'Scratchpad deleted successfully.' });
+    return Response.json({
+      success: true,
+      message: 'Scratchpad deleted successfully.',
+    });
   } catch (err: any) {
     console.error('Error deleting scratchpad:', err);
     return Response.json(

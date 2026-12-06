@@ -8,6 +8,7 @@ import {
   resolveRequestUser,
   canAccessProvider,
   canAccessModel,
+  enforceTokenQuota,
 } from '@/lib/security/rbac';
 
 interface SuggestionsGenerationBody {
@@ -48,6 +49,10 @@ export const POST = async (req: Request) => {
           { status: 403 },
         );
       }
+      const quotaError = await enforceTokenQuota(user, body.chatModel.key);
+      if (quotaError) {
+        return quotaError;
+      }
     }
 
     chatModelKey = body.chatModel.key;
@@ -61,7 +66,7 @@ export const POST = async (req: Request) => {
     );
 
     const historyMapped = body.chatHistory.map(([role, content]) => ({
-      role: role === 'human' ? 'user' as const : 'assistant' as const,
+      role: role === 'human' ? ('user' as const) : ('assistant' as const),
       content,
     }));
 
@@ -73,7 +78,9 @@ export const POST = async (req: Request) => {
     );
 
     const durationMs = Math.round(performance.now() - startTime);
-    const promptText = historyMapped.map((m) => `${m.role}: ${m.content}`).join('\n');
+    const promptText = historyMapped
+      .map((m) => `${m.role}: ${m.content}`)
+      .join('\n');
     const completionText = JSON.stringify(suggestions);
 
     await recordLlmMetric({
@@ -97,7 +104,8 @@ export const POST = async (req: Request) => {
       step: 'suggestions',
       durationMs,
       status: 'error',
-      errorMessage: err?.message || 'An error occurred while generating suggestions',
+      errorMessage:
+        err?.message || 'An error occurred while generating suggestions',
     });
 
     console.error(`An error occurred while generating suggestions: ${err}`);

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/security/rbac';
+import { requireSetupOrAdmin } from '@/lib/security/rbac';
 import configManager from '@/lib/config';
 import {
   getSearchEnginesConfig,
@@ -8,11 +8,9 @@ import {
 
 export const GET = async (req: NextRequest) => {
   try {
-    if (configManager.isSetupComplete()) {
-      const adminCheck = await requireAdmin(req);
-      if (adminCheck instanceof NextResponse) {
-        return adminCheck;
-      }
+    const authCheck = await requireSetupOrAdmin(req);
+    if (authCheck instanceof NextResponse) {
+      return authCheck;
     }
 
     const config = getSearchEnginesConfig();
@@ -28,11 +26,9 @@ export const GET = async (req: NextRequest) => {
 
 export const POST = async (req: NextRequest) => {
   try {
-    if (configManager.isSetupComplete()) {
-      const adminCheck = await requireAdmin(req);
-      if (adminCheck instanceof NextResponse) {
-        return adminCheck;
-      }
+    const authCheck = await requireSetupOrAdmin(req);
+    if (authCheck instanceof NextResponse) {
+      return authCheck;
     }
 
     const body = await req.json().catch(() => ({}));

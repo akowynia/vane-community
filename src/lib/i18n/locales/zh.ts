@@ -543,6 +543,13 @@ export const zh: Translations = {
     exposeNetworkNotice: '允许本地网络中的其他设备连接。需要设置管理员密码或 API 密钥。',
     selectLanguage: '语言',
     back: '返回',
+    setupVerifyTitle: '验证首次配置',
+    setupVerifyDesc: '当前并非通过本地回环地址访问。请输入服务器日志中的 SETUP_TOKEN 或已配置的 API_KEY 以解锁初始配置向导。',
+    setupTokenLabel: '配置令牌或 API 密钥',
+    setupTokenPlaceholder: '粘贴 SETUP_TOKEN 或 API_KEY',
+    setupVerifySubmit: '解锁配置',
+    setupVerifyVerifying: '正在验证...',
+    setupVerifyInvalid: '配置令牌或 API 密钥无效。',
   },
   accessControl: {
     usernameLengthError: '用户名长度必须在 3 到 32 个字符之间。',

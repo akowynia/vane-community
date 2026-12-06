@@ -544,6 +544,13 @@ export const ko: Translations = {
     exposeNetworkNotice: '로컬 네트워크의 다른 기기가 연결할 수 있도록 허용합니다. 관리자 비밀번호 또는 API 키가 필요합니다.',
     selectLanguage: '언어',
     back: '뒤로',
+    setupVerifyTitle: '초기 설정 확인',
+    setupVerifyDesc: '로컬 루프백을 통한 접근이 아닙니다. 초기 설정 마법사를 잠금 해제하려면 서버 로그의 SETUP_TOKEN 또는 설정된 API_KEY를 입력하세요.',
+    setupTokenLabel: '설정 토큰 또는 API 키',
+    setupTokenPlaceholder: 'SETUP_TOKEN 또는 API_KEY 붙여넣기',
+    setupVerifySubmit: '설정 잠금 해제',
+    setupVerifyVerifying: '확인 중...',
+    setupVerifyInvalid: '유효하지 않은 설정 토큰 또는 API 키입니다.',
   },
   accessControl: {
     usernameLengthError: '사용자 이름은 3~32자여야 합니다.',

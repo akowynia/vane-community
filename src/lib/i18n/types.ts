@@ -556,6 +556,13 @@ export interface Translations {
     exposeNetworkNotice?: string;
     selectLanguage?: string;
     back?: string;
+    setupVerifyTitle?: string;
+    setupVerifyDesc?: string;
+    setupTokenLabel?: string;
+    setupTokenPlaceholder?: string;
+    setupVerifySubmit?: string;
+    setupVerifyVerifying?: string;
+    setupVerifyInvalid?: string;
   };
   accessControl?: {
     usernameLengthError?: string;

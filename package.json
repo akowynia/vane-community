@@ -27,7 +27,7 @@
     "@toolsycc/json-repair": "^0.1.22",
     "async-mutex": "^0.5.0",
     "axios": "^1.8.3",
-    "better-sqlite3": "^11.9.1",
+    "better-sqlite3": "^13.2.0",
     "clsx": "^2.1.0",
     "drizzle-orm": "^0.45.2",
     "js-tiktoken": "^1.0.21",
@@ -41,7 +41,7 @@
     "mathjs": "^15.1.0",
     "mermaid": "^12.0.0",
     "motion": "^12.23.26",
-    "next": "^16.0.7",
+    "next": "~16.4.6",
     "next-themes": "^0.3.0",
     "officeparser": "^6.0.7",
     "ollama": "^0.6.3",
@@ -74,7 +74,7 @@
     "autoprefixer": "^10.0.1",
     "drizzle-kit": "^0.18.1",
     "eslint": "^8",
-    "eslint-config-next": "^16.2.2",
+    "eslint-config-next": "~16.4.6",
     "postcss": "^8",
     "prettier": "^3.2.5",
     "tailwindcss": "^3.3.0",
@@ -82,5 +82,13 @@
   },
   "optionalDependencies": {
     "@napi-rs/canvas": "^0.1.87"
+  },
+  "resolutions": {
+    "protobufjs": "^7.6.6",
+    "tar": "^7.5.24",
+    "lodash-es": "^4.18.1",
+    "ws": "^8.23.0",
+    "undici": "^7.30.1",
+    "@xmldom/xmldom": "^0.8.15"
   }
 }

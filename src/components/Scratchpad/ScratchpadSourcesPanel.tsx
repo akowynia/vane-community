@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Chunk } from '@/lib/types';
+import { getGoogleFaviconUrl } from '@/lib/utils';
 
 interface ScratchpadSourcesPanelProps {
   sources: Chunk[];
@@ -29,7 +30,8 @@ const ScratchpadSourcesPanel: React.FC<ScratchpadSourcesPanelProps> = ({
   const { t } = useTranslation();
 
   const getUrl = (source: Chunk) => source?.metadata?.url || '';
-  const getTitle = (source: Chunk) => source?.metadata?.title || source?.metadata?.fileName || 'Untitled';
+  const getTitle = (source: Chunk) =>
+    source?.metadata?.title || source?.metadata?.fileName || 'Untitled';
   const formatDomain = (url: string) => {
     if (!url) return '';
     try {
@@ -50,7 +52,8 @@ const ScratchpadSourcesPanel: React.FC<ScratchpadSourcesPanelProps> = ({
           {t('scratchpad.noSourcesInNote') || 'No sources in this note'}
         </p>
         <p className="text-[11px] text-stone-400 max-w-[200px]">
-          {t('scratchpad.sourcesAutoCollected') || 'Sources will be collected automatically when AI searches the web.'}
+          {t('scratchpad.sourcesAutoCollected') ||
+            'Sources will be collected automatically when AI searches the web.'}
         </p>
       </div>
     );
@@ -62,7 +65,9 @@ const ScratchpadSourcesPanel: React.FC<ScratchpadSourcesPanelProps> = ({
       <div className="flex items-center justify-between px-1 pb-1 border-b border-light-200 dark:border-[#221c16]">
         <div className="flex items-center space-x-1.5 text-xs font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
           <BookOpen className="w-3.5 h-3.5 text-[#b8864d]" />
-          <span>{t('scratchpad.sourcesPanelTitle') || 'Sources & Citations'}</span>
+          <span>
+            {t('scratchpad.sourcesPanelTitle') || 'Sources & Citations'}
+          </span>
         </div>
         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#b8864d]/15 text-[#b8864d]">
           {sources.length}
@@ -70,7 +75,8 @@ const ScratchpadSourcesPanel: React.FC<ScratchpadSourcesPanelProps> = ({
       </div>
 
       <p className="text-[11px] text-stone-500 dark:text-stone-400 px-1">
-        {t('scratchpad.hoverSourceHint') || 'Hover over a source to highlight the associated sentence in yellow.'}
+        {t('scratchpad.hoverSourceHint') ||
+          'Hover over a source to highlight the associated sentence in yellow.'}
       </p>
 
       {/* Sources List */}
@@ -80,7 +86,11 @@ const ScratchpadSourcesPanel: React.FC<ScratchpadSourcesPanelProps> = ({
           const url = getUrl(source);
           const title = getTitle(source);
           const domain = formatDomain(url);
-          const isFile = !url || url.includes('file_id://') || url === 'File' || !url.startsWith('http');
+          const isFile =
+            !url ||
+            url.includes('file_id://') ||
+            url === 'File' ||
+            !url.startsWith('http');
           const isHovered = hoveredSourceIndex === sourceNumber;
           const snippet = source.content || '';
 
@@ -112,13 +122,13 @@ const ScratchpadSourcesPanel: React.FC<ScratchpadSourcesPanelProps> = ({
 
                   {/* Favicon & Domain */}
                   <div className="flex items-center space-x-1.5 truncate">
-                    {isFile ? (
+                    {isFile || !getGoogleFaviconUrl(url) ? (
                       <div className="w-4 h-4 rounded bg-stone-200 dark:bg-stone-800 flex items-center justify-center shrink-0">
                         <File className="w-2.5 h-2.5 text-stone-500" />
                       </div>
                     ) : (
                       <img
-                        src={`https://s2.googleusercontent.com/s2/favicons?domain_url=${encodeURIComponent(url)}`}
+                        src={getGoogleFaviconUrl(url)}
                         width={14}
                         height={14}
                         alt="icon"
@@ -129,7 +139,9 @@ const ScratchpadSourcesPanel: React.FC<ScratchpadSourcesPanelProps> = ({
                       />
                     )}
                     <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 truncate">
-                      {isFile ? (t('chat.uploadedFile') || 'Uploaded File') : domain}
+                      {isFile
+                        ? t('chat.uploadedFile') || 'Uploaded File'
+                        : domain}
                     </span>
                   </div>
                 </div>
@@ -141,7 +153,10 @@ const ScratchpadSourcesPanel: React.FC<ScratchpadSourcesPanelProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    title={t('scratchpad.openSourceLink') || 'Open source in a new tab'}
+                    title={
+                      t('scratchpad.openSourceLink') ||
+                      'Open source in a new tab'
+                    }
                     className="p-1 rounded-md text-stone-400 hover:text-[#b8864d] hover:bg-black/5 dark:hover:bg-white/5 transition shrink-0"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />

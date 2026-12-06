@@ -7,6 +7,7 @@ import {
   resolveRequestUser,
   canAccessProvider,
   canAccessModel,
+  enforceTokenQuota,
 } from '@/lib/security/rbac';
 
 interface VideoSearchBody {
@@ -43,6 +44,10 @@ export const POST = async (req: Request) => {
           { message: 'You do not have permission to use this AI model.' },
           { status: 403 },
         );
+      }
+      const quotaError = await enforceTokenQuota(user, body.chatModel.key);
+      if (quotaError) {
+        return quotaError;
       }
     }
 

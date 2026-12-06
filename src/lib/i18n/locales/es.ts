@@ -544,6 +544,13 @@ export const es: Translations = {
     exposeNetworkNotice: 'Permite que otros dispositivos de tu red local se conecten. Requiere una contraseña de administrador o clave API.',
     selectLanguage: 'Idioma',
     back: 'Atrás',
+    setupVerifyTitle: 'Verificar configuración inicial',
+    setupVerifyDesc: 'No se accede desde el loopback local. Introduce el SETUP_TOKEN de los registros del servidor o tu API_KEY configurada para desbloquear la configuración.',
+    setupTokenLabel: 'Token de configuración o clave API',
+    setupTokenPlaceholder: 'Pega SETUP_TOKEN o API_KEY',
+    setupVerifySubmit: 'Desbloquear configuración',
+    setupVerifyVerifying: 'Verificando...',
+    setupVerifyInvalid: 'Token de configuración o clave API no válidos.',
   },
   accessControl: {
     usernameLengthError: 'El nombre de usuario debe tener entre 3 y 32 caracteres.',

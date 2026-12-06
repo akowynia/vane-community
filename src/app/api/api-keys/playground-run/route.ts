@@ -5,7 +5,16 @@ import SessionManager from '@/lib/session';
 import { ChatTurnMessage } from '@/lib/types';
 import { SearchSources } from '@/lib/agents/search/types';
 import APISearchAgent from '@/lib/agents/search/api';
-import { resolveRequestUser } from '@/lib/security/rbac';
+import {
+  resolveRequestUser,
+  canAccessProvider,
+  canAccessModel,
+  enforceTokenQuota,
+  intersectPermissions,
+  clampTokenLimit,
+  AuthUser,
+} from '@/lib/security/rbac';
+import configManager from '@/lib/config';
 import { checkApiKeyRateLimit, validateApiKey } from '@/lib/security/apiKeys';
 import db from '@/lib/db';
 import { apiKeys, waypoints } from '@/lib/db/schema';
@@ -23,26 +32,30 @@ const playgroundRequestSchema = z.object({
   query: z.string().min(1, 'Search query is required'),
   sources: z.array(z.string()).optional(),
   focusMode: z.string().optional(),
-  chatModel: z.union([
-    z.object({
-      providerId: z.string().optional(),
-      provider: z.string().optional(),
-      key: z.string().optional(),
-      name: z.string().optional(),
-      model: z.string().optional(),
-    }),
-    z.string(),
-  ]).optional(),
-  embeddingModel: z.union([
-    z.object({
-      providerId: z.string().optional(),
-      provider: z.string().optional(),
-      key: z.string().optional(),
-      name: z.string().optional(),
-      model: z.string().optional(),
-    }),
-    z.string(),
-  ]).optional(),
+  chatModel: z
+    .union([
+      z.object({
+        providerId: z.string().optional(),
+        provider: z.string().optional(),
+        key: z.string().optional(),
+        name: z.string().optional(),
+        model: z.string().optional(),
+      }),
+      z.string(),
+    ])
+    .optional(),
+  embeddingModel: z
+    .union([
+      z.object({
+        providerId: z.string().optional(),
+        provider: z.string().optional(),
+        key: z.string().optional(),
+        name: z.string().optional(),
+        model: z.string().optional(),
+      }),
+      z.string(),
+    ])
+    .optional(),
   optimizationMode: z
     .enum(['speed', 'balanced', 'quality'])
     .optional()
@@ -61,7 +74,10 @@ type PlaygroundRequestBody = z.infer<typeof playgroundRequestSchema>;
 const resolveModels = async (
   body: PlaygroundRequestBody,
   registry: ModelRegistry,
-): Promise<{ chatModel: ModelWithProvider; embeddingModel: ModelWithProvider }> => {
+): Promise<{
+  chatModel: ModelWithProvider;
+  embeddingModel: ModelWithProvider;
+}> => {
   let rawChatModel = body.chatModel;
   let chatKey: string | undefined;
   let chatProviderId: string | undefined;
@@ -80,8 +96,12 @@ const resolveModels = async (
   if (typeof rawEmbeddingModel === 'string') {
     embeddingKey = rawEmbeddingModel;
   } else if (rawEmbeddingModel && typeof rawEmbeddingModel === 'object') {
-    embeddingKey = rawEmbeddingModel.key || rawEmbeddingModel.name || rawEmbeddingModel.model;
-    embeddingProviderId = rawEmbeddingModel.providerId || rawEmbeddingModel.provider;
+    embeddingKey =
+      rawEmbeddingModel.key ||
+      rawEmbeddingModel.name ||
+      rawEmbeddingModel.model;
+    embeddingProviderId =
+      rawEmbeddingModel.providerId || rawEmbeddingModel.provider;
   }
 
   const activeProviders = await registry.getActiveProviders();
@@ -115,7 +135,8 @@ const resolveModels = async (
 
   if (!chatProviderId || !chatKey) {
     const defaultChatProvider =
-      activeProviders.find((p) => p.chatModels.length > 0) || activeProviders[0];
+      activeProviders.find((p) => p.chatModels.length > 0) ||
+      activeProviders[0];
     if (!defaultChatProvider || defaultChatProvider.chatModels.length === 0) {
       throw new Error('No available chat models found.');
     }
@@ -148,12 +169,17 @@ const resolveModels = async (
 
   if (!embeddingProviderId || !embeddingKey) {
     const defaultEmbedProvider =
-      activeProviders.find((p) => p.embeddingModels.length > 0) || activeProviders[0];
-    if (!defaultEmbedProvider || defaultEmbedProvider.embeddingModels.length === 0) {
+      activeProviders.find((p) => p.embeddingModels.length > 0) ||
+      activeProviders[0];
+    if (
+      !defaultEmbedProvider ||
+      defaultEmbedProvider.embeddingModels.length === 0
+    ) {
       throw new Error('No available embedding models found.');
     }
     embeddingProviderId = defaultEmbedProvider.id;
-    if (!embeddingKey) embeddingKey = defaultEmbedProvider.embeddingModels[0].key;
+    if (!embeddingKey)
+      embeddingKey = defaultEmbedProvider.embeddingModels[0].key;
   }
 
   return {
@@ -195,8 +221,13 @@ export const POST = async (req: NextRequest): Promise<Response> => {
 
     const body = parseResult.data;
     let effectiveApiKeyId: string | undefined;
+    let effectiveUser: AuthUser = user;
     const targetKeyId = body.keyId || body.apiKeyId;
-    let rateLimitInfo: { limit: number; remaining: number; resetSeconds: number } | null = null;
+    let rateLimitInfo: {
+      limit: number;
+      remaining: number;
+      resetSeconds: number;
+    } | null = null;
 
     // 1. Verify and rate-limit API Key if keyId or rawApiKey provided
     if (targetKeyId) {
@@ -226,7 +257,10 @@ export const POST = async (req: NextRequest): Promise<Response> => {
         );
       }
 
-      const rateLimit = checkApiKeyRateLimit(keyRecord.id, keyRecord.rateLimitPerMinute);
+      const rateLimit = checkApiKeyRateLimit(
+        keyRecord.id,
+        keyRecord.rateLimitPerMinute,
+      );
       rateLimitInfo = {
         limit: keyRecord.rateLimitPerMinute,
         remaining: rateLimit.remaining,
@@ -251,6 +285,23 @@ export const POST = async (req: NextRequest): Promise<Response> => {
       }
 
       effectiveApiKeyId = keyRecord.id;
+      if (!isAdmin) {
+        effectiveUser = {
+          ...user,
+          allowedProviders: intersectPermissions(
+            user.allowedProviders,
+            keyRecord.allowedProviders,
+          ),
+          allowedModels: intersectPermissions(
+            user.allowedModels,
+            keyRecord.allowedModels,
+          ),
+          tokenLimitPerDay: clampTokenLimit(
+            user.tokenLimitPerDay,
+            keyRecord.tokenLimitPerDay,
+          ),
+        };
+      }
       db.update(apiKeys)
         .set({ lastUsedAt: new Date().toISOString() })
         .where(eq(apiKeys.id, keyRecord.id))
@@ -270,6 +321,23 @@ export const POST = async (req: NextRequest): Promise<Response> => {
         );
       }
       effectiveApiKeyId = validation.key?.id;
+      if (user.role !== 'admin' && validation.key) {
+        effectiveUser = {
+          ...user,
+          allowedProviders: intersectPermissions(
+            user.allowedProviders,
+            validation.key.allowedProviders,
+          ),
+          allowedModels: intersectPermissions(
+            user.allowedModels,
+            validation.key.allowedModels,
+          ),
+          tokenLimitPerDay: clampTokenLimit(
+            user.tokenLimitPerDay,
+            validation.key.tokenLimitPerDay,
+          ),
+        };
+      }
     }
 
     // 2. Resolve models
@@ -286,6 +354,40 @@ export const POST = async (req: NextRequest): Promise<Response> => {
         { message: err?.message || 'Error resolving models' },
         { status: 400 },
       );
+    }
+
+    const disabledModels: string[] =
+      configManager.getConfig('disabledModels', []) || [];
+    if (disabledModels.includes(resolvedModels.chatModel.key)) {
+      return Response.json(
+        { message: 'This AI model has been disabled by the administrator.' },
+        { status: 403 },
+      );
+    }
+
+    if (effectiveUser.role !== 'admin') {
+      if (
+        !canAccessProvider(effectiveUser, resolvedModels.chatModel.providerId)
+      ) {
+        return Response.json(
+          { message: 'You do not have permission to use this AI provider.' },
+          { status: 403 },
+        );
+      }
+      if (!canAccessModel(effectiveUser, resolvedModels.chatModel.key)) {
+        return Response.json(
+          { message: 'You do not have permission to use this AI model.' },
+          { status: 403 },
+        );
+      }
+
+      const quotaError = await enforceTokenQuota(
+        effectiveUser,
+        resolvedModels.chatModel.key,
+      );
+      if (quotaError) {
+        return quotaError;
+      }
     }
 
     const [llm, embeddings] = await Promise.all([
@@ -330,8 +432,10 @@ export const POST = async (req: NextRequest): Promise<Response> => {
     } else if (body.focusMode) {
       const mode = body.focusMode.toLowerCase();
       if (mode.includes('academic')) resolvedSources = ['academic'];
-      else if (mode.includes('writing') || mode.includes('assistant')) resolvedSources = [];
-      else if (mode.includes('reddit') || mode.includes('discussion')) resolvedSources = ['discussions'];
+      else if (mode.includes('writing') || mode.includes('assistant'))
+        resolvedSources = [];
+      else if (mode.includes('reddit') || mode.includes('discussion'))
+        resolvedSources = ['discussions'];
       else resolvedSources = ['web'];
     }
 
@@ -382,7 +486,9 @@ export const POST = async (req: NextRequest): Promise<Response> => {
     const responseHeaders: Record<string, string> = {};
     if (rateLimitInfo) {
       responseHeaders['X-RateLimit-Limit'] = String(rateLimitInfo.limit);
-      responseHeaders['X-RateLimit-Remaining'] = String(rateLimitInfo.remaining);
+      responseHeaders['X-RateLimit-Remaining'] = String(
+        rateLimitInfo.remaining,
+      );
       responseHeaders['X-RateLimit-Reset'] = String(rateLimitInfo.resetSeconds);
     }
 

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import configManager from '@/lib/config';
+import { getTrustedClientIp } from '@/lib/security/clientIp';
 import { AuthUser, resolveRequestUser } from '@/lib/security/rbac';
 
 export interface DiscoverActor {
@@ -19,11 +20,10 @@ export const resolveDiscoverActor = async (
     instanceMode === 'single' || Boolean(user && user.role !== 'guest');
 
   const persistentUserId = canPersist ? user?.id || 'admin' : null;
-  const forwarded = req.headers.get('x-forwarded-for') || '';
+  const trustedProxies = configManager.getConfig('network.trustedProxies', []);
   const clientIp =
-    forwarded.split(',')[0].trim() ||
-    req.headers.get('x-real-ip') ||
-    'local';
+    getTrustedClientIp(req, Array.isArray(trustedProxies) ? trustedProxies : [])
+      .ip || 'anonymous';
   const rateLimitKey = persistentUserId || `anon:${clientIp}`;
 
   return {

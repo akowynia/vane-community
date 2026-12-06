@@ -437,7 +437,10 @@ class ConfigManager {
       try {
         fs.mkdirSync(configDir, { recursive: true });
       } catch (err) {
-        console.error(`Failed to create config directory at ${configDir}:`, err);
+        console.error(
+          `Failed to create config directory at ${configDir}:`,
+          err,
+        );
       }
     }
 
@@ -593,7 +596,10 @@ class ConfigManager {
       try {
         fs.mkdirSync(configDir, { recursive: true });
       } catch (err) {
-        console.error(`Failed to create config directory at ${configDir}:`, err);
+        console.error(
+          `Failed to create config directory at ${configDir}:`,
+          err,
+        );
       }
     }
 
@@ -606,7 +612,10 @@ class ConfigManager {
           JSON.stringify(this.currentConfig, null, 2),
         );
       } catch (writeErr) {
-        console.error(`Failed to write initial config file at ${this.configPath}:`, writeErr);
+        console.error(
+          `Failed to write initial config file at ${this.configPath}:`,
+          writeErr,
+        );
       }
     } else {
       try {
@@ -715,9 +724,7 @@ class ConfigManager {
           envOverriddenKeys.add(field.key);
         }
         let val =
-          envVal ||
-          field.default ||
-          ''; /* Env var must exist for providers */
+          envVal || field.default || ''; /* Env var must exist for providers */
         if (
           (field.key === 'baseURL' ||
             field.key.toLowerCase().includes('url')) &&
@@ -969,17 +976,26 @@ class ConfigManager {
       }
     } else if (key === 'auth.adminPassword') {
       if (typeof val !== 'string' || val.length < 8) {
-        throw new Error('Administrator password must be at least 8 characters long.');
+        throw new Error(
+          'Administrator password must be at least 8 characters long.',
+        );
       }
       if (!this.currentConfig.auth) this.currentConfig.auth = {};
       this.currentConfig.auth.adminPasswordHash = hashPassword(val);
       this.saveConfig();
       return;
     } else if (key === 'disabledModels') {
-      if (!Array.isArray(val) || !val.every((item) => typeof item === 'string')) {
-        throw new Error('disabledModels must be an array of string model keys.');
+      if (
+        !Array.isArray(val) ||
+        !val.every((item) => typeof item === 'string')
+      ) {
+        throw new Error(
+          'disabledModels must be an array of string model keys.',
+        );
       }
-      val = Array.from(new Set(val.map((m: string) => m.trim()).filter(Boolean)));
+      val = Array.from(
+        new Set(val.map((m: string) => m.trim()).filter(Boolean)),
+      );
     } else if (
       key === 'globalLimits.modelLimits' ||
       key === 'guestSettings.modelLimits'
@@ -989,9 +1005,15 @@ class ConfigManager {
       }
       const sanitizedModelLimits: Record<string, any> = {};
       for (const [mKey, limitObj] of Object.entries(val)) {
-        if (!mKey || typeof limitObj !== 'object' || limitObj === null) continue;
+        if (!mKey || typeof limitObj !== 'object' || limitObj === null)
+          continue;
         const sLimit: Record<string, any> = {};
-        for (const limitField of ['tokenLimit5h', 'tokenLimitWeekly', 'tokenLimitPerDay', 'maxTokensPerRequest']) {
+        for (const limitField of [
+          'tokenLimit5h',
+          'tokenLimitWeekly',
+          'tokenLimitPerDay',
+          'maxTokensPerRequest',
+        ]) {
           const rawNum = (limitObj as any)[limitField];
           if (rawNum !== undefined && rawNum !== null && rawNum !== '') {
             const parsed = Number(rawNum);
@@ -1009,10 +1031,15 @@ class ConfigManager {
       key === 'guestSettings.allowedProviders' ||
       key === 'guestSettings.allowedModels'
     ) {
-      if (!Array.isArray(val) || !val.every((item) => typeof item === 'string')) {
+      if (
+        !Array.isArray(val) ||
+        !val.every((item) => typeof item === 'string')
+      ) {
         throw new Error(`${key} must be an array of strings.`);
       }
-      val = Array.from(new Set(val.map((item: string) => item.trim()).filter(Boolean)));
+      val = Array.from(
+        new Set(val.map((item: string) => item.trim()).filter(Boolean)),
+      );
     } else if (
       key.startsWith('globalLimits.') ||
       key.startsWith('guestSettings.')
@@ -1227,6 +1254,13 @@ class ConfigManager {
     }
 
     this.saveConfig();
+
+    try {
+      const { clearSetupToken } = require('@/lib/security/setupToken');
+      clearSetupToken();
+    } catch {
+      // Best-effort cleanup
+    }
   }
 
   public getUIConfigSections(): UIConfigSections {
@@ -1291,7 +1325,9 @@ class ConfigManager {
 
   public setAdminPassword(password: string) {
     if (!password || password.length < 8) {
-      throw new Error('Administrator password must contain at least 8 characters.');
+      throw new Error(
+        'Administrator password must contain at least 8 characters.',
+      );
     }
     if (!this.currentConfig.auth) this.currentConfig.auth = {};
     this.currentConfig.auth.adminPasswordHash = hashPassword(password);

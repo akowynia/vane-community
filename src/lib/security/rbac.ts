@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken } from './token';
 import { validateApiKey, extractRawApiKey } from './apiKeys';
+import { isSetupRequestAuthorized } from './setupToken';
 import db from '@/lib/db';
 import { users, modelStats } from '@/lib/db/schema';
 import { eq, gte, and, sql } from 'drizzle-orm';
@@ -37,11 +38,68 @@ export interface AuthUser {
 }
 
 /**
+ * Intersect two permission lists (provider or model allowlists) so an API key
+ * can never grant broader access than its owner account permits.
+ */
+export function intersectPermissions(
+  ownerAllowed?: string[] | null,
+  requestedAllowed?: string[] | null,
+): string[] {
+  const ownerList =
+    Array.isArray(ownerAllowed) && ownerAllowed.length > 0
+      ? ownerAllowed
+      : ['*'];
+  const requestedList =
+    Array.isArray(requestedAllowed) && requestedAllowed.length > 0
+      ? requestedAllowed
+      : ['*'];
+
+  if (ownerList.includes('*')) {
+    return requestedList;
+  }
+  if (requestedList.includes('*')) {
+    return ownerList;
+  }
+
+  const ownerSet = new Set(ownerList);
+  return requestedList.filter((item) => ownerSet.has(item));
+}
+
+/**
+ * Clamp a nullable token limit so an API key cannot exceed its owner's cap.
+ */
+export function clampTokenLimit(
+  ownerLimit?: number | null,
+  keyLimit?: number | null,
+): number | null {
+  const validOwner =
+    typeof ownerLimit === 'number' &&
+    Number.isFinite(ownerLimit) &&
+    ownerLimit > 0
+      ? ownerLimit
+      : null;
+  const validKey =
+    typeof keyLimit === 'number' && Number.isFinite(keyLimit) && keyLimit > 0
+      ? keyLimit
+      : null;
+
+  if (validOwner !== null && validKey !== null) {
+    return Math.min(validOwner, validKey);
+  }
+  return validOwner ?? validKey;
+}
+
+/**
  * Resolve authenticated user from request cookie, bearer token, API Key, or single-user virtual admin
  */
-export async function resolveRequestUser(req: NextRequest | Request): Promise<AuthUser | null> {
+export async function resolveRequestUser(
+  req: NextRequest | Request,
+): Promise<AuthUser | null> {
   const instanceMode = configManager.getConfig('instanceMode', 'single');
-  const globalQualityLimit = configManager.getConfig('globalLimits.qualityModeMaxTokens', 75000);
+  const globalQualityLimit = configManager.getConfig(
+    'globalLimits.qualityModeMaxTokens',
+    75000,
+  );
 
   // Check if request is authenticated using an API Key (vane_sk_...)
   const rawApiKey = extractRawApiKey(req);
@@ -50,23 +108,32 @@ export async function resolveRequestUser(req: NextRequest | Request): Promise<Au
     if (keyValidation.success && keyValidation.user && keyValidation.key) {
       const u = keyValidation.user;
       const k = keyValidation.key;
+      const isOwnerAdmin = u.role === 'admin';
       return {
         id: u.id,
         username: u.username,
         displayName: u.displayName,
         role: (u.role as any) || 'member',
-        allowedProviders: k.allowedProviders || u.allowedProviders || ['*'],
-        allowedModels: k.allowedModels || u.allowedModels || ['*'],
+        allowedProviders: isOwnerAdmin
+          ? k.allowedProviders || ['*']
+          : intersectPermissions(u.allowedProviders, k.allowedProviders),
+        allowedModels: isOwnerAdmin
+          ? k.allowedModels || ['*']
+          : intersectPermissions(u.allowedModels, k.allowedModels),
         modelLimits: (u as any).modelLimits || {},
         tokenLimit5h: u.tokenLimit5h,
         tokenLimitWeekly: u.tokenLimitWeekly,
-        tokenLimitPerDay: k.tokenLimitPerDay ?? u.tokenLimitPerDay,
+        tokenLimitPerDay: isOwnerAdmin
+          ? (k.tokenLimitPerDay ?? u.tokenLimitPerDay)
+          : clampTokenLimit(u.tokenLimitPerDay, k.tokenLimitPerDay),
         tokenLimitPerMonth: u.tokenLimitPerMonth,
         maxTokensPerRequest: u.maxTokensPerRequest,
         qualityModeTokenLimit: globalQualityLimit,
         apiKeyId: k.id,
       };
     }
+    // Invalid or inactive explicit API key must not fall back to guest or session
+    return null;
   }
 
   // In Single-User mode, the local caller acts as administrator
@@ -111,22 +178,36 @@ export async function resolveRequestUser(req: NextRequest | Request): Promise<Au
   if (token) {
     const payload = await verifySessionToken(token);
     if (payload && payload.userId) {
-      if (payload.userId === 'admin' || payload.role === 'admin') {
-        return {
-          id: 'admin',
-          username: payload.username || 'admin',
-          displayName: 'Administrator',
-          role: 'admin',
-          allowedProviders: ['*'],
-          allowedModels: ['*'],
-          modelLimits: configManager.getConfig('globalLimits.modelLimits', {}),
-          tokenLimit5h: null,
-          tokenLimitWeekly: null,
-          tokenLimitPerDay: null,
-          tokenLimitPerMonth: null,
-          maxTokensPerRequest: null,
-          qualityModeTokenLimit: globalQualityLimit,
-        };
+      // Legacy config-based admin fallback is permitted only if no DB admin exists
+      // and an explicit admin password hash is configured.
+      if (payload.userId === 'admin') {
+        const hasAdminPassword = Boolean(
+          configManager.getConfig('auth.adminPasswordHash'),
+        );
+        const dbAdmin = await db.query.users.findFirst({
+          where: eq(users.role, 'admin'),
+        });
+        if (hasAdminPassword && !dbAdmin && payload.role === 'admin') {
+          return {
+            id: 'admin',
+            username: payload.username || 'admin',
+            displayName: 'Administrator',
+            role: 'admin',
+            allowedProviders: ['*'],
+            allowedModels: ['*'],
+            modelLimits: configManager.getConfig(
+              'globalLimits.modelLimits',
+              {},
+            ),
+            tokenLimit5h: null,
+            tokenLimitWeekly: null,
+            tokenLimitPerDay: null,
+            tokenLimitPerMonth: null,
+            maxTokensPerRequest: null,
+            qualityModeTokenLimit: globalQualityLimit,
+          };
+        }
+        return null;
       }
 
       const dbUser = await db.query.users.findFirst({
@@ -154,16 +235,42 @@ export async function resolveRequestUser(req: NextRequest | Request): Promise<Au
   }
 
   // If unauthenticated, check if guest access is enabled
-  const allowGuests = configManager.getConfig('guestSettings.allowGuestAccess', false);
+  const allowGuests = configManager.getConfig(
+    'guestSettings.allowGuestAccess',
+    false,
+  );
   if (allowGuests) {
-    const guestLimit5h = configManager.getConfig('guestSettings.tokenLimit5h', 20000);
-    const guestLimitWeekly = configManager.getConfig('guestSettings.tokenLimitWeekly', 100000);
-    const guestLimitDay = configManager.getConfig('guestSettings.tokenLimitPerDay', 50000);
-    const guestMaxPerReq = configManager.getConfig('guestSettings.maxTokensPerRequest', 4096);
-    const guestQualityLimit = configManager.getConfig('guestSettings.qualityModeMaxTokens', 35000);
-    const guestProviders = configManager.getConfig('guestSettings.allowedProviders', ['*']);
-    const guestModels = configManager.getConfig('guestSettings.allowedModels', ['*']);
-    const guestModelLimits = configManager.getConfig('guestSettings.modelLimits', {});
+    const guestLimit5h = configManager.getConfig(
+      'guestSettings.tokenLimit5h',
+      20000,
+    );
+    const guestLimitWeekly = configManager.getConfig(
+      'guestSettings.tokenLimitWeekly',
+      100000,
+    );
+    const guestLimitDay = configManager.getConfig(
+      'guestSettings.tokenLimitPerDay',
+      50000,
+    );
+    const guestMaxPerReq = configManager.getConfig(
+      'guestSettings.maxTokensPerRequest',
+      4096,
+    );
+    const guestQualityLimit = configManager.getConfig(
+      'guestSettings.qualityModeMaxTokens',
+      35000,
+    );
+    const guestProviders = configManager.getConfig(
+      'guestSettings.allowedProviders',
+      ['*'],
+    );
+    const guestModels = configManager.getConfig('guestSettings.allowedModels', [
+      '*',
+    ]);
+    const guestModelLimits = configManager.getConfig(
+      'guestSettings.modelLimits',
+      {},
+    );
 
     return {
       id: 'guest',
@@ -220,12 +327,133 @@ export async function requireAdmin(
 }
 
 /**
+ * Defense-in-depth guard for first-run setup routes.
+ */
+export function requireSetupAccess(req: NextRequest): NextResponse | null {
+  const trustedProxies = configManager.getConfig('network.trustedProxies', []);
+  const authorized = isSetupRequestAuthorized(
+    req,
+    Array.isArray(trustedProxies) ? trustedProxies : [],
+  );
+  if (!authorized) {
+    return NextResponse.json(
+      {
+        error: 'Unauthorized',
+        message: 'First-run setup verification required.',
+      },
+      { status: 401 },
+    );
+  }
+  return null;
+}
+
+/**
+ * Enforce rolling token quotas for non-admin users, returning a 429 Response if exceeded.
+ */
+export async function enforceTokenQuota(
+  user: AuthUser | null | undefined,
+  modelKey?: string,
+): Promise<Response | null> {
+  if (!user || user.role === 'admin') {
+    return null;
+  }
+
+  const usage = await checkTokenUsage(user, modelKey);
+  if (usage.limit5hExceeded) {
+    return Response.json(
+      {
+        message: `5-hour token limit exceeded (${usage.tokensLast5h.toLocaleString()} / ${user.tokenLimit5h?.toLocaleString()}). Please try again later.`,
+      },
+      { status: 429 },
+    );
+  }
+  if (usage.limitWeeklyExceeded) {
+    return Response.json(
+      {
+        message: `Weekly token limit exceeded (${usage.tokensWeekly.toLocaleString()} / ${user.tokenLimitWeekly?.toLocaleString()}).`,
+      },
+      { status: 429 },
+    );
+  }
+  if (usage.dayLimitExceeded) {
+    return Response.json(
+      {
+        message: `Daily token limit exceeded (${usage.tokensLast24h.toLocaleString()} / ${user.tokenLimitPerDay?.toLocaleString()}).`,
+      },
+      { status: 429 },
+    );
+  }
+  if (usage.monthLimitExceeded) {
+    return Response.json(
+      {
+        message: `Monthly token limit exceeded (${usage.tokensThisMonth.toLocaleString()} / ${user.tokenLimitPerMonth?.toLocaleString()}).`,
+      },
+      { status: 429 },
+    );
+  }
+  if (usage.modelLimit5hExceeded) {
+    return Response.json(
+      {
+        message: `5-hour token limit for model "${modelKey}" exceeded (${usage.modelTokensLast5h?.toLocaleString()} / ${usage.effectiveModelLimit5h?.toLocaleString()}). Please try again later.`,
+      },
+      { status: 429 },
+    );
+  }
+  if (usage.modelLimitWeeklyExceeded) {
+    return Response.json(
+      {
+        message: `Weekly token limit for model "${modelKey}" exceeded (${usage.modelTokensWeekly?.toLocaleString()} / ${usage.effectiveModelLimitWeekly?.toLocaleString()}).`,
+      },
+      { status: 429 },
+    );
+  }
+  if (usage.modelLimitDayExceeded) {
+    return Response.json(
+      {
+        message: `Daily token limit for model "${modelKey}" exceeded (${usage.modelTokensLast24h?.toLocaleString()} / ${usage.effectiveModelLimitPerDay?.toLocaleString()}).`,
+      },
+      { status: 429 },
+    );
+  }
+
+  return null;
+}
+
+/**
+ * Require verified setup access before setup completion, or admin privileges afterwards.
+ */
+export async function requireSetupOrAdmin(
+  req: NextRequest,
+): Promise<{ user: AuthUser } | NextResponse> {
+  if (!configManager.isSetupComplete()) {
+    const setupError = requireSetupAccess(req);
+    if (setupError) {
+      return setupError;
+    }
+    return {
+      user: {
+        id: 'admin',
+        username: 'admin',
+        displayName: 'Administrator',
+        role: 'admin',
+      },
+    };
+  }
+
+  return requireAdmin(req);
+}
+
+/**
  * Verify if user is permitted to use a specific provider
  */
-export function canAccessProvider(user: AuthUser, providerId?: string): boolean {
+export function canAccessProvider(
+  user: AuthUser,
+  providerId?: string,
+): boolean {
   if (!providerId) return false;
   if (user.role === 'admin') return true;
-  if (!user.allowedProviders || user.allowedProviders.length === 0) return false;
+  if (!user.allowedProviders || user.allowedProviders.length === 0)
+    return false;
   return (
     user.allowedProviders.includes('*') ||
     user.allowedProviders.includes(providerId)
@@ -238,7 +466,8 @@ export function canAccessProvider(user: AuthUser, providerId?: string): boolean 
 export function canAccessModel(user: AuthUser, modelKey?: string): boolean {
   if (!modelKey) return false;
 
-  const disabledModels: string[] = configManager.getConfig('disabledModels', []) || [];
+  const disabledModels: string[] =
+    configManager.getConfig('disabledModels', []) || [];
   if (Array.isArray(disabledModels) && disabledModels.includes(modelKey)) {
     return false;
   }
@@ -246,8 +475,7 @@ export function canAccessModel(user: AuthUser, modelKey?: string): boolean {
   if (user.role === 'admin') return true;
   if (!user.allowedModels || user.allowedModels.length === 0) return false;
   return (
-    user.allowedModels.includes('*') ||
-    user.allowedModels.includes(modelKey)
+    user.allowedModels.includes('*') || user.allowedModels.includes(modelKey)
   );
 }
 
@@ -268,24 +496,39 @@ export function resolveEffectiveLimits(user: AuthUser): {
   const globalLimits = configManager.getConfig('globalLimits', null);
 
   return {
-    tokenLimit5h: user.tokenLimit5h ?? (isAdmin ? null : (globalLimits?.tokenLimit5h ?? null)),
-    tokenLimitWeekly: user.tokenLimitWeekly ?? (isAdmin ? null : (globalLimits?.tokenLimitWeekly ?? null)),
-    tokenLimitPerDay: user.tokenLimitPerDay ?? (isAdmin ? null : (globalLimits?.tokenLimitPerDay ?? null)),
-    tokenLimitPerMonth: user.tokenLimitPerMonth ?? (isAdmin ? null : (globalLimits?.tokenLimitPerMonth ?? null)),
-    maxTokensPerRequest: user.maxTokensPerRequest ?? (isAdmin ? null : (globalLimits?.maxTokensPerRequest ?? null)),
+    tokenLimit5h:
+      user.tokenLimit5h ??
+      (isAdmin ? null : (globalLimits?.tokenLimit5h ?? null)),
+    tokenLimitWeekly:
+      user.tokenLimitWeekly ??
+      (isAdmin ? null : (globalLimits?.tokenLimitWeekly ?? null)),
+    tokenLimitPerDay:
+      user.tokenLimitPerDay ??
+      (isAdmin ? null : (globalLimits?.tokenLimitPerDay ?? null)),
+    tokenLimitPerMonth:
+      user.tokenLimitPerMonth ??
+      (isAdmin ? null : (globalLimits?.tokenLimitPerMonth ?? null)),
+    maxTokensPerRequest:
+      user.maxTokensPerRequest ??
+      (isAdmin ? null : (globalLimits?.maxTokensPerRequest ?? null)),
   };
 }
 
 /**
  * Resolve effective per-model token limits for a user (merging user overrides with globalLimits.modelLimits)
  */
-export function resolveEffectiveModelLimits(user: AuthUser): Record<string, ModelLimitConfig> {
+export function resolveEffectiveModelLimits(
+  user: AuthUser,
+): Record<string, ModelLimitConfig> {
   const isAdmin = user.role === 'admin';
-  const globalModelLimits = (configManager.getConfig('globalLimits.modelLimits', {}) || {}) as Record<
+  const globalModelLimits = (configManager.getConfig(
+    'globalLimits.modelLimits',
+    {},
+  ) || {}) as Record<string, ModelLimitConfig>;
+  const userModelLimits = (user.modelLimits || {}) as Record<
     string,
     ModelLimitConfig
   >;
-  const userModelLimits = (user.modelLimits || {}) as Record<string, ModelLimitConfig>;
 
   const allModelKeys = new Set<string>([
     ...Object.keys(userModelLimits),
@@ -298,10 +541,16 @@ export function resolveEffectiveModelLimits(user: AuthUser): Record<string, Mode
     const userLimit = userModelLimits[key];
     const globalLimit = globalModelLimits[key];
 
-    const tokenLimit5h = userLimit?.tokenLimit5h ?? globalLimit?.tokenLimit5h ?? null;
-    const tokenLimitWeekly = userLimit?.tokenLimitWeekly ?? globalLimit?.tokenLimitWeekly ?? null;
-    const tokenLimitPerDay = userLimit?.tokenLimitPerDay ?? globalLimit?.tokenLimitPerDay ?? null;
-    const maxTokensPerRequest = userLimit?.maxTokensPerRequest ?? globalLimit?.maxTokensPerRequest ?? null;
+    const tokenLimit5h =
+      userLimit?.tokenLimit5h ?? globalLimit?.tokenLimit5h ?? null;
+    const tokenLimitWeekly =
+      userLimit?.tokenLimitWeekly ?? globalLimit?.tokenLimitWeekly ?? null;
+    const tokenLimitPerDay =
+      userLimit?.tokenLimitPerDay ?? globalLimit?.tokenLimitPerDay ?? null;
+    const maxTokensPerRequest =
+      userLimit?.maxTokensPerRequest ??
+      globalLimit?.maxTokensPerRequest ??
+      null;
 
     if (
       hasNumericLimit(tokenLimit5h) ||
@@ -313,7 +562,9 @@ export function resolveEffectiveModelLimits(user: AuthUser): Record<string, Mode
         ...(hasNumericLimit(tokenLimit5h) ? { tokenLimit5h } : {}),
         ...(hasNumericLimit(tokenLimitWeekly) ? { tokenLimitWeekly } : {}),
         ...(hasNumericLimit(tokenLimitPerDay) ? { tokenLimitPerDay } : {}),
-        ...(hasNumericLimit(maxTokensPerRequest) ? { maxTokensPerRequest } : {}),
+        ...(hasNumericLimit(maxTokensPerRequest)
+          ? { maxTokensPerRequest }
+          : {}),
       };
     }
   }
@@ -329,17 +580,30 @@ async function aggregateTokenUsage(user: AuthUser): Promise<{
   byModel: Record<string, ModelWindowUsage & { tokensThisMonth: number }>;
 }> {
   const now = new Date();
-  const fiveHoursAgo = new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString();
-  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const fiveHoursAgo = new Date(
+    now.getTime() - 5 * 60 * 60 * 1000,
+  ).toISOString();
+  const sevenDaysAgo = new Date(
+    now.getTime() - 7 * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  const twentyFourHoursAgo = new Date(
+    now.getTime() - 24 * 60 * 60 * 1000,
+  ).toISOString();
+  const startOfMonth = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    1,
+  ).toISOString();
   const queryStart = sevenDaysAgo < startOfMonth ? sevenDaysAgo : startOfMonth;
 
   let tokensLast5h = 0;
   let tokensWeekly = 0;
   let tokensLast24h = 0;
   let tokensThisMonth = 0;
-  const byModel: Record<string, ModelWindowUsage & { tokensThisMonth: number }> = {};
+  const byModel: Record<
+    string,
+    ModelWindowUsage & { tokensThisMonth: number }
+  > = {};
 
   try {
     const isSingleUserOrAdmin = user.role === 'admin' || user.id === 'admin';
@@ -432,8 +696,13 @@ export async function checkTokenUsage(
   effectiveModelLimitWeekly?: number | null;
   effectiveModelLimitPerDay?: number | null;
 }> {
-  const { tokensLast5h, tokensWeekly, tokensLast24h, tokensThisMonth, byModel } =
-    await aggregateTokenUsage(user);
+  const {
+    tokensLast5h,
+    tokensWeekly,
+    tokensLast24h,
+    tokensThisMonth,
+    byModel,
+  } = await aggregateTokenUsage(user);
 
   const modelStatsEntry = modelKey ? byModel[modelKey] : undefined;
   const modelTokensLast5h = modelStatsEntry?.tokensLast5h || 0;
@@ -445,34 +714,54 @@ export async function checkTokenUsage(
   const effectiveLimits = resolveEffectiveLimits(user);
 
   const limit5hExceeded = Boolean(
-    !isAdmin && hasNumericLimit(effectiveLimits.tokenLimit5h) && tokensLast5h >= effectiveLimits.tokenLimit5h,
+    !isAdmin &&
+    hasNumericLimit(effectiveLimits.tokenLimit5h) &&
+    tokensLast5h >= effectiveLimits.tokenLimit5h,
   );
   const limitWeeklyExceeded = Boolean(
-    !isAdmin && hasNumericLimit(effectiveLimits.tokenLimitWeekly) && tokensWeekly >= effectiveLimits.tokenLimitWeekly,
+    !isAdmin &&
+    hasNumericLimit(effectiveLimits.tokenLimitWeekly) &&
+    tokensWeekly >= effectiveLimits.tokenLimitWeekly,
   );
   const dayLimitExceeded = Boolean(
-    !isAdmin && hasNumericLimit(effectiveLimits.tokenLimitPerDay) && tokensLast24h >= effectiveLimits.tokenLimitPerDay,
+    !isAdmin &&
+    hasNumericLimit(effectiveLimits.tokenLimitPerDay) &&
+    tokensLast24h >= effectiveLimits.tokenLimitPerDay,
   );
   const monthLimitExceeded = Boolean(
-    !isAdmin && hasNumericLimit(effectiveLimits.tokenLimitPerMonth) && tokensThisMonth >= effectiveLimits.tokenLimitPerMonth,
+    !isAdmin &&
+    hasNumericLimit(effectiveLimits.tokenLimitPerMonth) &&
+    tokensThisMonth >= effectiveLimits.tokenLimitPerMonth,
   );
 
   // Model-specific quota resolution
   const effectiveModelLimits = resolveEffectiveModelLimits(user);
   const modelLimit = modelKey ? effectiveModelLimits[modelKey] : undefined;
 
-  const effectiveModelLimit5h = isAdmin ? null : (modelLimit?.tokenLimit5h ?? null);
-  const effectiveModelLimitWeekly = isAdmin ? null : (modelLimit?.tokenLimitWeekly ?? null);
-  const effectiveModelLimitPerDay = isAdmin ? null : (modelLimit?.tokenLimitPerDay ?? null);
+  const effectiveModelLimit5h = isAdmin
+    ? null
+    : (modelLimit?.tokenLimit5h ?? null);
+  const effectiveModelLimitWeekly = isAdmin
+    ? null
+    : (modelLimit?.tokenLimitWeekly ?? null);
+  const effectiveModelLimitPerDay = isAdmin
+    ? null
+    : (modelLimit?.tokenLimitPerDay ?? null);
 
   const modelLimit5hExceeded = Boolean(
-    !isAdmin && hasNumericLimit(effectiveModelLimit5h) && modelTokensLast5h >= effectiveModelLimit5h,
+    !isAdmin &&
+    hasNumericLimit(effectiveModelLimit5h) &&
+    modelTokensLast5h >= effectiveModelLimit5h,
   );
   const modelLimitWeeklyExceeded = Boolean(
-    !isAdmin && hasNumericLimit(effectiveModelLimitWeekly) && modelTokensWeekly >= effectiveModelLimitWeekly,
+    !isAdmin &&
+    hasNumericLimit(effectiveModelLimitWeekly) &&
+    modelTokensWeekly >= effectiveModelLimitWeekly,
   );
   const modelLimitDayExceeded = Boolean(
-    !isAdmin && hasNumericLimit(effectiveModelLimitPerDay) && modelTokensLast24h >= effectiveModelLimitPerDay,
+    !isAdmin &&
+    hasNumericLimit(effectiveModelLimitPerDay) &&
+    modelTokensLast24h >= effectiveModelLimitPerDay,
   );
 
   return {
@@ -527,23 +816,23 @@ export async function getUserUsageAndLimitsSummary(user: AuthUser): Promise<{
     tokensThisMonth: aggregated.tokensThisMonth,
     limit5hExceeded: Boolean(
       !isAdmin &&
-        hasNumericLimit(effectiveLimits.tokenLimit5h) &&
-        aggregated.tokensLast5h >= effectiveLimits.tokenLimit5h,
+      hasNumericLimit(effectiveLimits.tokenLimit5h) &&
+      aggregated.tokensLast5h >= effectiveLimits.tokenLimit5h,
     ),
     limitWeeklyExceeded: Boolean(
       !isAdmin &&
-        hasNumericLimit(effectiveLimits.tokenLimitWeekly) &&
-        aggregated.tokensWeekly >= effectiveLimits.tokenLimitWeekly,
+      hasNumericLimit(effectiveLimits.tokenLimitWeekly) &&
+      aggregated.tokensWeekly >= effectiveLimits.tokenLimitWeekly,
     ),
     dayLimitExceeded: Boolean(
       !isAdmin &&
-        hasNumericLimit(effectiveLimits.tokenLimitPerDay) &&
-        aggregated.tokensLast24h >= effectiveLimits.tokenLimitPerDay,
+      hasNumericLimit(effectiveLimits.tokenLimitPerDay) &&
+      aggregated.tokensLast24h >= effectiveLimits.tokenLimitPerDay,
     ),
     monthLimitExceeded: Boolean(
       !isAdmin &&
-        hasNumericLimit(effectiveLimits.tokenLimitPerMonth) &&
-        aggregated.tokensThisMonth >= effectiveLimits.tokenLimitPerMonth,
+      hasNumericLimit(effectiveLimits.tokenLimitPerMonth) &&
+      aggregated.tokensThisMonth >= effectiveLimits.tokenLimitPerMonth,
     ),
     modelTokensLast5h: 0,
     modelTokensWeekly: 0,

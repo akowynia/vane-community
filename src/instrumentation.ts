@@ -1,5 +1,8 @@
 export const register = async () => {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { installSocketIpCapture } = await import('./lib/security/clientIp');
+    installSocketIpCapture();
+
     try {
       console.log('Running database migrations...');
       await import('./lib/db/migrate');
@@ -9,6 +12,10 @@ export const register = async () => {
     }
 
     await import('./lib/config/index');
+
+    const { ensureSetupTokenLogged } =
+      await import('./lib/security/setupToken');
+    ensureSetupTokenLogged();
 
     try {
       const { startCronScheduler } = await import('./lib/cron/scheduler');

@@ -5,7 +5,7 @@ services:
     build:
       context: .
     ports:
-      - '3000:3000'
+      - '${VANE_BIND_IP:-127.0.0.1}:3000:3000'
     env_file:
       - path: .env
         required: false
@@ -33,13 +33,13 @@ services:
     image: ghcr.io/presenton/presenton:latest
     container_name: vane-presenton
     ports:
-      - '5001:80'
+      - '${PRESENTON_BIND_IP:-127.0.0.1}:5001:80'
     volumes:
       - presenton-data:/app_data
     environment:
-      - CAN_CHANGE_KEYS=true
+      - CAN_CHANGE_KEYS=${PRESENTON_CAN_CHANGE_KEYS:-false}
       - PRESENTATION_GENERATION_MODE=both
-      - DISABLE_AUTH=true
+      - DISABLE_AUTH=${PRESENTON_DISABLE_AUTH:-false}
       - LLM=${PRESENTON_LLM:-ollama}
       - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5-coder:latest}

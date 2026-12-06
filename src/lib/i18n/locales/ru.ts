@@ -544,6 +544,13 @@ export const ru: Translations = {
     exposeNetworkNotice: 'Позволяет другим устройствам в вашей локальной сети подключаться. Требуется пароль администратора или API-ключ.',
     selectLanguage: 'Язык',
     back: 'Назад',
+    setupVerifyTitle: 'Проверка первичной настройки',
+    setupVerifyDesc: 'Доступ осуществляется не через локальный loopback. Введите SETUP_TOKEN из логов сервера или настроенный API_KEY, чтобы разблокировать мастер настройки.',
+    setupTokenLabel: 'Токен настройки или API-ключ',
+    setupTokenPlaceholder: 'Вставьте SETUP_TOKEN или API_KEY',
+    setupVerifySubmit: 'Разблокировать настройку',
+    setupVerifyVerifying: 'Проверка...',
+    setupVerifyInvalid: 'Неверный токен настройки или API-ключ.',
   },
   accessControl: {
     usernameLengthError: 'Имя пользователя должно содержать от 3 до 32 символов.',

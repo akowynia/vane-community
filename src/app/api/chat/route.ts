@@ -122,9 +122,13 @@ const artifactOptionsSchema = z
 
 const bodySchema = z.object({
   message: messageSchema,
-  optimizationMode: z.enum(['speed', 'balanced', 'quality', 'deep', 'presentation'], {
-    message: 'Optimization mode must be one of: speed, balanced, quality, deep, presentation',
-  }),
+  optimizationMode: z.enum(
+    ['speed', 'balanced', 'quality', 'deep', 'presentation'],
+    {
+      message:
+        'Optimization mode must be one of: speed, balanced, quality, deep, presentation',
+    },
+  ),
   sources: z.array(z.string()).optional().default([]),
   history: z
     .array(z.tuple([z.string(), z.string()]))
@@ -185,14 +189,17 @@ const ensureChatExists = async (input: {
         title: input.query,
         files: Array.isArray(input.fileIds)
           ? input.fileIds.map((id) => {
-            return {
-              fileId: id,
-              name: UploadManager.getFile(id)?.name || 'Uploaded File',
-            };
-          })
+              return {
+                fileId: id,
+                name: UploadManager.getFile(id)?.name || 'Uploaded File',
+              };
+            })
           : [],
       });
-    } else if (input.waypointId !== undefined && exists.waypointId !== input.waypointId) {
+    } else if (
+      input.waypointId !== undefined &&
+      exists.waypointId !== input.waypointId
+    ) {
       await db
         .update(chats)
         .set({ waypointId: input.waypointId || null })
@@ -230,7 +237,26 @@ export const POST = async (req: Request) => {
       );
     }
 
-    const disabledModels: string[] = configManager.getConfig('disabledModels', []) || [];
+    // Verify ownership if appending to an existing chat
+    const existingChatRecord = await db.query.chats.findFirst({
+      where: eq(chats.id, body.message.chatId),
+    });
+
+    if (
+      existingChatRecord &&
+      instanceMode === 'multi' &&
+      user &&
+      user.role !== 'admin' &&
+      existingChatRecord.userId !== user.id
+    ) {
+      return Response.json(
+        { message: 'You do not have permission to write to this chat.' },
+        { status: 403 },
+      );
+    }
+
+    const disabledModels: string[] =
+      configManager.getConfig('disabledModels', []) || [];
     if (body.chatModel?.key && disabledModels.includes(body.chatModel.key)) {
       return Response.json(
         { message: 'This AI model has been disabled by the administrator.' },
@@ -392,7 +418,7 @@ export const POST = async (req: Request) => {
       isClosed = true;
       try {
         await writer.close();
-      } catch { }
+      } catch {}
     };
 
     // Heartbeat every 15 seconds to keep the SSE connection alive during long tasks (proxy, cloudflare, docker)
@@ -609,7 +635,7 @@ export const POST = async (req: Request) => {
           session.emit('error', {
             data: err?.message || 'An unexpected error occurred during search.',
           });
-        } catch { }
+        } catch {}
       } finally {
         if (!isSessionSettled) {
           isSessionSettled = true;

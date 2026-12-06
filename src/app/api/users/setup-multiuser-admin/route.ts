@@ -7,11 +7,23 @@ import { users } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { hashPassword } from '@/lib/security/password';
 import { createSessionToken, isSecureCookie } from '@/lib/security/token';
+import { requireAdmin, requireSetupAccess } from '@/lib/security/rbac';
 import configManager from '@/lib/config';
 import crypto from 'node:crypto';
 
 export const POST = async (req: NextRequest) => {
   try {
+    if (!configManager.isSetupComplete()) {
+      const setupError = requireSetupAccess(req);
+      if (setupError) {
+        return setupError;
+      }
+    } else {
+      const adminCheck = await requireAdmin(req);
+      if (adminCheck instanceof NextResponse) {
+        return adminCheck;
+      }
+    }
     const instanceMode = configManager.getConfig('instanceMode', 'single');
     const existingAdmin = await db.query.users.findFirst({
       where: eq(users.role, 'admin'),
@@ -80,7 +92,10 @@ export const POST = async (req: NextRequest) => {
 
     if (password !== confirmPassword) {
       return NextResponse.json(
-        { message: 'Passwords do not match. Make sure you entered the same password in both fields.' },
+        {
+          message:
+            'Passwords do not match. Make sure you entered the same password in both fields.',
+        },
         { status: 400 },
       );
     }
@@ -156,7 +171,11 @@ export const POST = async (req: NextRequest) => {
   } catch (err: any) {
     console.error('Error in /api/users/setup-multiuser-admin:', err);
     return NextResponse.json(
-      { message: err.message || 'An error occurred while configuring the Multi-User administrator.' },
+      {
+        message:
+          err.message ||
+          'An error occurred while configuring the Multi-User administrator.',
+      },
       { status: 500 },
     );
   }

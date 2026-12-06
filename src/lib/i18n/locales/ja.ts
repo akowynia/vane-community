@@ -544,6 +544,13 @@ export const ja: Translations = {
     exposeNetworkNotice: 'ローカルネットワーク上の他のデバイスからの接続を許可します。管理者パスワードまたはAPIキーが必要です。',
     selectLanguage: '言語',
     back: '戻る',
+    setupVerifyTitle: '初回セットアップの確認',
+    setupVerifyDesc: 'ローカルループバック経由のアクセスではありません。初期設定を解除するには、サーバーログの SETUP_TOKEN または設定済みの API_KEY を入力してください。',
+    setupTokenLabel: 'セットアップトークンまたは API キー',
+    setupTokenPlaceholder: 'SETUP_TOKEN または API_KEY を貼り付け',
+    setupVerifySubmit: 'セットアップを解除',
+    setupVerifyVerifying: '確認中...',
+    setupVerifyInvalid: '無効なセットアップトークンまたは API キーです。',
   },
   accessControl: {
     usernameLengthError: 'ユーザー名は3〜32文字である必要があります。',

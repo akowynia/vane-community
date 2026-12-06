@@ -2,61 +2,29 @@ import { NextResponse, type NextRequest } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { verifySessionToken } from './lib/security/token';
+import {
+  getExpectedApiKey,
+  getTrustedClientIp,
+  isApiKeyAuthorized,
+  isLoopbackIp,
+} from './lib/security/clientIp';
+import { isSetupRequestAuthorized } from './lib/security/setupToken';
+import { lookupApiKeyMetadata } from './lib/security/apiKeys';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'SAMEORIGIN',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'X-XSS-Protection': '1; mode=block',
+  'X-XSS-Protection': 'mode=block',
 };
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-api-key',
+  'Access-Control-Allow-Headers':
+    'Content-Type, Authorization, x-api-key, x-setup-token',
   'Access-Control-Max-Age': '86400',
 };
-
-function constantTimeCompare(a: string, b: string): boolean {
-  if (a.length !== b.length) {
-    return false;
-  }
-  let mismatch = 0;
-  for (let i = 0; i < a.length; i++) {
-    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return mismatch === 0;
-}
-
-function getExpectedApiKey(): string | undefined {
-  return (
-    process.env.API_KEY ||
-    process.env.AUTH_SECRET ||
-    process.env.VANE_API_KEY
-  );
-}
-
-function isApiKeyAuthorized(request: NextRequest, expectedKey: string): boolean {
-  const authHeader = request.headers.get('authorization');
-  if (authHeader) {
-    const parts = authHeader.split(' ');
-    if (parts.length === 2 && parts[0].toLowerCase() === 'bearer') {
-      if (constantTimeCompare(parts[1], expectedKey)) return true;
-    }
-  }
-
-  const customKeyHeader = request.headers.get('x-api-key');
-  if (customKeyHeader && constantTimeCompare(customKeyHeader, expectedKey)) {
-    return true;
-  }
-
-  const cookieKey = request.cookies.get('vane_api_key')?.value;
-  if (cookieKey && constantTimeCompare(cookieKey, expectedKey)) {
-    return true;
-  }
-
-  return false;
-}
 
 function getRuntimeConfig(): {
   setupComplete: boolean;
@@ -76,7 +44,9 @@ function getRuntimeConfig(): {
         instanceMode: parsed.instanceMode || 'single',
         exposeToNetwork: Boolean(parsed.network?.exposeToNetwork),
         allowGuestAccess: Boolean(parsed.guestSettings?.allowGuestAccess),
-        trustedProxies: Array.isArray(parsed.network?.trustedProxies) ? parsed.network.trustedProxies : [],
+        trustedProxies: Array.isArray(parsed.network?.trustedProxies)
+          ? parsed.network.trustedProxies
+          : [],
       };
     }
   } catch {
@@ -91,62 +61,19 @@ function getRuntimeConfig(): {
   };
 }
 
-function getClientIp(req: NextRequest, trustedProxies: string[]): {
-  ip: string;
-  isDirectSocket: boolean;
-  isTrustedProxy: boolean;
-} {
-  const directSocketIp =
-    (req as any).ip ||
-    (req as any).socket?.remoteAddress ||
-    '';
-
-  const envTrusted = (process.env.TRUSTED_PROXY_IPS || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const allTrustedProxies = new Set([...trustedProxies, ...envTrusted]);
-
-  const isTrusted = Boolean(directSocketIp && allTrustedProxies.has(directSocketIp));
-
-  // Anti-spoofing: only trust x-forwarded-for if direct socket connection comes from trusted reverse proxy
-  if (isTrusted) {
-    const forwardedFor = req.headers.get('x-forwarded-for');
-    if (forwardedFor) {
-      const clientIp = forwardedFor.split(',')[0].trim();
-      return { ip: clientIp, isDirectSocket: false, isTrustedProxy: true };
-    }
-    const realIp = req.headers.get('x-real-ip');
-    if (realIp) {
-      return { ip: realIp.trim(), isDirectSocket: false, isTrustedProxy: true };
+function withSecurityHeaders(
+  response: NextResponse,
+  isApiRoute: boolean,
+): NextResponse {
+  for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
+    response.headers.set(header, value);
+  }
+  if (isApiRoute) {
+    for (const [header, value] of Object.entries(CORS_HEADERS)) {
+      response.headers.set(header, value);
     }
   }
-
-  return { ip: directSocketIp, isDirectSocket: true, isTrustedProxy: false };
-}
-
-function isLoopbackOrLocalHost(req: NextRequest, clientIp: string): boolean {
-  const host = (req.headers.get('host') || '').toLowerCase();
-  const hostName = host.split(':')[0];
-  if (
-    hostName === 'localhost' ||
-    hostName === '127.0.0.1' ||
-    hostName === '::1' ||
-    hostName === '[::1]'
-  ) {
-    return true;
-  }
-
-  if (
-    clientIp === '127.0.0.1' ||
-    clientIp === '::1' ||
-    clientIp === '::ffff:127.0.0.1' ||
-    clientIp === 'localhost'
-  ) {
-    return true;
-  }
-
-  return false;
+  return response;
 }
 
 export async function proxy(request: NextRequest) {
@@ -166,26 +93,51 @@ export async function proxy(request: NextRequest) {
 
   const runtimeConfig = getRuntimeConfig();
   const expectedKey = getExpectedApiKey();
-  const clientInfo = getClientIp(request, runtimeConfig.trustedProxies);
-  const isLocal = isLoopbackOrLocalHost(request, clientInfo.ip);
+  const clientInfo = getTrustedClientIp(request, runtimeConfig.trustedProxies);
+  const isLocal = !clientInfo.isTrustedProxy && isLoopbackIp(clientInfo.ip);
 
   // 1. FRESH START / SETUP WIZARD:
-  // If configuration is not yet completed, NEVER block access with 403 network access error!
-  // The user must be allowed to configure the instance on first start.
+  // Protect initial setup from remote takeover by unauthenticated callers.
   if (!runtimeConfig.setupComplete) {
-    const response = NextResponse.next();
-    for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
-      response.headers.set(header, value);
-    }
+    const isSetupAuthorized = isSetupRequestAuthorized(
+      request,
+      runtimeConfig.trustedProxies,
+    );
+
     if (isApiRoute) {
-      for (const [header, value] of Object.entries(CORS_HEADERS)) {
-        response.headers.set(header, value);
+      // Allow the setup verification endpoint itself without prior setup cookie
+      if (pathname !== '/api/auth/setup-verify' && !isSetupAuthorized) {
+        return NextResponse.json(
+          {
+            error: 'Unauthorized',
+            message:
+              'Initial setup verification required. Provide SETUP_TOKEN or API_KEY.',
+          },
+          {
+            status: 401,
+            headers: {
+              ...SECURITY_HEADERS,
+              ...CORS_HEADERS,
+              'WWW-Authenticate': 'Bearer',
+            },
+          },
+        );
       }
+      return withSecurityHeaders(NextResponse.next(), true);
     }
-    return response;
+
+    // For page requests during setup, allow "/" so SetupWizard can show the unlock prompt
+    if (!isSetupAuthorized && pathname !== '/') {
+      const url = request.nextUrl.clone();
+      url.pathname = '/';
+      url.search = '';
+      return withSecurityHeaders(NextResponse.redirect(url), false);
+    }
+
+    return withSecurityHeaders(NextResponse.next(), false);
   }
 
-  // 2. Resolve session token if present
+  // 2. Resolve session token or API key if present
   let sessionUserRole: string | null = null;
   const sessionCookie = request.cookies.get('vane_session')?.value;
   let authBearerToken: string | null = null;
@@ -202,10 +154,21 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Check whether request has valid API key
-  const hasValidApiKey = expectedKey ? isApiKeyAuthorized(request, expectedKey) : false;
+  // Check whether request has valid global API key or valid per-user DB API key
+  const hasValidGlobalApiKey = expectedKey
+    ? isApiKeyAuthorized(request, expectedKey)
+    : false;
+  const hasExplicitKeyOrBearer = Boolean(
+    request.headers.get('x-api-key') || authBearerToken,
+  );
+  const apiKeyMeta =
+    hasExplicitKeyOrBearer && !hasValidGlobalApiKey
+      ? await lookupApiKeyMetadata(request)
+      : { present: false, valid: false };
 
-  // 3. SINGLE-USER MODE: Network Exposure Enforcement (Ollama-style)
+  const hasValidApiKey = hasValidGlobalApiKey || apiKeyMeta.valid;
+
+  // 3. SINGLE-USER MODE: Network Exposure Enforcement (verified socket IP only)
   if (runtimeConfig.instanceMode === 'single') {
     if (!isLocal) {
       // Remote request in single-user mode
@@ -227,9 +190,12 @@ export async function proxy(request: NextRequest) {
       }
 
       // If exposed to network, remote requests require valid authentication (API Key or Admin session)
-      const isAuthenticated = hasValidApiKey || sessionUserRole === 'admin';
+      const isAuthenticated =
+        hasValidGlobalApiKey ||
+        (apiKeyMeta.valid && apiKeyMeta.role === 'admin') ||
+        sessionUserRole === 'admin';
       if (!isAuthenticated && isApiRoute) {
-        // Exclude /api/auth/login and /api/auth/me from initial 401 so users can authenticate
+        // Allow login/logout/me so remote administrators can authenticate with a configured password
         if (!pathname.startsWith('/api/auth/')) {
           return NextResponse.json(
             {
@@ -253,13 +219,38 @@ export async function proxy(request: NextRequest) {
 
   // 4. MULTI-USER MODE: Administrative Route Guards & Unauthenticated Lockdown
   if (runtimeConfig.instanceMode === 'multi') {
-    const hasCandidateApiKey = Boolean(
-      request.headers.get('x-api-key') || authBearerToken,
-    );
+    const effectiveRole = hasValidGlobalApiKey
+      ? 'admin'
+      : sessionUserRole ||
+        (apiKeyMeta.valid ? apiKeyMeta.role || 'member' : null);
 
-    if (!runtimeConfig.allowGuestAccess && !sessionUserRole && !hasValidApiKey) {
+    // Reject requests that explicitly present invalid Bearer / x-api-key credentials
+    if (
+      isApiRoute &&
+      !pathname.startsWith('/api/auth/') &&
+      hasExplicitKeyOrBearer &&
+      !hasValidApiKey &&
+      !sessionUserRole
+    ) {
+      return NextResponse.json(
+        {
+          error: 'Unauthorized',
+          message: 'Invalid or expired credentials.',
+        },
+        {
+          status: 401,
+          headers: {
+            ...SECURITY_HEADERS,
+            ...CORS_HEADERS,
+            'WWW-Authenticate': 'Bearer',
+          },
+        },
+      );
+    }
+
+    if (!runtimeConfig.allowGuestAccess && !effectiveRole) {
       if (isApiRoute) {
-        if (!pathname.startsWith('/api/auth/') && !hasCandidateApiKey) {
+        if (!pathname.startsWith('/api/auth/')) {
           return NextResponse.json(
             {
               error: 'Unauthorized',
@@ -269,6 +260,7 @@ export async function proxy(request: NextRequest) {
               status: 401,
               headers: {
                 ...SECURITY_HEADERS,
+                ...CORS_HEADERS,
                 'WWW-Authenticate': 'Bearer',
               },
             },
@@ -278,17 +270,17 @@ export async function proxy(request: NextRequest) {
         const url = request.nextUrl.clone();
         url.pathname = '/';
         url.search = '';
-        return NextResponse.redirect(url);
+        return withSecurityHeaders(NextResponse.redirect(url), false);
       }
     }
 
     // Redirect non-admins trying to access /statistics page
     if (pathname === '/statistics') {
-      const isAdmin = sessionUserRole === 'admin' || hasValidApiKey;
+      const isAdmin = effectiveRole === 'admin';
       if (!isAdmin) {
         const url = request.nextUrl.clone();
         url.pathname = '/';
-        return NextResponse.redirect(url);
+        return withSecurityHeaders(NextResponse.redirect(url), false);
       }
     }
 
@@ -298,15 +290,17 @@ export async function proxy(request: NextRequest) {
       pathname.startsWith('/api/statistics') ||
       pathname.startsWith('/api/diagnostics') ||
       (pathname.startsWith('/api/providers') &&
-        (pathname.includes('/refresh') || ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)));
+        (pathname.includes('/refresh') ||
+          ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)));
 
     if (isSensitiveAdminRoute) {
-      const isAdmin = sessionUserRole === 'admin' || hasValidApiKey;
+      const isAdmin = effectiveRole === 'admin';
       if (!isAdmin) {
         return NextResponse.json(
           {
             error: 'Forbidden',
-            message: 'Access to this resource requires administrator privileges.',
+            message:
+              'Access to this resource requires administrator privileges.',
           },
           {
             status: 403,
@@ -324,7 +318,9 @@ export async function proxy(request: NextRequest) {
   if (expectedKey && isApiRoute && !hasValidApiKey && !sessionUserRole) {
     if (!pathname.startsWith('/api/auth/')) {
       return NextResponse.json(
-        { message: 'Unauthorized. A valid API key or Bearer token is required.' },
+        {
+          message: 'Unauthorized. A valid API key or Bearer token is required.',
+        },
         {
           status: 401,
           headers: {
@@ -337,19 +333,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.next();
-
-  for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
-    response.headers.set(header, value);
-  }
-
-  if (isApiRoute) {
-    for (const [header, value] of Object.entries(CORS_HEADERS)) {
-      response.headers.set(header, value);
-    }
-  }
-
-  return response;
+  return withSecurityHeaders(NextResponse.next(), isApiRoute);
 }
 
 export const config = {

@@ -3,13 +3,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import configManager from '@/lib/config';
 import {
   resolveRequestUser,
-  requireAdmin,
+  requireSetupAccess,
+  requireSetupOrAdmin,
   canAccessProvider,
   canAccessModel,
 } from '@/lib/security/rbac';
 
 export const GET = async (req: Request) => {
   try {
+    if (!configManager.isSetupComplete()) {
+      const setupError = requireSetupAccess(req as NextRequest);
+      if (setupError) {
+        return setupError;
+      }
+    }
+
     const user = await resolveRequestUser(req as NextRequest);
     const instanceMode = configManager.getConfig('instanceMode', 'single');
 
@@ -35,13 +43,18 @@ export const GET = async (req: Request) => {
       );
     });
 
-    const disabledModels: string[] = configManager.getConfig('disabledModels', []) || [];
+    const disabledModels: string[] =
+      configManager.getConfig('disabledModels', []) || [];
     if (disabledModels.length > 0) {
       filteredProviders = filteredProviders
         .map((p) => ({
           ...p,
-          chatModels: (p.chatModels || []).filter((m) => !disabledModels.includes(m.key)),
-          embeddingModels: (p.embeddingModels || []).filter((m) => !disabledModels.includes(m.key)),
+          chatModels: (p.chatModels || []).filter(
+            (m) => !disabledModels.includes(m.key),
+          ),
+          embeddingModels: (p.embeddingModels || []).filter(
+            (m) => !disabledModels.includes(m.key),
+          ),
         }))
         .filter((p) => p.chatModels.length > 0 || p.embeddingModels.length > 0);
     }
@@ -56,8 +69,12 @@ export const GET = async (req: Request) => {
         )
         .map((p) => ({
           ...p,
-          chatModels: (p.chatModels || []).filter((m) => canAccessModel(user, m.key)),
-          embeddingModels: (p.embeddingModels || []).filter((m) => canAccessModel(user, m.key)),
+          chatModels: (p.chatModels || []).filter((m) =>
+            canAccessModel(user, m.key),
+          ),
+          embeddingModels: (p.embeddingModels || []).filter((m) =>
+            canAccessModel(user, m.key),
+          ),
         }))
         .filter((p) => p.chatModels.length > 0 || p.embeddingModels.length > 0);
     }
@@ -84,11 +101,9 @@ export const GET = async (req: Request) => {
 };
 
 export const POST = async (req: NextRequest) => {
-  if (configManager.isSetupComplete()) {
-    const adminCheck = await requireAdmin(req);
-    if (adminCheck instanceof NextResponse) {
-      return adminCheck;
-    }
+  const authCheck = await requireSetupOrAdmin(req);
+  if (authCheck instanceof NextResponse) {
+    return authCheck;
   }
 
   try {
@@ -119,7 +134,10 @@ export const POST = async (req: NextRequest) => {
       },
     );
   } catch (err: any) {
-    console.error('An error occurred while creating provider:', err?.message || err);
+    console.error(
+      'An error occurred while creating provider:',
+      err?.message || err,
+    );
     const message = err?.message || 'An error has occurred.';
     const isClientError =
       message.includes('SSRF Protection') ||

@@ -6,7 +6,15 @@ import { ChatTurnMessage } from '@/lib/types';
 import { SearchSources } from '@/lib/agents/search/types';
 import APISearchAgent from '@/lib/agents/search/api';
 import { validateApiKey, extractRawApiKey } from '@/lib/security/apiKeys';
-import { resolveRequestUser } from '@/lib/security/rbac';
+import {
+  resolveRequestUser,
+  canAccessProvider,
+  canAccessModel,
+  enforceTokenQuota,
+  AuthUser,
+} from '@/lib/security/rbac';
+import configManager from '@/lib/config';
+import { NextRequest } from 'next/server';
 import db from '@/lib/db';
 import { waypoints } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
@@ -54,7 +62,10 @@ type SearchRequestBody = z.infer<typeof searchRequestSchema>;
 const resolveModels = async (
   body: SearchRequestBody,
   registry: ModelRegistry,
-): Promise<{ chatModel: ModelWithProvider; embeddingModel: ModelWithProvider }> => {
+): Promise<{
+  chatModel: ModelWithProvider;
+  embeddingModel: ModelWithProvider;
+}> => {
   let rawChatModel = body.chatModel;
   let chatKey: string | undefined = body.chatModelKey;
   let chatProviderId: string | undefined = body.chatModelProviderId;
@@ -63,10 +74,7 @@ const resolveModels = async (
     chatKey = rawChatModel;
   } else if (rawChatModel && typeof rawChatModel === 'object') {
     chatKey =
-      chatKey ||
-      rawChatModel.key ||
-      rawChatModel.name ||
-      rawChatModel.model;
+      chatKey || rawChatModel.key || rawChatModel.name || rawChatModel.model;
     chatProviderId =
       chatProviderId || rawChatModel.providerId || rawChatModel.provider;
   }
@@ -203,8 +211,10 @@ export const POST = async (req: Request): Promise<Response> => {
   try {
     // 1. Authenticate via API Key or session
     const rawApiKey = extractRawApiKey(req);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
     let effectiveUserId: string | undefined;
     let effectiveApiKeyId: string | undefined;
+    let authUser: AuthUser | null = null;
 
     if (rawApiKey) {
       const keyValidation = await validateApiKey(rawApiKey);
@@ -224,10 +234,17 @@ export const POST = async (req: Request): Promise<Response> => {
       }
       effectiveApiKeyId = keyValidation.key?.id;
       effectiveUserId = keyValidation.user?.id;
+      authUser = await resolveRequestUser(req);
     } else {
-      const user = await resolveRequestUser(req);
-      effectiveUserId = user?.id;
-      effectiveApiKeyId = user?.apiKeyId;
+      authUser = await resolveRequestUser(req);
+      if (instanceMode === 'multi' && !authUser) {
+        return Response.json(
+          { message: 'Authentication required.' },
+          { status: 401 },
+        );
+      }
+      effectiveUserId = authUser?.id;
+      effectiveApiKeyId = authUser?.apiKeyId;
     }
 
     let rawJson: any;
@@ -272,6 +289,28 @@ export const POST = async (req: Request): Promise<Response> => {
       );
     }
 
+    if (authUser && authUser.role !== 'admin') {
+      if (!canAccessProvider(authUser, resolvedModels.chatModel.providerId)) {
+        return Response.json(
+          { message: 'You do not have permission to use this AI provider.' },
+          { status: 403 },
+        );
+      }
+      if (!canAccessModel(authUser, resolvedModels.chatModel.key)) {
+        return Response.json(
+          { message: 'You do not have permission to use this AI model.' },
+          { status: 403 },
+        );
+      }
+      const quotaError = await enforceTokenQuota(
+        authUser,
+        resolvedModels.chatModel.key,
+      );
+      if (quotaError) {
+        return quotaError;
+      }
+    }
+
     const [llm, embeddings] = await Promise.all([
       registry.loadChatModel(
         resolvedModels.chatModel.providerId,
@@ -298,8 +337,10 @@ export const POST = async (req: Request): Promise<Response> => {
     } else if (body.focusMode) {
       const mode = body.focusMode.toLowerCase();
       if (mode.includes('academic')) resolvedSources = ['academic'];
-      else if (mode.includes('writing') || mode.includes('assistant')) resolvedSources = [];
-      else if (mode.includes('reddit') || mode.includes('discussion')) resolvedSources = ['discussions'];
+      else if (mode.includes('writing') || mode.includes('assistant'))
+        resolvedSources = [];
+      else if (mode.includes('reddit') || mode.includes('discussion'))
+        resolvedSources = ['discussions'];
       else resolvedSources = ['web'];
     }
 
@@ -320,8 +361,7 @@ export const POST = async (req: Request): Promise<Response> => {
       } catch {}
     }
 
-    const userForLimit = await resolveRequestUser(req);
-    const resolvedQualityLimit = userForLimit?.qualityModeTokenLimit ?? undefined;
+    const resolvedQualityLimit = authUser?.qualityModeTokenLimit ?? undefined;
 
     const queueHandle = providerQueueManager.enqueue({
       providerId: resolvedModels.chatModel.providerId,

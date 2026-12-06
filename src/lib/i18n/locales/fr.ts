@@ -544,6 +544,13 @@ export const fr: Translations = {
     exposeNetworkNotice: 'Permet à d’autres appareils de votre réseau local de se connecter. Nécessite un mot de passe administrateur ou une clé API.',
     selectLanguage: 'Langue',
     back: 'Retour',
+    setupVerifyTitle: 'Vérifier la configuration initiale',
+    setupVerifyDesc: 'Cette instance n’est pas consultée via la boucle locale. Saisissez le SETUP_TOKEN des journaux serveur ou votre API_KEY pour déverrouiller l’assistant.',
+    setupTokenLabel: 'Jeton de configuration ou clé API',
+    setupTokenPlaceholder: 'Collez SETUP_TOKEN ou API_KEY',
+    setupVerifySubmit: 'Déverrouiller la configuration',
+    setupVerifyVerifying: 'Vérification...',
+    setupVerifyInvalid: 'Jeton de configuration ou clé API invalide.',
   },
   accessControl: {
     usernameLengthError: 'Le nom d\'utilisateur doit comporter entre 3 et 32 caractères.',

@@ -10,6 +10,7 @@ import { File } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { Chunk } from '@/lib/types';
 import { useTranslation } from '@/lib/i18n';
+import { getGoogleFaviconUrl } from '@/lib/utils';
 
 interface MessageSourcesProps {
   sources: Chunk[];
@@ -55,7 +56,8 @@ const MessageSources = ({
         const scraperEngine = source?.metadata?.scraperEngine;
         const searchEngine = source?.metadata?.searchEngine;
         const isMcp = scraperEngine && scraperEngine.includes('(MCP)');
-        const isFirecrawl = scraperEngine && scraperEngine.includes('Firecrawl');
+        const isFirecrawl =
+          scraperEngine && scraperEngine.includes('Firecrawl');
         const isFile =
           !url ||
           url.includes('file_id://') ||
@@ -76,7 +78,8 @@ const MessageSources = ({
                       : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
                   }`}
                 >
-                  {isFirecrawl ? '🔥' : '⚡'} {isFirecrawl ? 'Firecrawl' : 'Crawl4AI'}
+                  {isFirecrawl ? '🔥' : '⚡'}{' '}
+                  {isFirecrawl ? 'Firecrawl' : 'Crawl4AI'}
                 </span>
               ) : searchEngine ? (
                 <span className="shrink-0 px-1 py-0.2 rounded text-[8.5px] font-mono bg-light-200 dark:bg-dark-200 text-black/60 dark:text-white/60">
@@ -86,13 +89,13 @@ const MessageSources = ({
             </div>
             <div className="flex flex-row items-center justify-between">
               <div className="flex flex-row items-center space-x-1">
-                {isFile ? (
+                {isFile || !getGoogleFaviconUrl(url) ? (
                   <div className="bg-dark-200 hover:bg-dark-100 transition duration-200 flex items-center justify-center w-6 h-6 rounded-full">
                     <File size={12} className="text-white/70" />
                   </div>
                 ) : (
                   <img
-                    src={`https://s2.googleusercontent.com/s2/favicons?domain_url=${encodeURIComponent(url)}`}
+                    src={getGoogleFaviconUrl(url)}
                     width={16}
                     height={16}
                     alt="favicon"
@@ -164,7 +167,8 @@ const MessageSources = ({
             {sources.slice(3, 6).map((source, i) => {
               const url = getUrl(source);
               const isFile = url.includes('file_id://') || url === 'File';
-              return isFile ? (
+              const faviconSrc = getGoogleFaviconUrl(url);
+              return isFile || !faviconSrc ? (
                 <div
                   key={i}
                   className="bg-dark-200 hover:bg-dark-100 transition duration-200 flex items-center justify-center w-6 h-6 rounded-full"
@@ -174,7 +178,7 @@ const MessageSources = ({
               ) : (
                 <img
                   key={i}
-                  src={`https://s2.googleusercontent.com/s2/favicons?domain_url=${encodeURIComponent(url)}`}
+                  src={faviconSrc}
                   width={16}
                   height={16}
                   alt="favicon"
@@ -219,8 +223,10 @@ const MessageSources = ({
                       const title = getTitle(source);
                       const scraperEngine = source?.metadata?.scraperEngine;
                       const searchEngine = source?.metadata?.searchEngine;
-                      const isMcp = scraperEngine && scraperEngine.includes('(MCP)');
-                      const isFirecrawl = scraperEngine && scraperEngine.includes('Firecrawl');
+                      const isMcp =
+                        scraperEngine && scraperEngine.includes('(MCP)');
+                      const isFirecrawl =
+                        scraperEngine && scraperEngine.includes('Firecrawl');
                       const isFile =
                         !url ||
                         url.includes('file_id://') ||
@@ -241,7 +247,8 @@ const MessageSources = ({
                                     : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
                                 }`}
                               >
-                                {isFirecrawl ? '🔥' : '⚡'} {isFirecrawl ? 'Firecrawl' : 'Crawl4AI'}
+                                {isFirecrawl ? '🔥' : '⚡'}{' '}
+                                {isFirecrawl ? 'Firecrawl' : 'Crawl4AI'}
                               </span>
                             ) : searchEngine ? (
                               <span className="shrink-0 px-1 py-0.2 rounded text-[8.5px] font-mono bg-light-200 dark:bg-dark-200 text-black/60 dark:text-white/60">
@@ -251,13 +258,13 @@ const MessageSources = ({
                           </div>
                           <div className="flex flex-row items-center justify-between">
                             <div className="flex flex-row items-center space-x-1">
-                              {isFile ? (
+                              {isFile || !getGoogleFaviconUrl(url) ? (
                                 <div className="bg-dark-200 hover:bg-dark-100 transition duration-200 flex items-center justify-center w-6 h-6 rounded-full">
                                   <File size={12} className="text-white/70" />
                                 </div>
                               ) : (
                                 <img
-                                  src={`https://s2.googleusercontent.com/s2/favicons?domain_url=${encodeURIComponent(url)}`}
+                                  src={getGoogleFaviconUrl(url)}
                                   width={16}
                                   height={16}
                                   alt="favicon"

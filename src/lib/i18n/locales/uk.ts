@@ -544,6 +544,13 @@ export const uk: Translations = {
     exposeNetworkNotice: 'Дозволяє іншим пристроям у вашій локальній мережі підключатися. Потрібен пароль адміністратора або API-ключ.',
     selectLanguage: 'Мова',
     back: 'Назад',
+    setupVerifyTitle: 'Перевірка початкового налаштування',
+    setupVerifyDesc: 'Доступ здійснюється не через локальний loopback. Введіть SETUP_TOKEN із журналів сервера або налаштований API_KEY, щоб розблокувати майстер.',
+    setupTokenLabel: 'Токен налаштування або API-ключ',
+    setupTokenPlaceholder: 'Вставте SETUP_TOKEN або API_KEY',
+    setupVerifySubmit: 'Розблокувати налаштування',
+    setupVerifyVerifying: 'Перевірка...',
+    setupVerifyInvalid: 'Недійсний токен налаштування або API-ключ.',
   },
   accessControl: {
     usernameLengthError: 'Ім\'я користувача має містити від 3 до 32 символів.',

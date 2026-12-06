@@ -544,6 +544,13 @@ export const pt: Translations = {
     exposeNetworkNotice: 'Permite que outros dispositivos da sua rede local se conectem. Requer uma senha de administrador ou chave de API.',
     selectLanguage: 'Idioma',
     back: 'Voltar',
+    setupVerifyTitle: 'Verificar configuração inicial',
+    setupVerifyDesc: 'Esta instância não está sendo acessada pelo loopback local. Insira o SETUP_TOKEN dos logs do servidor ou sua API_KEY configurada para desbloquear.',
+    setupTokenLabel: 'Token de configuração ou chave de API',
+    setupTokenPlaceholder: 'Cole SETUP_TOKEN ou API_KEY',
+    setupVerifySubmit: 'Desbloquear configuração',
+    setupVerifyVerifying: 'Verificando...',
+    setupVerifyInvalid: 'Token de configuração ou chave de API inválidos.',
   },
   accessControl: {
     usernameLengthError: 'O nome de usuário deve ter entre 3 e 32 caracteres.',
