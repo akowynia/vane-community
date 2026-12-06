@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import providerQueueManager from '@/lib/queue';
+import {
+  canViewQueueProvider,
+  sanitizeQueueStateForUser,
+  sanitizeQueuesForUser,
+} from '@/lib/queue/access';
 import { resolveRequestUser } from '@/lib/security/rbac';
 import configManager from '@/lib/config';
 
@@ -8,6 +13,16 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    const user = await resolveRequestUser(req);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+
+    if (instanceMode === 'multi' && !user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const providerId = searchParams.get('providerId');
 
@@ -19,11 +34,21 @@ export async function GET(req: NextRequest) {
           { status: 404 },
         );
       }
-      return NextResponse.json({ queue: state });
+      if (!canViewQueueProvider(user, instanceMode, state.providerId, state.providerType)) {
+        return NextResponse.json(
+          { error: 'Forbidden' },
+          { status: 403 },
+        );
+      }
+      return NextResponse.json({
+        queue: sanitizeQueueStateForUser(state, user, instanceMode),
+      });
     }
 
     const states = providerQueueManager.getAllQueuesState();
-    return NextResponse.json({ queues: states });
+    return NextResponse.json({
+      queues: sanitizeQueuesForUser(states, user, instanceMode),
+    });
   } catch (err: any) {
     console.error('Error fetching queue states:', err);
     return NextResponse.json(

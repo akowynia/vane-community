@@ -54,9 +54,11 @@ import {
   exportToCsv,
 } from '@/lib/batch-search/parser';
 import { useBatchSearch } from '@/lib/batch-search/context';
+import AuthGateScreen from '@/components/Auth/AuthGateScreen';
 import { DeleteConfirmDialog } from '@/components/BulkDelete/DeleteConfirmDialog';
 import { BulkExportDialog } from '@/components/BulkExport/BulkExportDialog';
 import { cleanExportText } from '@/lib/export/bulkExportHelper';
+import { escapeRawHtmlOutsideCode } from '@/lib/markdown/sanitize';
 
 interface BatchItemRowProps {
   item: BatchQueryItem;
@@ -362,6 +364,8 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
     copyToClipboard,
     isFloatingHidden,
     setIsFloatingHidden,
+    canAccessBatchSearch,
+    authLoaded,
   } = useBatchSearch();
 
   const [isDragging, setIsDragging] = useState(false);
@@ -532,6 +536,18 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
       router.push(`/scratchpad/${res.id}`);
     }
   };
+
+  if (!authLoaded) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="w-6 h-6 animate-spin text-[#b8864d]" />
+      </div>
+    );
+  }
+
+  if (!canAccessBatchSearch) {
+    return <AuthGateScreen />;
+  }
 
   return (
     <div className="flex flex-col h-full w-full bg-light-primary dark:bg-[#0c0a09] text-stone-900 dark:text-stone-100 rounded-2xl overflow-hidden border border-light-200 dark:border-[#241c15] shadow-2xl">
@@ -1691,7 +1707,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                           )}
                           <div className="prose prose-sm dark:prose-invert max-w-none text-xs leading-relaxed text-stone-700 dark:text-stone-300">
                             <Markdown options={noteMarkdownOverrides}>
-                              {(item.response || '').replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '').trim()}
+                              {escapeRawHtmlOutsideCode(
+                                (item.response || '').replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '').trim(),
+                              )}
                             </Markdown>
                           </div>
                         </div>

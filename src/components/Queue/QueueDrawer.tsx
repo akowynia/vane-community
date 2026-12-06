@@ -69,21 +69,28 @@ export const QueueDrawer = ({
     displayName?: string | null;
   } | null>(null);
   const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [authLoaded, setAuthLoaded] = useState(false);
 
-  const fetchAuth = async () => {
+  const fetchAuth = async (): Promise<{ allowed: boolean }> => {
     try {
       const res = await fetch('/api/auth/me');
       if (res.ok) {
         const data = await res.json();
-        setCurrentUser(data.user || null);
-        if (data.instanceMode) {
-          setInstanceMode(data.instanceMode);
-        }
+        const userObj = data.user || null;
+        const mode = data.instanceMode || 'single';
+        setCurrentUser(userObj);
+        setInstanceMode(mode);
+        setAuthLoaded(true);
+        return { allowed: mode === 'single' || Boolean(userObj) };
       } else {
         setCurrentUser(null);
+        setAuthLoaded(true);
+        return { allowed: false };
       }
     } catch {
       setCurrentUser(null);
+      setAuthLoaded(true);
+      return { allowed: false };
     }
   };
 
@@ -98,6 +105,7 @@ export const QueueDrawer = ({
 
   const isSoloMode = instanceMode === 'single';
   const isAdmin = currentUser?.role === 'admin' || (isSoloMode && !currentUser);
+  const canViewQueue = authLoaded && (isSoloMode || Boolean(currentUser));
 
   const canCancelTask = (task?: QueueTask | null) => {
     if (!task) return false;
@@ -106,12 +114,19 @@ export const QueueDrawer = ({
     return false;
   };
 
-  // Fetch initial queues on mount or subscribe via SSE
+  const formatTaskTitle = (title?: string) => {
+    if (title === 'Private task') {
+      return t('queue.privateTask') || 'Private task';
+    }
+    return title;
+  };
+
+  // Subscribe via SSE only when drawer is open and user is allowed to view queue
   useEffect(() => {
-    fetchAuth();
-    fetchQueues();
+    if (!isOpen) return;
 
     let eventSource: EventSource | null = null;
+    let isDisposed = false;
 
     const connectSSE = () => {
       eventSource = new EventSource('/api/queue/stream');
@@ -129,22 +144,34 @@ export const QueueDrawer = ({
 
       eventSource.onerror = () => {
         eventSource?.close();
-        fetchQueues();
       };
     };
 
-    connectSSE();
+    const init = async () => {
+      const { allowed } = await fetchAuth();
+      if (isDisposed) return;
+      if (allowed) {
+        fetchQueues();
+        connectSSE();
+      } else {
+        setQueues([]);
+      }
+    };
+
+    init();
+
+    const handleAuthChanged = () => {
+      eventSource?.close();
+      init();
+    };
+
+    window.addEventListener('auth-changed', handleAuthChanged);
 
     return () => {
+      isDisposed = true;
       eventSource?.close();
+      window.removeEventListener('auth-changed', handleAuthChanged);
     };
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) {
-      fetchAuth();
-      fetchQueues();
-    }
   }, [isOpen]);
 
   // Filter queues to local providers or active ones
@@ -426,7 +453,7 @@ export const QueueDrawer = ({
                           </div>
 
                           <p className="text-xs font-medium text-black dark:text-stone-100 line-clamp-2">
-                            {currentQueue.activeTask.title}
+                            {formatTaskTitle(currentQueue.activeTask.title)}
                           </p>
 
                           <div className="pt-2 border-t border-amber-500/20 flex items-center justify-between text-[11px] text-black/60 dark:text-stone-400">
@@ -523,7 +550,7 @@ export const QueueDrawer = ({
                                 </div>
 
                                 <p className="text-xs text-black/80 dark:text-stone-300 line-clamp-1">
-                                  {task.title}
+                                  {formatTaskTitle(task.title)}
                                 </p>
 
                                 {/* Model scheduling optimization badge */}
@@ -579,7 +606,7 @@ export const QueueDrawer = ({
                                   <AlertCircle size={13} className="text-red-500 shrink-0" />
                                 )}
                                 <span className="truncate text-black/80 dark:text-stone-300">
-                                  {h.title}
+                                  {formatTaskTitle(h.title)}
                                 </span>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0 text-[10.5px] font-mono text-black/50 dark:text-stone-400">

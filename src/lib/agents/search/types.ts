@@ -2,7 +2,14 @@ import z from 'zod';
 import BaseLLM from '../../models/base/llm';
 import BaseEmbedding from '@/lib/models/base/embedding';
 import SessionManager from '@/lib/session';
-import { ChatTurnMessage, Chunk } from '@/lib/types';
+import {
+  ArtifactKind,
+  ArtifactMode,
+  ArtifactTone,
+  ChatTurnMessage,
+  Chunk,
+  DocxStyleConfig,
+} from '@/lib/types';
 
 export type SearchSources = 'web' | 'discussions' | 'academic';
 
@@ -18,6 +25,22 @@ export type SearchAgentConfig = {
   qualityModeTokenLimit?: number;
 };
 
+export type ArtifactChatOptions = {
+  targetArtifactId?: string | null;
+  mode?: ArtifactMode | null;
+  kind?: ArtifactKind | null;
+  targetFormat?: string | null;
+  tone?: ArtifactTone | null;
+  documentConfig?: DocxStyleConfig | null;
+  clarificationPolicy?: 'auto' | 'always' | 'never';
+  skipClarification?: boolean;
+  clarificationResponse?: {
+    question?: string;
+    selectedOption?: string;
+    customText?: string;
+  };
+};
+
 export type SearchAgentInput = {
   chatHistory: ChatTurnMessage[];
   followUp: string;
@@ -28,6 +51,8 @@ export type SearchAgentInput = {
   apiKeyId?: string;
   userId?: string;
   source?: string;
+  artifactsEnabled?: boolean;
+  artifactOptions?: ArtifactChatOptions;
 };
 
 export type WidgetInput = {
@@ -82,6 +107,7 @@ export type ResearcherInput = {
   followUp: string;
   classification: ClassifierOutput;
   config: SearchAgentConfig;
+  signal?: AbortSignal;
 };
 
 export type ResearcherOutput = {

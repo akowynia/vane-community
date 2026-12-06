@@ -20,8 +20,14 @@ import {
   compileDocument,
   exportToCsv,
 } from './parser';
-
-const STORAGE_KEY = 'vane_batch_search_persisted_session_v1';
+import {
+  buildBoundedBatchTitle,
+  clearPersistedBatchSession,
+  loadPersistedBatchSession,
+  MAX_SOURCE_SNIPPET_LENGTH,
+  normalizeBatchSources,
+  savePersistedBatchSession,
+} from './storage';
 
 interface AvailableModelInfo {
   providerId: string;
@@ -47,6 +53,8 @@ interface BatchSearchContextType {
   closeModal: () => void;
   isFloatingHidden: boolean;
   setIsFloatingHidden: (hidden: boolean) => void;
+  canAccessBatchSearch: boolean;
+  authLoaded: boolean;
 
   // Configurations
   defaultSources: string[];
@@ -157,16 +165,81 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
 
   // Providers state
   const [providers, setProviders] = useState<MinimalProvider[]>([]);
+  const [authLoaded, setAuthLoaded] = useState(false);
+  const [canAccessBatchSearch, setCanAccessBatchSearch] = useState(false);
+  const [storageScopeKey, setStorageScopeKey] = useState<string | null>(null);
 
-  // Track initial load from localStorage
+  // Track initial load from persisted browser storage
   const isHydratedRef = useRef(false);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasWarnedStorageErrorRef = useRef(false);
 
   useEffect(() => {
     isPausedRef.current = isPaused;
   }, [isPaused]);
 
-  // Load providers from API
+  const syncAuthState = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me');
+      if (!res.ok) {
+        setCanAccessBatchSearch(false);
+        setStorageScopeKey(null);
+        setAuthLoaded(true);
+        return;
+      }
+      const data = await res.json();
+      const allowed =
+        data.instanceMode === 'single' ||
+        Boolean(data.user && data.user.role !== 'guest');
+      const nextScope = !allowed
+        ? null
+        : data.instanceMode === 'single'
+          ? 'single'
+          : data.user.id;
+
+      setCanAccessBatchSearch(allowed);
+      setStorageScopeKey(nextScope);
+      setAuthLoaded(true);
+
+      if (!allowed) {
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+          abortControllerRef.current = null;
+        }
+        isHydratedRef.current = false;
+        setIsSearching(false);
+        setIsPaused(false);
+        setCurrentRunningIndex(null);
+        setIsModalOpen(false);
+        setItems([]);
+        setRawCsvText('');
+        setProviders([]);
+      }
+    } catch {
+      setCanAccessBatchSearch(false);
+      setStorageScopeKey(null);
+      setAuthLoaded(true);
+    }
+  }, []);
+
   useEffect(() => {
+    void syncAuthState();
+    const handleAuthChanged = () => {
+      void syncAuthState();
+    };
+    window.addEventListener('auth-changed', handleAuthChanged);
+    return () => {
+      window.removeEventListener('auth-changed', handleAuthChanged);
+    };
+  }, [syncAuthState]);
+
+  // Load providers from API only when authorized
+  useEffect(() => {
+    if (!canAccessBatchSearch) {
+      setProviders([]);
+      return;
+    }
+
     const fetchProviders = async () => {
       try {
         const res = await fetch('/api/providers');
@@ -189,22 +262,25 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         // Fallback gracefully
       }
     };
-    fetchProviders();
-  }, [defaultModelKey]);
+    void fetchProviders();
+  }, [canAccessBatchSearch, defaultModelKey]);
 
-  // Restore session from localStorage on client mount
+  // Restore session from scoped IndexedDB only when authorized
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
+    if (!canAccessBatchSearch || !storageScopeKey) {
+      isHydratedRef.current = false;
+      return;
+    }
+
+    let cancelled = false;
+
+    const restoreSession = async () => {
+      try {
+        const parsed = await loadPersistedBatchSession(storageScopeKey);
+        if (cancelled) return;
+
         if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-          // Reset any dangling 'searching' states to 'pending'
-          const sanitizedItems = parsed.items.map((it: BatchQueryItem) => ({
-            ...it,
-            status: it.status === 'searching' ? 'pending' : it.status,
-          }));
-          setItems(sanitizedItems);
+          setItems(parsed.items);
           if (parsed.activeTab) setActiveTab(parsed.activeTab);
           if (parsed.rawCsvText) setRawCsvText(parsed.rawCsvText);
           if (parsed.defaultSources) setDefaultSources(parsed.defaultSources);
@@ -219,36 +295,74 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
             setIncludeSources(parsed.includeSources);
           if (typeof parsed.isFloatingHidden === 'boolean')
             setIsFloatingHidden(parsed.isFloatingHidden);
+        } else {
+          setItems([]);
+          setRawCsvText('');
+        }
+      } catch {
+        // Ignore storage read errors
+      } finally {
+        if (!cancelled) {
+          isHydratedRef.current = true;
         }
       }
-    } catch {
-      // Ignore storage read errors
-    } finally {
-      isHydratedRef.current = true;
-    }
-  }, []);
+    };
 
-  // Persist session to localStorage on changes
+    void restoreSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canAccessBatchSearch, storageScopeKey]);
+
+  // Persist session to scoped IndexedDB on changes
   useEffect(() => {
-    if (!isHydratedRef.current) return;
-    try {
-      const payload = {
-        items,
-        activeTab,
-        rawCsvText,
-        defaultSources,
-        defaultOptimization,
-        defaultModelKey,
-        defaultProviderId,
-        headerFormat,
-        includeSources,
-        isFloatingHidden,
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // Ignore storage write errors
+    if (!canAccessBatchSearch || !storageScopeKey || !isHydratedRef.current) {
+      return;
     }
+
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+
+    if (items.length === 0 && !rawCsvText) {
+      return;
+    }
+
+    const payload = {
+      items,
+      activeTab,
+      rawCsvText,
+      defaultSources,
+      defaultOptimization,
+      defaultModelKey,
+      defaultProviderId,
+      headerFormat,
+      includeSources,
+      isFloatingHidden,
+    };
+
+    saveTimerRef.current = setTimeout(() => {
+      void savePersistedBatchSession(payload, storageScopeKey).then((result) => {
+        if (!result.saved && !hasWarnedStorageErrorRef.current) {
+          hasWarnedStorageErrorRef.current = true;
+          toast.error(
+            'Unable to persist batch search session in browser storage. Export your results to avoid data loss.',
+          );
+        }
+      });
+    }, 150);
+
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
   }, [
+    canAccessBatchSearch,
+    storageScopeKey,
     items,
     activeTab,
     rawCsvText,
@@ -277,8 +391,9 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
   }, [providers]);
 
   const openModal = useCallback(() => {
+    if (!canAccessBatchSearch) return;
     setIsModalOpen(true);
-  }, []);
+  }, [canAccessBatchSearch]);
 
   const closeModal = useCallback(() => {
     setIsModalOpen(false);
@@ -287,13 +402,14 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
   // Listen to open-batch-search event
   useEffect(() => {
     const handleOpen = () => {
+      if (!canAccessBatchSearch) return;
       setIsModalOpen(true);
     };
     window.addEventListener('open-batch-search', handleOpen);
     return () => {
       window.removeEventListener('open-batch-search', handleOpen);
     };
-  }, []);
+  }, [canAccessBatchSearch]);
 
   // Parse CSV with intelligent merge to preserve completed results and only restore missing queries
   const handleParseAndSetItems = useCallback(
@@ -371,12 +487,12 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
                 added: addedCount,
                 preserved: preservedCount,
               }) ||
-                `Zaimportowano: dodano ${addedCount} brakujących pytań, zachowano ${preservedCount} wykonanych wyników.`,
+                `Imported: added ${addedCount} missing queries, preserved ${preservedCount} completed results.`,
             );
           } else {
             toast.info(
               t('batchSearch.allQueriesAlreadyPresentToast') ||
-                `Wszystkie pytania (${preservedCount}) są już w kolejce. Zachowano dotychczasowe wyniki.`,
+                `All queries (${preservedCount}) are already in the queue. Existing results preserved.`,
             );
           }
 
@@ -562,16 +678,21 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    hasWarnedStorageErrorRef.current = false;
     setIsSearching(false);
     setIsPaused(false);
     setCurrentRunningIndex(null);
     setIsFloatingHidden(false);
     setItems([]);
     setRawCsvText('');
-    localStorage.removeItem(STORAGE_KEY);
+    void clearPersistedBatchSession(storageScopeKey || undefined);
     setActiveTab('upload');
     toast.info(t('batchSearch.clearAll') || 'Cleared batch search.');
-  }, [t]);
+  }, [storageScopeKey, t]);
 
   // Single query runner
   const executeQuery = async (
@@ -620,7 +741,7 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
     return {
       response: cleanResponse,
       reasoning: extractedReasoning || undefined,
-      sourcesList: data.sources || [],
+      sourcesList: normalizeBatchSources(data.sources, true),
     };
   };
 
@@ -916,38 +1037,41 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         items.forEach((item, itemIdx) => {
           const itemSources = Array.isArray(item.sourcesList) ? item.sourcesList : [];
           itemSources.forEach((src: any) => {
-            const url = src?.metadata?.url || src?.url || '';
-            const title = src?.metadata?.title || src?.title || `Query ${item.number}`;
+            const url = (src?.metadata?.url || src?.url || '').trim();
+            const title = (src?.metadata?.title || src?.title || `Query ${item.number}`).trim();
             const dedupKey = url
-              ? url.toLowerCase().trim()
-              : `${title.toLowerCase().trim()}-${itemIdx}`;
+              ? url.toLowerCase()
+              : `${title.toLowerCase()}-${itemIdx}`;
             if (!seenUrls.has(dedupKey)) {
               seenUrls.add(dedupKey);
+              const rawSnippet =
+                src?.content ||
+                src?.snippet ||
+                src?.metadata?.snippet ||
+                src?.pageContent ||
+                '';
+              const boundedSnippet =
+                typeof rawSnippet === 'string'
+                  ? rawSnippet.trim().slice(0, MAX_SOURCE_SNIPPET_LENGTH)
+                  : '';
+              const publishedDate = src?.metadata?.publishedDate;
+
               aggregatedSources.push({
-                pageContent:
-                  src?.pageContent ||
-                  src?.snippet ||
-                  src?.metadata?.snippet ||
-                  src?.content ||
-                  '',
+                content: boundedSnippet,
+                pageContent: boundedSnippet,
                 metadata: {
                   title,
                   url,
                   queryNumber: item.number,
                   queryText: item.query,
-                  ...(src?.metadata || {}),
+                  ...(publishedDate ? { publishedDate } : {}),
                 },
               });
             }
           });
         });
 
-        const firstCompleted = items.find((i) => i.status === 'completed') || items[0];
-        const defaultTitle = firstCompleted?.query
-          ? `Batch Research: ${firstCompleted.query}${items.length > 1 ? ` (+${items.length - 1})` : ''}`
-          : `Batch Research (${items.length} items)`;
-
-        const titleToSave = (customTitle && customTitle.trim()) || defaultTitle;
+        const titleToSave = buildBoundedBatchTitle(customTitle, items);
 
         const res = await fetch('/api/scratchpad', {
           method: 'POST',
@@ -968,12 +1092,13 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
                 number: it.number,
                 query: it.query,
                 status: it.status,
+                selected: Boolean(it.selected),
                 response: it.response,
                 sources: it.sources,
                 optimizationMode: it.optimizationMode,
                 modelKey: it.modelKey,
                 providerId: it.providerId,
-                sourcesList: it.sourcesList,
+                sourcesList: normalizeBatchSources(it.sourcesList, false),
               })),
             },
           }),
@@ -1178,13 +1303,13 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         openModal();
         toast.success(
           t('library.loadedIntoStudio') ||
-            'Załadowano badanie wsadowe do Studia!',
+            'Loaded batch research into Studio!',
         );
         return true;
       } else {
         toast.error(
           t('batchSearch.noResultsYet') ||
-            'Nie znaleziono pytań w wybranym dokumencie.',
+            'No queries found in the selected document.',
         );
         return false;
       }
@@ -1210,6 +1335,8 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         closeModal,
         isFloatingHidden,
         setIsFloatingHidden,
+        canAccessBatchSearch,
+        authLoaded,
         defaultSources,
         setDefaultSources,
         defaultOptimization,

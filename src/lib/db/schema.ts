@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { text, integer, sqliteTable } from 'drizzle-orm/sqlite-core';
-import { Block } from '../types';
+import { Block, DocxStyleConfig } from '../types';
 import { SearchSources } from '../agents/search/types';
 import { CronWebhookConfig } from '../cron/types';
 
@@ -17,6 +17,19 @@ export const users = sqliteTable('users', {
   allowedModels: text('allowed_models', { mode: 'json' })
     .$type<string[]>()
     .default(sql`'["*"]'`),
+  modelLimits: text('model_limits', { mode: 'json' })
+    .$type<
+      Record<
+        string,
+        {
+          tokenLimit5h?: number | null;
+          tokenLimitWeekly?: number | null;
+          tokenLimitPerDay?: number | null;
+          maxTokensPerRequest?: number | null;
+        }
+      >
+    >()
+    .default(sql`'{}'`),
   tokenLimit5h: integer('token_limit_5h'),
   tokenLimitWeekly: integer('token_limit_weekly'),
   tokenLimitPerDay: integer('token_limit_per_day'),
@@ -239,6 +252,89 @@ export const scratchpadMessages = sqliteTable('scratchpad_messages', {
   metrics: text('metrics', { mode: 'json' }).$type<any>(),
   selectedText: text('selected_text'),
   createdAt: text('created_at').notNull(),
+});
+
+export const chatArtifacts = sqliteTable('chat_artifacts', {
+  id: text('id').primaryKey(),
+  chatId: text('chat_id')
+    .notNull()
+    .references(() => chats.id, { onDelete: 'cascade' }),
+  userId: text('user_id'),
+  title: text('title').notNull(),
+  slug: text('slug').notNull(),
+  kind: text('kind').notNull().default('note'),
+  mode: text('mode').notNull().default('general'),
+  targetFormat: text('target_format'),
+  language: text('language'),
+  mimeType: text('mime_type').notNull().default('text/markdown'),
+  content: text('content').notNull().default(''),
+  docxStyleConfig: text('docx_style_config', { mode: 'json' })
+    .$type<DocxStyleConfig>()
+    .default(sql`'{}'`),
+  currentVersion: integer('current_version').notNull().default(1),
+  sourceMessageId: text('source_message_id'),
+  sources: text('sources', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const chatArtifactVersions = sqliteTable('chat_artifact_versions', {
+  id: text('id').primaryKey(),
+  artifactId: text('artifact_id')
+    .notNull()
+    .references(() => chatArtifacts.id, { onDelete: 'cascade' }),
+  versionNumber: integer('version_number').notNull(),
+  title: text('title').notNull(),
+  content: text('content').notNull(),
+  kind: text('kind').notNull().default('note'),
+  mode: text('mode').notNull().default('general'),
+  summary: text('summary'),
+  prompt: text('prompt'),
+  author: text('author').notNull().default('ai'),
+  createdAt: text('created_at').notNull(),
+});
+
+export const discoverPreferences = sqliteTable('discover_preferences', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().unique(),
+  country: text('country').notNull().default('GLOBAL'),
+  defaultTopic: text('default_topic').notNull().default('all'),
+  disabledSourceIds: text('disabled_source_ids', { mode: 'json' })
+    .$type<string[]>()
+    .default(sql`'[]'`),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const discoverCustomSources = sqliteTable('discover_custom_sources', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  name: text('name').notNull(),
+  url: text('url').notNull(),
+  sourceType: text('source_type').notNull().default('rss'),
+  country: text('country').notNull().default('GLOBAL'),
+  topic: text('topic').notNull().default('tech'),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const discoverCustomSearches = sqliteTable('discover_custom_searches', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  prompt: text('prompt').notNull(),
+  label: text('label').notNull(),
+  queries: text('queries', { mode: 'json' })
+    .$type<string[]>()
+    .default(sql`'[]'`),
+  country: text('country').notNull().default('GLOBAL'),
+  results: text('results', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
+  lastSearchedAt: text('last_searched_at'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
 });
 
 

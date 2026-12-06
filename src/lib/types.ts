@@ -143,10 +143,198 @@ export type MetricsBlock = {
   };
 };
 
+export type FlashcardStyle = 'basic' | 'cloze' | 'definitions' | 'mixed';
+
+export type FlashcardScope = 'all' | 'last' | 'single';
+
+export interface FlashcardItem {
+  id: string;
+  front: string;
+  back: string;
+  tags: string[];
+}
+
+export interface FlashcardSetData {
+  id: string;
+  deckName: string;
+  style: FlashcardStyle;
+  focusAreas: string[];
+  customInstructions?: string;
+  language?: string;
+  scope: FlashcardScope;
+  sourceMessageId?: string;
+  cards: FlashcardItem[];
+  createdAt: string;
+  updatedAt: string;
+  modelKey?: string;
+  providerId?: string;
+}
+
+export type FlashcardBlock = {
+  id: string;
+  type: 'flashcards';
+  data: FlashcardSetData;
+};
+
+export type ArtifactKind =
+  | 'note'
+  | 'docx'
+  | 'code'
+  | 'diagram'
+  | 'table'
+  | 'spreadsheet'
+  | 'presentation'
+  | 'pdf'
+  | 'html'
+  | 'data';
+
+export type ArtifactMode =
+  | 'general'
+  | 'report'
+  | 'statement'
+  | 'specification'
+  | 'protocol'
+  | 'proposal'
+  | 'audit'
+  | 'academic'
+  | 'spreadsheet'
+  | 'presentation'
+  | 'code';
+
+export type ArtifactTone =
+  | 'formal'
+  | 'executive'
+  | 'technical'
+  | 'academic'
+  | 'concise';
+
+export type ArtifactDocumentTheme =
+  | 'vane'
+  | 'corporate'
+  | 'academic'
+  | 'minimal';
+
+export type ArtifactSlideTheme =
+  | 'dark-modern'
+  | 'minimal-light'
+  | 'cyber-tech'
+  | 'business-emerald'
+  | 'warm-gold';
+
+export type ArtifactExportFormat =
+  | 'docx'
+  | 'xlsx'
+  | 'pptx'
+  | 'pdf'
+  | 'html'
+  | 'md'
+  | 'txt'
+  | 'csv'
+  | 'tsv'
+  | 'json'
+  | 'yaml'
+  | 'xml'
+  | 'svg'
+  | 'mmd'
+  | 'code';
+
+export interface DocxStyleConfig {
+  pageSize?: 'A4' | 'LETTER';
+  includeSources?: boolean;
+  includeMetadata?: boolean;
+  subtitle?: string;
+  theme?: ArtifactDocumentTheme;
+  tone?: ArtifactTone;
+  includeCover?: boolean;
+  includeToc?: boolean;
+  includePageNumbers?: boolean;
+  author?: string;
+  organization?: string;
+  documentNumber?: string;
+  reportingPeriod?: string;
+  slideTheme?: ArtifactSlideTheme;
+}
+
+export interface ChatArtifactRecord {
+  id: string;
+  chatId: string;
+  userId?: string | null;
+  title: string;
+  slug: string;
+  kind: ArtifactKind;
+  mode?: ArtifactMode;
+  targetFormat?: string | null;
+  language?: string | null;
+  mimeType: string;
+  content: string;
+  docxStyleConfig?: DocxStyleConfig;
+  currentVersion: number;
+  sourceMessageId?: string | null;
+  sources?: any[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatArtifactVersionRecord {
+  id: string;
+  artifactId: string;
+  versionNumber: number;
+  title: string;
+  content: string;
+  kind: ArtifactKind;
+  mode?: ArtifactMode;
+  summary?: string | null;
+  prompt?: string | null;
+  author: 'ai' | 'user';
+  createdAt: string;
+}
+
+export interface ArtifactEventData {
+  artifactId: string;
+  title: string;
+  kind: ArtifactKind;
+  mode?: ArtifactMode;
+  targetFormat?: string | null;
+  action: 'created' | 'updated';
+  versionNumber: number;
+  summary?: string;
+  addedLines?: number;
+  removedLines?: number;
+}
+
+export type ArtifactEventBlock = {
+  id: string;
+  type: 'artifact_event';
+  data: ArtifactEventData;
+};
+
+export interface ChatClarificationData {
+  id: string;
+  question: string;
+  options: string[];
+  status: 'pending' | 'answered' | 'skipped';
+  selectedOption?: string | null;
+  customText?: string | null;
+  originalQuery?: string;
+  targetArtifactId?: string | null;
+  targetKind?: ArtifactKind | null;
+  targetMode?: ArtifactMode | null;
+  targetFormat?: string | null;
+}
+
+export type ClarificationBlock = {
+  id: string;
+  type: 'clarification';
+  data: ChatClarificationData;
+};
+
 export type Block =
   | TextBlock
   | SourceBlock
   | SuggestionBlock
   | WidgetBlock
   | ResearchBlock
-  | MetricsBlock;
+  | MetricsBlock
+  | FlashcardBlock
+  | ArtifactEventBlock
+  | ClarificationBlock;

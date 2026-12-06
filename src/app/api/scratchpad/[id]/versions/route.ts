@@ -30,11 +30,25 @@ export const GET = async (
     });
 
     if (!sketch) {
-      return Response.json({ message: 'Scratchpad not found' }, { status: 404 });
+      return Response.json(
+        { message: 'Scratchpad not found' },
+        { status: 404 },
+      );
     }
 
-    if (instanceMode === 'multi' && user && user.role !== 'admin' && sketch.userId !== user.id) {
-      return Response.json({ message: 'You do not have permission to access this scratchpad' }, { status: 403 });
+    if (instanceMode === 'multi') {
+      if (!user) {
+        return Response.json(
+          { message: 'Login required.', versions: [] },
+          { status: 401 },
+        );
+      }
+      if (user.role !== 'admin' && sketch.userId !== user.id) {
+        return Response.json(
+          { message: 'You do not have permission to access this scratchpad' },
+          { status: 403 },
+        );
+      }
     }
 
     const versions = await db.query.scratchpadVersions.findMany({
@@ -76,11 +90,22 @@ export const POST = async (
     });
 
     if (!sketch) {
-      return Response.json({ message: 'Scratchpad not found' }, { status: 404 });
+      return Response.json(
+        { message: 'Scratchpad not found' },
+        { status: 404 },
+      );
     }
 
-    if (instanceMode === 'multi' && user && user.role !== 'admin' && sketch.userId !== user.id) {
-      return Response.json({ message: 'You do not have permission to access this scratchpad' }, { status: 403 });
+    if (instanceMode === 'multi') {
+      if (!user) {
+        return Response.json({ message: 'Login required.' }, { status: 401 });
+      }
+      if (user.role !== 'admin' && sketch.userId !== user.id) {
+        return Response.json(
+          { message: 'You do not have permission to access this scratchpad' },
+          { status: 403 },
+        );
+      }
     }
 
     const body = await req.json();
@@ -118,7 +143,10 @@ export const POST = async (
 
     await db.insert(scratchpadVersions).values(newVersion);
 
-    return Response.json({ success: true, version: newVersion }, { status: 201 });
+    return Response.json(
+      { success: true, version: newVersion },
+      { status: 201 },
+    );
   } catch (err: any) {
     console.error('Error creating scratchpad version:', err);
     return Response.json(

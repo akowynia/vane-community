@@ -23,11 +23,22 @@ export const POST = async (
     });
 
     if (!sketch) {
-      return Response.json({ message: 'Scratchpad not found.' }, { status: 404 });
+      return Response.json(
+        { message: 'Scratchpad not found.' },
+        { status: 404 },
+      );
     }
 
-    if (instanceMode === 'multi' && user && user.role !== 'admin' && sketch.userId !== user.id) {
-      return Response.json({ message: 'You do not have permission to access this scratchpad.' }, { status: 403 });
+    if (instanceMode === 'multi') {
+      if (!user) {
+        return Response.json({ message: 'Login required.' }, { status: 401 });
+      }
+      if (user.role !== 'admin' && sketch.userId !== user.id) {
+        return Response.json(
+          { message: 'You do not have permission to access this scratchpad.' },
+          { status: 403 },
+        );
+      }
     }
 
     const targetVersion = await db.query.scratchpadVersions.findFirst({
@@ -38,7 +49,10 @@ export const POST = async (
     });
 
     if (!targetVersion) {
-      return Response.json({ message: 'The specified version does not exist.' }, { status: 404 });
+      return Response.json(
+        { message: 'The specified version does not exist.' },
+        { status: 404 },
+      );
     }
 
     const now = new Date().toISOString();

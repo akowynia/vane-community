@@ -1,11 +1,29 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import providerQueueManager from '@/lib/queue';
+import {
+  canViewQueueProvider,
+  sanitizeQueueStateForUser,
+  sanitizeQueueTaskForUser,
+  sanitizeQueuesForUser,
+} from '@/lib/queue/access';
 import { QueueManagerEvent } from '@/lib/queue/types';
+import { resolveRequestUser } from '@/lib/security/rbac';
+import configManager from '@/lib/config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const user = await resolveRequestUser(req);
+  const instanceMode = configManager.getConfig('instanceMode', 'single');
+
+  if (instanceMode === 'multi' && !user) {
+    return NextResponse.json(
+      { error: 'Authentication required' },
+      { status: 401 },
+    );
+  }
+
   const responseStream = new TransformStream();
   const writer = responseStream.writable.getWriter();
   const encoder = new TextEncoder();
@@ -29,8 +47,12 @@ export async function GET(req: NextRequest) {
     } catch {}
   };
 
-  // 1. Send initial state immediately
-  const initialQueues = providerQueueManager.getAllQueuesState();
+  // 1. Send initial state immediately (filtered & sanitized per user)
+  const initialQueues = sanitizeQueuesForUser(
+    providerQueueManager.getAllQueuesState(),
+    user,
+    instanceMode,
+  );
   await safeWrite(
     `data: ${JSON.stringify({ type: 'initial_state', queues: initialQueues, timestamp: Date.now() })}\n\n`,
   );
@@ -46,9 +68,28 @@ export async function GET(req: NextRequest) {
 
   // 3. Subscribe to queue events
   const onQueueEvent = (event: QueueManagerEvent) => {
-    const allQueues = providerQueueManager.getAllQueuesState();
+    const providerType = event.state?.providerType || event.task?.providerType;
+    if (!canViewQueueProvider(user, instanceMode, event.providerId, providerType)) {
+      return;
+    }
+
+    const sanitizedEvent: QueueManagerEvent = {
+      ...event,
+      task: event.task
+        ? sanitizeQueueTaskForUser(event.task, user, instanceMode)
+        : undefined,
+      state: event.state
+        ? sanitizeQueueStateForUser(event.state, user, instanceMode)
+        : undefined,
+    };
+
+    const allQueues = sanitizeQueuesForUser(
+      providerQueueManager.getAllQueuesState(),
+      user,
+      instanceMode,
+    );
     safeWrite(
-      `data: ${JSON.stringify({ ...event, allQueues })}\n\n`,
+      `data: ${JSON.stringify({ ...sanitizedEvent, allQueues })}\n\n`,
     );
   };
 

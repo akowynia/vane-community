@@ -1,4 +1,4 @@
-import { ArrowRight, Search, Square } from 'lucide-react';
+import { ArrowRight, Search, Square, Files, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
 import Sources from './MessageInputActions/Sources';
@@ -10,6 +10,9 @@ import { useChat } from '@/lib/hooks/useChat';
 import { useTranslation } from '@/lib/i18n';
 import BatchSearchTrigger from './BatchSearch/BatchSearchTrigger';
 import BatchSearchModal from './BatchSearch/BatchSearchModal';
+import ArtifactModeSelector, {
+  ActiveArtifactModePill,
+} from './Artifacts/ArtifactModeSelector';
 
 const MessageInput = () => {
   const {
@@ -18,8 +21,16 @@ const MessageInput = () => {
     stopGenerating,
     inputMessage,
     setInputMessage,
+    artifactsBetaEnabled,
+    artifacts,
+    targetArtifactId,
+    setTargetArtifactId,
   } = useChat();
   const { t } = useTranslation();
+
+  const targetArtifact = targetArtifactId
+    ? artifacts.find((a) => a.id === targetArtifactId)
+    : null;
 
   const [message, setMessage] = useState('');
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -77,6 +88,29 @@ const MessageInput = () => {
       className="w-full"
     >
       <div className="flex flex-col bg-light-secondary/90 dark:bg-[#181513]/90 backdrop-blur-md px-4 pt-4 pb-3 rounded-2xl w-full border border-light-200 dark:border-[#2e2720] shadow-xl shadow-black/25 transition-all duration-200 focus-within:border-light-300 dark:focus-within:border-[#b8864d]/60 dark:focus-within:ring-1 dark:focus-within:ring-[#b8864d]/30">
+        {artifactsBetaEnabled && <ActiveArtifactModePill />}
+        {artifactsBetaEnabled && targetArtifact && (
+          <div className="mb-2 flex items-center justify-between gap-2 px-2.5 py-1 rounded-xl bg-[#b8864d]/15 border border-[#b8864d]/35 text-xs text-black dark:text-[#f3d5ab]">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Files className="w-3.5 h-3.5 text-[#b8864d] shrink-0" />
+              <span className="truncate font-medium">
+                {t('artifacts.targetingPill', { title: targetArtifact.title }) ||
+                  `Updating artifact: ${targetArtifact.title}`}
+              </span>
+              <span className="text-[10px] font-mono uppercase opacity-75">
+                ({targetArtifact.kind} v{targetArtifact.currentVersion})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTargetArtifactId(null)}
+              className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 shrink-0"
+              title={t('common.close') || 'Clear target'}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
         <div className="flex flex-row items-start space-x-2.5">
           <Search className="w-5 h-5 mt-1 text-black/40 dark:text-stone-400 shrink-0" />
           <TextareaAutosize
@@ -91,6 +125,9 @@ const MessageInput = () => {
         <div className="flex flex-row items-center justify-between mt-3 pt-2 border-t border-light-200/50 dark:border-[#28221b]/70">
           <div className="flex flex-row items-center space-x-1.5">
             <Optimization position="top" align="left" />
+            {artifactsBetaEnabled && (
+              <ArtifactModeSelector position="top" align="left" />
+            )}
             <BatchSearchTrigger position="top" />
           </div>
           <div className="flex flex-row items-center space-x-2">

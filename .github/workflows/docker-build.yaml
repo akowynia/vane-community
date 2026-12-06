@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       git_ref:
-        description: 'Git branch, tag or commit SHA to build (e.g. v1.0.0, master)'
+        description: 'Git branch, tag or commit SHA to build (e.g. v1.0.0, master, dev)'
         required: false
         default: 'master'
       release_version:
@@ -19,6 +19,7 @@ on:
   push:
     branches:
       - master
+      - dev
       - canary
     tags:
       - 'v*'
@@ -44,12 +45,33 @@ jobs:
       - name: Compute build parameters
         id: detect
         shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          INPUT_REF: ${{ inputs.git_ref }}
+          INPUT_VERSION: ${{ inputs.release_version }}
+          INPUT_LATEST: ${{ inputs.publish_latest }}
         run: |
-          EVENT="${{ github.event_name }}"
-          REF="${{ github.ref }}"
-          INPUT_REF="${{ inputs.git_ref }}"
-          INPUT_VERSION="${{ inputs.release_version }}"
-          INPUT_LATEST="${{ inputs.publish_latest }}"
+          set -euo pipefail
+
+          if [ -n "$INPUT_REF" ]; then
+            if [[ ! "$INPUT_REF" =~ ^[A-Za-z0-9._/-]+$ ]] || [[ "$INPUT_REF" == *".."* ]] || [[ "$INPUT_REF" == -* ]]; then
+              echo "Invalid git_ref input" >&2
+              exit 1
+            fi
+          fi
+
+          if [ -n "$INPUT_VERSION" ]; then
+            if [[ ! "$INPUT_VERSION" =~ ^[A-Za-z0-9._+-]+$ ]] || [[ "$INPUT_VERSION" == -* ]]; then
+              echo "Invalid release_version input" >&2
+              exit 1
+            fi
+          fi
+
+          if [ -n "$INPUT_LATEST" ] && [ "$INPUT_LATEST" != "true" ] && [ "$INPUT_LATEST" != "false" ]; then
+            echo "Invalid publish_latest input" >&2
+            exit 1
+          fi
 
           TARGET_REF="$REF"
           if [ "$EVENT" = "workflow_dispatch" ] && [ -n "$INPUT_REF" ]; then
@@ -71,6 +93,8 @@ jobs:
             PUBLISH_LATEST="true"
           elif [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/canary" ]; then
             BUILD_TYPE="canary"
+          elif [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/dev" ]; then
+            BUILD_TYPE="beta"
           elif [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/master" ]; then
             BUILD_TYPE="master"
             PUBLISH_LATEST="true"
@@ -78,19 +102,21 @@ jobs:
             if [ -n "$INPUT_VERSION" ]; then
               BUILD_TYPE="release"
               VERSION_RAW="$INPUT_VERSION"
-              PUBLISH_LATEST="$INPUT_LATEST"
+              PUBLISH_LATEST="${INPUT_LATEST:-false}"
             elif [[ "$TARGET_REF" == v* ]] || [[ "$TARGET_REF" == refs/tags/v* ]] || [[ "$TARGET_REF" == vane-community-* ]]; then
               BUILD_TYPE="release"
               VERSION_RAW="${TARGET_REF#refs/tags/}"
-              PUBLISH_LATEST="$INPUT_LATEST"
+              PUBLISH_LATEST="${INPUT_LATEST:-false}"
             elif [ "$TARGET_REF" = "canary" ] || [ "$TARGET_REF" = "refs/heads/canary" ]; then
               BUILD_TYPE="canary"
+            elif [ "$TARGET_REF" = "dev" ] || [ "$TARGET_REF" = "refs/heads/dev" ]; then
+              BUILD_TYPE="beta"
             elif [ "$TARGET_REF" = "master" ] || [ "$TARGET_REF" = "refs/heads/master" ]; then
               BUILD_TYPE="master"
               PUBLISH_LATEST="true"
             else
               BUILD_TYPE="master"
-              PUBLISH_LATEST="$INPUT_LATEST"
+              PUBLISH_LATEST="${INPUT_LATEST:-false}"
             fi
           fi
 
@@ -111,16 +137,20 @@ jobs:
             TAG_ID="${VERSION_CLEAN:-$VERSION_RAW}"
           elif [ "$BUILD_TYPE" = "canary" ]; then
             TAG_ID="canary"
+          elif [ "$BUILD_TYPE" = "beta" ]; then
+            TAG_ID="beta"
           else
             TAG_ID="latest"
           fi
 
-          echo "build_type=$BUILD_TYPE" >> $GITHUB_OUTPUT
-          echo "git_ref=$TARGET_REF" >> $GITHUB_OUTPUT
-          echo "tag_id=$TAG_ID" >> $GITHUB_OUTPUT
-          echo "version_raw=$VERSION_RAW" >> $GITHUB_OUTPUT
-          echo "version_clean=$VERSION_CLEAN" >> $GITHUB_OUTPUT
-          echo "publish_latest=$PUBLISH_LATEST" >> $GITHUB_OUTPUT
+          {
+            echo "build_type=$BUILD_TYPE"
+            echo "git_ref=$TARGET_REF"
+            echo "tag_id=$TAG_ID"
+            echo "version_raw=$VERSION_RAW"
+            echo "version_clean=$VERSION_CLEAN"
+            echo "publish_latest=$PUBLISH_LATEST"
+          } >> "$GITHUB_OUTPUT"
 
   build-amd64:
     needs: [prep]
@@ -152,23 +182,26 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build and push AMD64 Docker image
+        env:
+          DOCKERFILE: ${{ matrix.variant.dockerfile }}
+          VARIANT: ${{ matrix.variant.name }}
+          TAG_ID: ${{ needs.prep.outputs.tag_id }}
+          BUILD_TYPE: ${{ needs.prep.outputs.build_type }}
         run: |
-          DOCKERFILE="${{ matrix.variant.dockerfile }}"
-          VARIANT="${{ matrix.variant.name }}"
-          TAG_ID="${{ needs.prep.outputs.tag_id }}"
+          set -euo pipefail
           IMAGE_TAG="akowynia/vane-community:${VARIANT}-${TAG_ID}-amd64"
 
-          EXTRA_TAGS=""
-          if [ "${{ needs.prep.outputs.build_type }}" = "master" ]; then
-            EXTRA_TAGS="-t akowynia/vane-community:${VARIANT}-amd64"
+          EXTRA_ARGS=()
+          if [ "$BUILD_TYPE" = "master" ]; then
+            EXTRA_ARGS+=(-t "akowynia/vane-community:${VARIANT}-amd64")
           fi
 
           docker buildx build --platform linux/amd64 \
-            --cache-from=type=registry,ref=akowynia/vane-community:${VARIANT}-amd64 \
+            --cache-from="type=registry,ref=akowynia/vane-community:${VARIANT}-amd64" \
             --cache-to=type=inline \
             --provenance false \
             -f "$DOCKERFILE" \
-            -t "$IMAGE_TAG" $EXTRA_TAGS \
+            -t "$IMAGE_TAG" "${EXTRA_ARGS[@]}" \
             --push .
 
   build-arm64:
@@ -201,23 +234,26 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build and push ARM64 Docker image
+        env:
+          DOCKERFILE: ${{ matrix.variant.dockerfile }}
+          VARIANT: ${{ matrix.variant.name }}
+          TAG_ID: ${{ needs.prep.outputs.tag_id }}
+          BUILD_TYPE: ${{ needs.prep.outputs.build_type }}
         run: |
-          DOCKERFILE="${{ matrix.variant.dockerfile }}"
-          VARIANT="${{ matrix.variant.name }}"
-          TAG_ID="${{ needs.prep.outputs.tag_id }}"
+          set -euo pipefail
           IMAGE_TAG="akowynia/vane-community:${VARIANT}-${TAG_ID}-arm64"
 
-          EXTRA_TAGS=""
-          if [ "${{ needs.prep.outputs.build_type }}" = "master" ]; then
-            EXTRA_TAGS="-t akowynia/vane-community:${VARIANT}-arm64"
+          EXTRA_ARGS=()
+          if [ "$BUILD_TYPE" = "master" ]; then
+            EXTRA_ARGS+=(-t "akowynia/vane-community:${VARIANT}-arm64")
           fi
 
           docker buildx build --platform linux/arm64 \
-            --cache-from=type=registry,ref=akowynia/vane-community:${VARIANT}-arm64 \
+            --cache-from="type=registry,ref=akowynia/vane-community:${VARIANT}-arm64" \
             --cache-to=type=inline \
             --provenance false \
             -f "$DOCKERFILE" \
-            -t "$IMAGE_TAG" $EXTRA_TAGS \
+            -t "$IMAGE_TAG" "${EXTRA_ARGS[@]}" \
             --push .
 
   manifest:
@@ -234,13 +270,15 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Create and push multi-arch manifests
+        env:
+          VARIANT: ${{ matrix.variant }}
+          BUILD_TYPE: ${{ needs.prep.outputs.build_type }}
+          TAG_ID: ${{ needs.prep.outputs.tag_id }}
+          VERSION_RAW: ${{ needs.prep.outputs.version_raw }}
+          VERSION_CLEAN: ${{ needs.prep.outputs.version_clean }}
+          PUBLISH_LATEST: ${{ needs.prep.outputs.publish_latest }}
         run: |
-          VARIANT="${{ matrix.variant }}"
-          BUILD_TYPE="${{ needs.prep.outputs.build_type }}"
-          TAG_ID="${{ needs.prep.outputs.tag_id }}"
-          VERSION_RAW="${{ needs.prep.outputs.version_raw }}"
-          VERSION_CLEAN="${{ needs.prep.outputs.version_clean }}"
-          PUBLISH_LATEST="${{ needs.prep.outputs.publish_latest }}"
+          set -euo pipefail
 
           AMD64_IMAGE="akowynia/vane-community:${VARIANT}-${TAG_ID}-amd64"
           ARM64_IMAGE="akowynia/vane-community:${VARIANT}-${TAG_ID}-arm64"
@@ -260,6 +298,20 @@ jobs:
             fi
             if [ "$VARIANT" = "mcp" ]; then
               push_manifest "akowynia/vane-community:mcp-canary"
+            fi
+
+          elif [ "$BUILD_TYPE" = "beta" ]; then
+            push_manifest "akowynia/vane-community:${VARIANT}-beta"
+            if [ "$VARIANT" = "full" ]; then
+              push_manifest "akowynia/vane-community:beta"
+              push_manifest "akowynia/vane-community:dev"
+            fi
+            if [ "$VARIANT" = "slim" ]; then
+              push_manifest "akowynia/vane-community:slim-dev"
+            fi
+            if [ "$VARIANT" = "mcp" ]; then
+              push_manifest "akowynia/vane-community:mcp-beta"
+              push_manifest "akowynia/vane-community:mcp-dev"
             fi
 
           elif [ "$BUILD_TYPE" = "release" ]; then

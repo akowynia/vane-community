@@ -24,6 +24,7 @@ const ALLOWED_CONFIG_KEYS = new Set([
   'preferences.showNewsWidget',
   'preferences.pdfExportStyle',
   'preferences.pdfShowBranding',
+  'preferences.modelSelectorStyle',
   'personalization.systemInstructions',
   'search.searxngURL',
   'search.braveApiKey',
@@ -42,14 +43,20 @@ const ALLOWED_CONFIG_KEYS = new Set([
   'guestSettings.tokenLimitPerMonth',
   'guestSettings.maxTokensPerRequest',
   'guestSettings.qualityModeMaxTokens',
+  'guestSettings.allowedProviders',
+  'guestSettings.allowedModels',
+  'guestSettings.modelLimits',
   'globalLimits.tokenLimit5h',
   'globalLimits.tokenLimitWeekly',
   'globalLimits.tokenLimitPerDay',
   'globalLimits.tokenLimitPerMonth',
   'globalLimits.maxTokensPerRequest',
   'globalLimits.qualityModeMaxTokens',
+  'globalLimits.modelLimits',
+  'disabledModels',
   'beta.enablePresentations',
   'beta.enablePresentonBeta',
+  'beta.enableArtifactsBeta',
   'beta.presentations',
   'auth.adminPassword',
   'mcpServers',
@@ -152,6 +159,7 @@ class ConfigManager {
     beta: {
       enablePresentations: true,
       enablePresentonBeta: true,
+      enableArtifactsBeta: false,
     },
   };
   uiConfigSections: UIConfigSections = {
@@ -307,6 +315,26 @@ class ConfigManager {
         default: true,
         scope: 'client',
       },
+      {
+        name: 'Chat Model Selector View',
+        key: 'modelSelectorStyle',
+        type: 'select',
+        options: [
+          {
+            name: 'Compact List (Dropdown)',
+            value: 'dropdown',
+          },
+          {
+            name: 'Modal Dialog (Grid & Filters)',
+            value: 'modal',
+          },
+        ],
+        required: false,
+        description:
+          'Choose how the AI model picker is displayed during chat (compact dropdown list or full modal dialog with provider tabs and limits).',
+        default: 'dropdown',
+        scope: 'client',
+      },
     ],
     personalization: [
       {
@@ -355,6 +383,16 @@ class ConfigManager {
         default: true,
         scope: 'client',
       },
+      {
+        name: 'Chat Artifacts & Document Studio',
+        key: 'enableArtifactsBeta',
+        type: 'switch',
+        required: false,
+        description:
+          'Enable experimental Chat Artifacts studio with live streaming documents, multiple creation modes, and multi-format export (DOCX, XLSX, PPTX, PDF, HTML, MD).',
+        default: false,
+        scope: 'client',
+      },
     ],
   };
 
@@ -399,7 +437,10 @@ class ConfigManager {
       try {
         fs.mkdirSync(configDir, { recursive: true });
       } catch (err) {
-        console.error(`Failed to create config directory at ${configDir}:`, err);
+        console.error(
+          `Failed to create config directory at ${configDir}:`,
+          err,
+        );
       }
     }
 
@@ -555,7 +596,10 @@ class ConfigManager {
       try {
         fs.mkdirSync(configDir, { recursive: true });
       } catch (err) {
-        console.error(`Failed to create config directory at ${configDir}:`, err);
+        console.error(
+          `Failed to create config directory at ${configDir}:`,
+          err,
+        );
       }
     }
 
@@ -568,7 +612,10 @@ class ConfigManager {
           JSON.stringify(this.currentConfig, null, 2),
         );
       } catch (writeErr) {
-        console.error(`Failed to write initial config file at ${this.configPath}:`, writeErr);
+        console.error(
+          `Failed to write initial config file at ${this.configPath}:`,
+          writeErr,
+        );
       }
     } else {
       try {
@@ -636,10 +683,14 @@ class ConfigManager {
       config.beta = {
         enablePresentations: false,
         enablePresentonBeta: false,
+        enableArtifactsBeta: false,
       };
     } else {
       if (config.beta.enablePresentonBeta === undefined) {
         config.beta.enablePresentonBeta = false;
+      }
+      if (config.beta.enableArtifactsBeta === undefined) {
+        config.beta.enableArtifactsBeta = false;
       }
     }
     return config;
@@ -665,11 +716,15 @@ class ConfigManager {
         hash: '',
       };
 
+      const envOverriddenKeys = new Set<string>();
+
       provider.fields.forEach((field) => {
+        const envVal = getEnvWithAliases(field.env);
+        if (envVal) {
+          envOverriddenKeys.add(field.key);
+        }
         let val =
-          getEnvWithAliases(field.env) ||
-          field.default ||
-          ''; /* Env var must exist for providers */
+          envVal || field.default || ''; /* Env var must exist for providers */
         if (
           (field.key === 'baseURL' ||
             field.key.toLowerCase().includes('url')) &&
@@ -706,10 +761,15 @@ class ConfigManager {
             (p) => p.type === provider.key,
           );
           if (sameTypeProvider) {
-            sameTypeProvider.config = {
+            const mergedConfig: Record<string, any> = {
               ...sameTypeProvider.config,
-              ...newProvider.config,
             };
+            for (const [k, v] of Object.entries(newProvider.config)) {
+              if (envOverriddenKeys.has(k) || mergedConfig[k] === undefined) {
+                mergedConfig[k] = v;
+              }
+            }
+            sameTypeProvider.config = mergedConfig;
             sameTypeProvider.hash = hashObj(sameTypeProvider.config);
           } else {
             newProviders.push(newProvider);
@@ -852,6 +912,12 @@ class ConfigManager {
           `Theme must be one of: ${Array.from(allowedThemes).join(', ')}.`,
         );
       }
+    } else if (key === 'preferences.modelSelectorStyle') {
+      if (val !== 'dropdown' && val !== 'modal') {
+        throw new Error(
+          'Model selector style must be either "dropdown" or "modal".',
+        );
+      }
     } else if (key === 'preferences.language') {
       if (typeof val !== 'string' || !ALLOWED_LANGUAGES.has(val)) {
         throw new Error(`Unsupported language code: "${val}".`);
@@ -868,6 +934,7 @@ class ConfigManager {
       key === 'preferences.showNewsWidget' ||
       key === 'beta.enablePresentations' ||
       key === 'beta.enablePresentonBeta' ||
+      key === 'beta.enableArtifactsBeta' ||
       key === 'beta.presentations'
     ) {
       if (typeof val !== 'boolean') {
@@ -909,12 +976,70 @@ class ConfigManager {
       }
     } else if (key === 'auth.adminPassword') {
       if (typeof val !== 'string' || val.length < 8) {
-        throw new Error('Administrator password must be at least 8 characters long.');
+        throw new Error(
+          'Administrator password must be at least 8 characters long.',
+        );
       }
       if (!this.currentConfig.auth) this.currentConfig.auth = {};
       this.currentConfig.auth.adminPasswordHash = hashPassword(val);
       this.saveConfig();
       return;
+    } else if (key === 'disabledModels') {
+      if (
+        !Array.isArray(val) ||
+        !val.every((item) => typeof item === 'string')
+      ) {
+        throw new Error(
+          'disabledModels must be an array of string model keys.',
+        );
+      }
+      val = Array.from(
+        new Set(val.map((m: string) => m.trim()).filter(Boolean)),
+      );
+    } else if (
+      key === 'globalLimits.modelLimits' ||
+      key === 'guestSettings.modelLimits'
+    ) {
+      if (typeof val !== 'object' || val === null || Array.isArray(val)) {
+        throw new Error(`${key} must be an object.`);
+      }
+      const sanitizedModelLimits: Record<string, any> = {};
+      for (const [mKey, limitObj] of Object.entries(val)) {
+        if (!mKey || typeof limitObj !== 'object' || limitObj === null)
+          continue;
+        const sLimit: Record<string, any> = {};
+        for (const limitField of [
+          'tokenLimit5h',
+          'tokenLimitWeekly',
+          'tokenLimitPerDay',
+          'maxTokensPerRequest',
+        ]) {
+          const rawNum = (limitObj as any)[limitField];
+          if (rawNum !== undefined && rawNum !== null && rawNum !== '') {
+            const parsed = Number(rawNum);
+            if (Number.isFinite(parsed) && parsed >= 0) {
+              sLimit[limitField] = Math.floor(parsed);
+            }
+          } else if (rawNum === null) {
+            sLimit[limitField] = null;
+          }
+        }
+        sanitizedModelLimits[mKey] = sLimit;
+      }
+      val = sanitizedModelLimits;
+    } else if (
+      key === 'guestSettings.allowedProviders' ||
+      key === 'guestSettings.allowedModels'
+    ) {
+      if (
+        !Array.isArray(val) ||
+        !val.every((item) => typeof item === 'string')
+      ) {
+        throw new Error(`${key} must be an array of strings.`);
+      }
+      val = Array.from(
+        new Set(val.map((item: string) => item.trim()).filter(Boolean)),
+      );
     } else if (
       key.startsWith('globalLimits.') ||
       key.startsWith('guestSettings.')
@@ -1129,6 +1254,13 @@ class ConfigManager {
     }
 
     this.saveConfig();
+
+    try {
+      const { clearSetupToken } = require('@/lib/security/setupToken');
+      clearSetupToken();
+    } catch {
+      // Best-effort cleanup
+    }
   }
 
   public getUIConfigSections(): UIConfigSections {
@@ -1193,7 +1325,9 @@ class ConfigManager {
 
   public setAdminPassword(password: string) {
     if (!password || password.length < 8) {
-      throw new Error('Administrator password must contain at least 8 characters.');
+      throw new Error(
+        'Administrator password must contain at least 8 characters.',
+      );
     }
     if (!this.currentConfig.auth) this.currentConfig.auth = {};
     this.currentConfig.auth.adminPasswordHash = hashPassword(password);

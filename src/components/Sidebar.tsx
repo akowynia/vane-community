@@ -13,6 +13,7 @@ import {
   NotebookPen,
   KeyRound,
   Layers,
+  Files,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSelectedLayoutSegments, useRouter, usePathname } from 'next/navigation';
@@ -21,8 +22,10 @@ import Layout from './Layout';
 import SettingsButton from './Settings/SettingsButton';
 import AccessControlDialog from './Settings/AccessControlDialog';
 import LoginDialog from './Auth/LoginDialog';
+import AuthGateScreen from './Auth/AuthGateScreen';
 import { useTranslation } from '@/lib/i18n';
 import { useChat } from '@/lib/hooks/useChat';
+import { getEnableArtifactsBeta } from '@/lib/config/clientRegistry';
 import VaneLogo from './VaneLogo';
 import { toast } from 'sonner';
 import QueueTrigger from './Queue/QueueTrigger';
@@ -31,7 +34,13 @@ const VerticalIconContainer = ({ children }: { children: ReactNode }) => {
   return <div className="flex flex-col items-center w-full space-y-2">{children}</div>;
 };
 
-const Sidebar = ({ children }: { children: React.ReactNode }) => {
+const Sidebar = ({
+  children,
+  initialAuthRequired = false,
+}: {
+  children: React.ReactNode;
+  initialAuthRequired?: boolean;
+}) => {
   const segments = useSelectedLayoutSegments();
   const pathname = usePathname();
   const { t } = useTranslation();
@@ -44,6 +53,9 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
   >('users');
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [authLoaded, setAuthLoaded] = useState(false);
+  const [authRequired, setAuthRequired] = useState(initialAuthRequired);
+  const [artifactsBetaEnabled, setArtifactsBetaEnabled] = useState(false);
   const [currentUser, setCurrentUser] = useState<{
     id: string;
     username: string;
@@ -72,11 +84,17 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
       }
     };
 
+    const handleOpenLogin = () => {
+      setIsLoginOpen(true);
+    };
+
     window.addEventListener('open-access-control', handleOpenAccessControl);
     window.addEventListener('open-settings', handleOpenSettings);
+    window.addEventListener('open-login-dialog', handleOpenLogin);
     return () => {
       window.removeEventListener('open-access-control', handleOpenAccessControl);
       window.removeEventListener('open-settings', handleOpenSettings);
+      window.removeEventListener('open-login-dialog', handleOpenLogin);
     };
   }, []);
 
@@ -85,25 +103,51 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
       const res = await fetch('/api/auth/me');
       if (res.ok) {
         const data = await res.json();
-        setCurrentUser(data.user || null);
-        if (data.instanceMode) {
-          setInstanceMode(data.instanceMode);
-        }
+        const mode = data.instanceMode || 'single';
+        const userObj = data.user || null;
+        setCurrentUser(userObj);
+        setInstanceMode(mode);
+        setAuthRequired(mode === 'multi' && !userObj);
       } else {
         setCurrentUser(null);
       }
     } catch {
       setCurrentUser(null);
+    } finally {
+      setAuthLoaded(true);
     }
   };
 
   useEffect(() => {
     fetchCurrentUser();
+    const syncArtifactsBeta = () => {
+      setArtifactsBetaEnabled(getEnableArtifactsBeta());
+    };
+    syncArtifactsBeta();
+    window.addEventListener('client-config-changed', syncArtifactsBeta);
+    window.addEventListener('storage', syncArtifactsBeta);
+    window.addEventListener('auth-changed', fetchCurrentUser);
+    return () => {
+      window.removeEventListener('client-config-changed', syncArtifactsBeta);
+      window.removeEventListener('storage', syncArtifactsBeta);
+      window.removeEventListener('auth-changed', fetchCurrentUser);
+    };
   }, []);
 
   const isSoloMode = instanceMode === 'single';
+  const isGuestUser =
+    authLoaded && instanceMode === 'multi' && currentUser?.role === 'guest';
+  const isAuthenticatedAccount =
+    isSoloMode || Boolean(currentUser && currentUser.role !== 'guest');
   const isAdmin = currentUser?.role === 'admin' || (isSoloMode && !currentUser);
+  const canViewQueue = authLoaded && !authRequired && (isSoloMode || Boolean(currentUser));
   const isHomeActive = segments.length === 0 || segments.includes('c');
+
+  useEffect(() => {
+    if (authLoaded && authRequired && pathname && pathname !== '/') {
+      router.replace('/');
+    }
+  }, [authLoaded, authRequired, pathname, router]);
 
   const handleStartNewChat = () => {
     resetChat();
@@ -112,58 +156,77 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const navLinks = [
-    {
-      icon: Compass,
-      href: '/discover',
-      active: segments.includes('discover'),
-      label: t('navigation.discover'),
-    },
-    {
-      icon: Waypoints,
-      href: '/waypoints',
-      active: segments.includes('waypoints'),
-      label: t('navigation.waypoints') || 'Waypoints',
-    },
-    {
-      icon: NotebookPen,
-      href: '/scratchpad',
-      active: segments.includes('scratchpad'),
-      label: t('navigation.scratchpad') || 'Scratchpad',
-    },
-    {
-      icon: Layers,
-      href: '/batch-search',
-      active: segments.includes('batch-search'),
-      label: t('navigation.batchSearch') || 'Batch Search',
-    },
-    ...(currentUser || isSoloMode
-      ? [
-          {
-            icon: KeyRound,
-            href: '/api-access',
-            active: segments.includes('api-access'),
-            label: t('navigation.apiAccess') || 'API Access',
-          },
-        ]
-      : []),
-    ...(isAdmin
-      ? [
-          {
-            icon: LayoutGrid,
-            href: '/statistics',
-            active: segments.includes('statistics'),
-            label: t('navigation.stats'),
-          },
-        ]
-      : []),
-    {
-      icon: Folder,
-      href: '/library',
-      active: segments.includes('library'),
-      label: t('navigation.library'),
-    },
-  ];
+  const navLinks: Array<{
+    icon: React.ComponentType<any>;
+    href: string;
+    active: boolean;
+    label: string;
+    badge?: string;
+  }> = authRequired
+    ? []
+    : [
+        ...(artifactsBetaEnabled && isAuthenticatedAccount
+          ? [
+              {
+                icon: Files,
+                href: '/artifacts',
+                active: segments.includes('artifacts'),
+                label: t('navigation.artifacts') || 'Artifacts',
+                badge: t('common.beta') || 'BETA',
+              },
+            ]
+          : []),
+        {
+          icon: Compass,
+          href: '/discover',
+          active: segments.includes('discover'),
+          label: t('navigation.discover'),
+        },
+        {
+          icon: Waypoints,
+          href: '/waypoints',
+          active: segments.includes('waypoints'),
+          label: t('navigation.waypoints') || 'Waypoints',
+        },
+        ...(isAuthenticatedAccount
+          ? [
+              {
+                icon: NotebookPen,
+                href: '/scratchpad',
+                active: segments.includes('scratchpad'),
+                label: t('navigation.scratchpad') || 'Scratchpad',
+              },
+              {
+                icon: Layers,
+                href: '/batch-search',
+                active: segments.includes('batch-search'),
+                label: t('navigation.batchSearch') || 'Batch Search',
+              },
+              {
+                icon: KeyRound,
+                href: '/api-access',
+                active: segments.includes('api-access'),
+                label: t('navigation.apiAccess') || 'API Access',
+              },
+            ]
+          : []),
+        ...(isAdmin
+          ? [
+              {
+                icon: LayoutGrid,
+                href: '/statistics',
+                active: segments.includes('statistics'),
+                label: t('navigation.stats'),
+              },
+            ]
+          : []),
+        {
+          icon: Folder,
+          href: '/library',
+          active: segments.includes('library'),
+          label: t('navigation.library'),
+        },
+      ];
 
   return (
     <div>
@@ -189,131 +252,142 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
 
         {/* Scrollable Navigation Rail */}
         <div className="flex-1 w-full overflow-y-auto overflow-x-hidden px-2 py-1 min-h-0 space-y-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          {/* New query button - also acts as Home */}
-          <Link
-            href="/"
-            onClick={handleStartNewChat}
-            title={
-              t('navigation.newQuery') ||
-              t('chat.startNewChat') ||
-              'New Query'
-            }
-            className={cn(
-              'flex flex-col items-center justify-center w-full py-2 px-1 rounded-xl transition duration-200 group shadow-sm active:scale-95',
-              isHomeActive
-                ? 'bg-gradient-to-b from-[#b8864d]/30 to-[#b8864d]/15 border border-[#b8864d]/70 text-black dark:text-[#f3d5ab] shadow-sm shadow-[#b8864d]/10'
-                : 'bg-gradient-to-b from-[#b8864d]/25 to-[#b8864d]/10 hover:from-[#b8864d]/35 hover:to-[#b8864d]/20 border border-[#b8864d]/40 hover:border-[#b8864d]/70 text-black dark:text-[#f3d5ab]',
-            )}
-          >
-            <Plus size={19} className="group-hover:scale-110 transition-transform duration-200 text-[#b8864d]" />
-            <span className="text-[9px] font-medium tracking-tight mt-1 text-center leading-tight">
-              {t('navigation.newQuery') ||
-                t('chat.startNewChat') ||
-                'New Query'}
-            </span>
-          </Link>
-
-          {/* Navigation Links */}
-          <VerticalIconContainer>
-            {navLinks.map((link, i) => (
+          {!authRequired && (
+            <>
+              {/* New query button - also acts as Home */}
               <Link
-                key={i}
-                href={link.href}
-                onClick={() => {
-                  if (link.href === '/') {
-                    handleStartNewChat();
-                  }
-                }}
-                title={link.label}
+                href="/"
+                onClick={handleStartNewChat}
+                title={
+                  t('navigation.newQuery') ||
+                  t('chat.startNewChat') ||
+                  'New Query'
+                }
                 className={cn(
-                  'group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl transition duration-200',
-                  link.active
-                    ? 'text-black dark:text-[#f3d5ab] bg-light-200 dark:bg-[#221c15] border border-transparent dark:border-[#382d20]'
-                    : 'text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310]',
+                  'flex flex-col items-center justify-center w-full py-2 px-1 rounded-xl transition duration-200 group shadow-sm active:scale-95',
+                  isHomeActive
+                    ? 'bg-gradient-to-b from-[#b8864d]/30 to-[#b8864d]/15 border border-[#b8864d]/70 text-black dark:text-[#f3d5ab] shadow-sm shadow-[#b8864d]/10'
+                    : 'bg-gradient-to-b from-[#b8864d]/25 to-[#b8864d]/10 hover:from-[#b8864d]/35 hover:to-[#b8864d]/20 border border-[#b8864d]/40 hover:border-[#b8864d]/70 text-black dark:text-[#f3d5ab]',
                 )}
               >
-                <link.icon
-                  size={20}
-                  className={cn(
-                    !link.active && 'group-hover:scale-110',
-                    'transition-transform duration-200',
-                  )}
-                />
-                <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
-                  {link.label}
+                <Plus size={19} className="group-hover:scale-110 transition-transform duration-200 text-[#b8864d]" />
+                <span className="text-[9px] font-medium tracking-tight mt-1 text-center leading-tight">
+                  {t('navigation.newQuery') ||
+                    t('chat.startNewChat') ||
+                    'New Query'}
                 </span>
               </Link>
-            ))}
 
-            {/* Settings Item in rail */}
-            {isAdmin ? (
-              <SettingsButton
-                className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
-              >
-                <Settings
-                  size={20}
-                  className="group-hover:scale-110 group-hover:rotate-45 transition-transform duration-200"
-                />
-                <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
-                  {t('navigation.settings')}
-                </span>
-              </SettingsButton>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  toast.error(
-                    t('auth.loginRequiredAdmin') ||
-                      'Admin login required to access settings.',
-                  );
-                  setIsLoginOpen(true);
-                }}
-                title={t('navigation.settings')}
-                className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
-              >
-                <Settings
-                  size={20}
-                  className="group-hover:scale-110 group-hover:rotate-45 transition-transform duration-200 opacity-60"
-                />
-                <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
-                  {t('navigation.settings')}
-                </span>
-              </button>
-            )}
+              {/* Navigation Links */}
+              <VerticalIconContainer>
+                {navLinks.map((link, i) => (
+                  <Link
+                    key={i}
+                    href={link.href}
+                    onClick={() => {
+                      if (link.href === '/') {
+                        handleStartNewChat();
+                      }
+                    }}
+                    title={link.label}
+                    className={cn(
+                      'group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl transition duration-200',
+                      link.active
+                        ? 'text-black dark:text-[#f3d5ab] bg-light-200 dark:bg-[#221c15] border border-transparent dark:border-[#382d20]'
+                        : 'text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310]',
+                    )}
+                  >
+                    <link.icon
+                      size={20}
+                      className={cn(
+                        !link.active && 'group-hover:scale-110',
+                        'transition-transform duration-200',
+                      )}
+                    />
+                    {link.badge && (
+                      <span className="absolute top-1 right-1 text-[7px] px-1 py-[1px] rounded bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase leading-none">
+                        {link.badge}
+                      </span>
+                    )}
+                    <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
+                      {link.label}
+                    </span>
+                  </Link>
+                ))}
 
-            {/* Access Control Item in rail */}
-            {isAdmin && (
-              <button
-                onClick={() => setIsAccessControlOpen(true)}
-                title={t('accessControl.title') || 'Access Control'}
-                className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
-              >
-                <ShieldCheck
-                  size={20}
-                  className="group-hover:scale-110 text-[#b8864d] transition-transform duration-200"
-                />
-                <span className="text-[8.5px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
-                  {t('accessControl.navAccess') || 'Access'}
-                </span>
-              </button>
-            )}
+                {/* Settings Item in rail */}
+                {isAdmin ? (
+                  <SettingsButton
+                    className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
+                  >
+                    <Settings
+                      size={20}
+                      className="group-hover:scale-110 group-hover:rotate-45 transition-transform duration-200"
+                    />
+                    <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
+                      {t('navigation.settings')}
+                    </span>
+                  </SettingsButton>
+                ) : !isGuestUser ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toast.error(
+                        t('auth.loginRequiredAdmin') ||
+                          'Admin login required to access settings.',
+                      );
+                      setIsLoginOpen(true);
+                    }}
+                    title={t('navigation.settings')}
+                    className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
+                  >
+                    <Settings
+                      size={20}
+                      className="group-hover:scale-110 group-hover:rotate-45 transition-transform duration-200 opacity-60"
+                    />
+                    <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
+                      {t('navigation.settings')}
+                    </span>
+                  </button>
+                ) : null}
 
-            {/* Queue Drawer Button in Rail */}
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
-              title={t('queue.title') || 'Model Task Queue'}
-              className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
-            >
-              <Layers
-                size={20}
-                className="group-hover:scale-110 transition-transform duration-200"
-              />
-              <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
-                {t('queue.tabQueue') || 'Queue'}
-              </span>
-            </button>
-          </VerticalIconContainer>
+                {/* Access Control Item in rail */}
+                {isAdmin && (
+                  <button
+                    onClick={() => setIsAccessControlOpen(true)}
+                    title={t('accessControl.title') || 'Access Control'}
+                    className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
+                  >
+                    <ShieldCheck
+                      size={20}
+                      className="group-hover:scale-110 text-[#b8864d] transition-transform duration-200"
+                    />
+                    <span className="text-[8.5px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
+                      {t('accessControl.navAccess') || 'Access'}
+                    </span>
+                  </button>
+                )}
+
+                {/* Queue Drawer Button in Rail */}
+                {canViewQueue && (
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
+                    title={t('queue.title') || 'Model Task Queue'}
+                    className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
+                  >
+                    <Layers
+                      size={20}
+                      className="group-hover:scale-110 transition-transform duration-200"
+                    />
+                    <span className="text-[9px] font-medium tracking-tight mt-1 opacity-75 group-hover:opacity-100 transition-opacity text-center leading-tight">
+                      {t('queue.tabQueue') || 'Queue'}
+                    </span>
+                  </button>
+                )}
+              </VerticalIconContainer>
+            </>
+          )}
         </div>
 
         {/* User Profile / Auth button at bottom of rail (Fixed & Non-scrollable) */}
@@ -333,67 +407,82 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
-      <div className="fixed bottom-0 w-full z-50 flex flex-row items-center justify-around gap-x-2 bg-light-secondary/95 dark:bg-[#0c0a09]/95 backdrop-blur-lg border-t border-light-200 dark:border-[#221c16] px-3 py-3 shadow-sm lg:hidden overflow-x-auto">
-        <Link
-          href="/"
-          onClick={handleStartNewChat}
-          className={cn(
-            'relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px]',
-            isHomeActive
-              ? 'text-black dark:text-[#f3d5ab]'
-              : 'text-black/60 dark:text-stone-400',
-          )}
-        >
-          {isHomeActive && (
-            <div className="absolute top-0 -mt-3 h-0.5 w-8 rounded-full bg-black dark:bg-[#b8864d]" />
-          )}
-          <Plus size={20} />
-          <p className="text-[10px] font-medium leading-tight truncate">
-            {t('navigation.newQuery') || 'New query'}
-          </p>
-        </Link>
-
-        {navLinks.map((link, i) => (
+      {!authRequired && (
+        <div className="fixed bottom-0 w-full z-50 flex flex-row items-center justify-around gap-x-2 bg-light-secondary/95 dark:bg-[#0c0a09]/95 backdrop-blur-lg border-t border-light-200 dark:border-[#221c16] px-3 py-3 shadow-sm lg:hidden overflow-x-auto">
           <Link
-            href={link.href}
-            key={i}
+            href="/"
+            onClick={handleStartNewChat}
             className={cn(
               'relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px]',
-              link.active
+              isHomeActive
                 ? 'text-black dark:text-[#f3d5ab]'
                 : 'text-black/60 dark:text-stone-400',
             )}
           >
-            {link.active && (
+            {isHomeActive && (
               <div className="absolute top-0 -mt-3 h-0.5 w-8 rounded-full bg-black dark:bg-[#b8864d]" />
             )}
-            <link.icon size={20} />
-            <p className="text-[10px] font-medium leading-tight truncate">{link.label}</p>
+            <Plus size={20} />
+            <p className="text-[10px] font-medium leading-tight truncate">
+              {t('navigation.newQuery') || 'New query'}
+            </p>
           </Link>
-        ))}
 
-        <button
-          onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
-          className="relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px] text-black/60 dark:text-stone-400"
-        >
-          <Layers size={20} />
-          <p className="text-[10px] font-medium leading-tight truncate">{t('queue.tabQueue') || 'Queue'}</p>
-        </button>
+          {navLinks.map((link, i) => (
+            <Link
+              href={link.href}
+              key={i}
+              className={cn(
+                'relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px]',
+                link.active
+                  ? 'text-black dark:text-[#f3d5ab]'
+                  : 'text-black/60 dark:text-stone-400',
+              )}
+            >
+              {link.active && (
+                <div className="absolute top-0 -mt-3 h-0.5 w-8 rounded-full bg-black dark:bg-[#b8864d]" />
+              )}
+              <link.icon size={20} />
+              {link.badge && (
+                <span className="absolute top-0.5 right-1 text-[7px] px-1 py-[1px] rounded bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase leading-none">
+                  {link.badge}
+                </span>
+              )}
+              <p className="text-[10px] font-medium leading-tight truncate">{link.label}</p>
+            </Link>
+          ))}
 
-        {isAdmin && (
-          <button
-            onClick={() => setIsAccessControlOpen(true)}
-            className="relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px] text-black/60 dark:text-stone-400"
-          >
-            <ShieldCheck size={20} className="text-[#b8864d]" />
-            <p className="text-[10px] font-medium leading-tight truncate">{t('accessControl.navAccess') || 'Access'}</p>
-          </button>
+          {canViewQueue && (
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
+              className="relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px] text-black/60 dark:text-stone-400"
+            >
+              <Layers size={20} />
+              <p className="text-[10px] font-medium leading-tight truncate">{t('queue.tabQueue') || 'Queue'}</p>
+            </button>
+          )}
+
+          {isAdmin && (
+            <button
+              onClick={() => setIsAccessControlOpen(true)}
+              className="relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px] text-black/60 dark:text-stone-400"
+            >
+              <ShieldCheck size={20} className="text-[#b8864d]" />
+              <p className="text-[10px] font-medium leading-tight truncate">{t('accessControl.navAccess') || 'Access'}</p>
+            </button>
+          )}
+        </div>
+      )}
+
+      <Layout>
+        {authRequired ? (
+          <AuthGateScreen onLoginSuccess={fetchCurrentUser} />
+        ) : (
+          children
         )}
-      </div>
+      </Layout>
 
-      <Layout>{children}</Layout>
-
-      <QueueTrigger />
+      {canViewQueue && <QueueTrigger />}
 
       <AccessControlDialog
         isOpen={isAccessControlOpen}

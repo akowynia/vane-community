@@ -3,6 +3,22 @@ import { twMerge } from 'tailwind-merge';
 
 export const cn = (...classes: ClassValue[]) => twMerge(clsx(...classes));
 
+/**
+ * Build a privacy-safe Google Favicon URL exposing only the hostname (never full paths or query params).
+ */
+export const getGoogleFaviconUrl = (rawUrl: string): string => {
+  if (!rawUrl) return '';
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return '';
+    }
+    return `https://s2.googleusercontent.com/s2/favicons?domain=${encodeURIComponent(parsed.hostname)}&sz=32`;
+  } catch {
+    return '';
+  }
+};
+
 export const formatTimeDifference = (
   date1: Date | string,
   date2?: Date | string,
@@ -61,10 +77,18 @@ export const formatTimeDifference = (
       return rtf.format(Math.floor(diffInSeconds / 31536000), 'year');
     }
   } catch {
-    if (absDiff < 60) return diffInSeconds < 0 ? `${absDiff}s ago` : `in ${absDiff}s`;
-    if (absDiff < 3600) return diffInSeconds < 0 ? `${Math.floor(absDiff / 60)}m ago` : `in ${Math.floor(absDiff / 60)}m`;
-    if (absDiff < 86400) return diffInSeconds < 0 ? `${Math.floor(absDiff / 3600)}h ago` : `in ${Math.floor(absDiff / 3600)}h`;
-    return diffInSeconds < 0 ? `${Math.floor(absDiff / 86400)}d ago` : `in ${Math.floor(absDiff / 86400)}d`;
+    if (absDiff < 60)
+      return diffInSeconds < 0 ? `${absDiff}s ago` : `in ${absDiff}s`;
+    if (absDiff < 3600)
+      return diffInSeconds < 0
+        ? `${Math.floor(absDiff / 60)}m ago`
+        : `in ${Math.floor(absDiff / 60)}m`;
+    if (absDiff < 86400)
+      return diffInSeconds < 0
+        ? `${Math.floor(absDiff / 3600)}h ago`
+        : `in ${Math.floor(absDiff / 3600)}h`;
+    return diffInSeconds < 0
+      ? `${Math.floor(absDiff / 86400)}d ago`
+      : `in ${Math.floor(absDiff / 86400)}d`;
   }
 };
-

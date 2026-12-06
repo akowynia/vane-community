@@ -461,6 +461,35 @@ export class ProviderQueueManager extends EventEmitter {
     return queue.enqueue(input);
   }
 
+  findTask(
+    taskId: string,
+    providerId?: string,
+  ): { providerId: string; task: QueueTask } | null {
+    const queuesToSearch = providerId
+      ? [this.queues.get(providerId)].filter(
+          (q): q is ProviderQueue => Boolean(q),
+        )
+      : Array.from(this.queues.values());
+
+    for (const q of queuesToSearch) {
+      if (q.activeTask && q.activeTask.id === taskId) {
+        return {
+          providerId: q.providerId,
+          task: { ...q.activeTask },
+        };
+      }
+      const pending = q.pendingTasks.find((t) => t.id === taskId);
+      if (pending) {
+        return {
+          providerId: q.providerId,
+          task: { ...pending },
+        };
+      }
+    }
+
+    return null;
+  }
+
   cancelTask(providerId: string, taskId: string, reason?: string): boolean {
     const queue = this.queues.get(providerId);
     if (queue) {

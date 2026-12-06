@@ -12,7 +12,7 @@ ENV npm_config_onnxruntime_node_install=skip
 WORKDIR /home/vane-community
 
 COPY package.json yarn.lock .npmrc* ./
-RUN yarn install --frozen-lockfile --network-timeout 600000 && \
+RUN yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000 && \
     yarn playwright install --only-shell chromium && \
     chmod -R 755 /ms-playwright && \
     yarn cache clean

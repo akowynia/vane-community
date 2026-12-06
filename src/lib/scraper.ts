@@ -1,7 +1,11 @@
 import { JSDOM } from 'jsdom';
 import { Readability } from '@mozilla/readability';
 import { Mutex } from 'async-mutex';
-import { validateUrlForSSRF } from './security/ssrf';
+import {
+  validateUrlForSSRF,
+  safeFetchWithSsrfRedirects,
+  SsrfBlockedError,
+} from './security/ssrf';
 import { recordScrapeMetric } from './stats/tracker';
 import { PDFParse } from 'pdf-parse';
 import { CanvasFactory } from 'pdf-parse/worker';
@@ -46,21 +50,26 @@ export type ScrapeResult = ScrapeSuccessResult | ScrapeErrorResult;
 
 export const getScraperEngineLabel = (extractor?: string): string => {
   if (!extractor) return 'Built-in';
-  if (extractor === 'mcp_firecrawl' || extractor.includes('firecrawl')) return 'Firecrawl (MCP)';
-  if (extractor === 'mcp_crawl4ai' || extractor.includes('crawl4ai')) return 'Crawl4AI (MCP)';
+  if (extractor === 'mcp_firecrawl' || extractor.includes('firecrawl'))
+    return 'Firecrawl (MCP)';
+  if (extractor === 'mcp_crawl4ai' || extractor.includes('crawl4ai'))
+    return 'Crawl4AI (MCP)';
   if (extractor.startsWith('mcp_')) {
     const raw = extractor.replace(/^mcp_/, '').replace(/_/g, ' ');
     return `${raw.charAt(0).toUpperCase() + raw.slice(1)} (MCP)`;
   }
   if (extractor.includes('pdf')) return 'PDF Parser';
   if (extractor.includes('readability')) return 'Readability';
-  if (extractor.includes('selectors') || extractor.includes('paragraphs')) return 'Semantic Fallback';
+  if (extractor.includes('selectors') || extractor.includes('paragraphs'))
+    return 'Semantic Fallback';
   if (extractor.includes('fast_fetch')) return 'Fast Fetch';
   return 'Built-in';
 };
 
 export const isMcpExtractor = (extractor?: string): boolean => {
-  return Boolean(extractor && (extractor.startsWith('mcp_') || extractor.includes('(MCP)')));
+  return Boolean(
+    extractor && (extractor.startsWith('mcp_') || extractor.includes('(MCP)')),
+  );
 };
 
 export interface ScrapeOptions {
@@ -129,23 +138,28 @@ class Scraper {
     minLength: number,
   ): Promise<ScrapeSuccessResult | null> {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), this.FAST_FETCH_TIMEOUT);
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      this.FAST_FETCH_TIMEOUT,
+    );
 
     try {
-      const res = await fetch(url, {
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
-          Accept:
-            'text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf,*/*;q=0.8',
-          'Accept-Language': 'en-US,en;q=0.9,pl;q=0.8',
-          'Sec-Fetch-Dest': 'document',
-          'Sec-Fetch-Mode': 'navigate',
-          'Sec-Fetch-Site': 'none',
+      const { response: res, finalUrl } = await safeFetchWithSsrfRedirects(
+        url,
+        {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
+            Accept:
+              'text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9,pl;q=0.8',
+            'Sec-Fetch-Dest': 'document',
+            'Sec-Fetch-Mode': 'navigate',
+            'Sec-Fetch-Site': 'none',
+          },
+          signal: controller.signal,
         },
-        signal: controller.signal,
-        redirect: 'follow',
-      });
+      );
 
       if (!res.ok) {
         return null;
@@ -154,7 +168,7 @@ class Scraper {
       const contentType = (res.headers.get('content-type') || '').toLowerCase();
       const isPdf =
         contentType.includes('application/pdf') ||
-        url.toLowerCase().split('?')[0].endsWith('.pdf');
+        finalUrl.toLowerCase().split('?')[0].endsWith('.pdf');
 
       if (isPdf) {
         try {
@@ -167,8 +181,9 @@ class Scraper {
           const pdfRes = await parser.getText();
           const pdfText = pdfRes?.text?.trim() || '';
           if (pdfText.length >= minLength) {
-            const cleanTitle = url.split('/').pop()?.replace('.pdf', '') || 'PDF Document';
-            const formattedContent = `# ${cleanTitle} - ${url}\n\n${pdfText}`;
+            const cleanTitle =
+              finalUrl.split('/').pop()?.replace('.pdf', '') || 'PDF Document';
+            const formattedContent = `# ${cleanTitle} - ${finalUrl}\n\n${pdfText}`;
             return {
               content: formattedContent,
               title: cleanTitle,
@@ -177,7 +192,10 @@ class Scraper {
             };
           }
         } catch (pdfErr) {
-          console.warn(`[Scraper] Fast fetch PDF parse error on ${url}:`, pdfErr);
+          console.warn(
+            `[Scraper] Fast fetch PDF parse error on ${finalUrl}:`,
+            pdfErr,
+          );
         }
         return null;
       }
@@ -190,7 +208,7 @@ class Scraper {
         const html = await res.text();
         if (!html || html.length < 100) return null;
 
-        const dom = new JSDOM(html, { url });
+        const dom = new JSDOM(html, { url: finalUrl });
         const rawTitle = dom.window.document.title?.trim() || 'No title';
         const title = rawTitle || 'No title';
 
@@ -207,7 +225,10 @@ class Scraper {
             extractedText = readabilityParsed.textContent.trim();
           }
         } catch (readabilityErr) {
-          console.warn(`[Scraper] Fast fetch Readability failed on ${url}:`, readabilityErr);
+          console.warn(
+            `[Scraper] Fast fetch Readability failed on ${url}:`,
+            readabilityErr,
+          );
         }
 
         if (extractedText.length < minLength) {
@@ -250,7 +271,10 @@ class Scraper {
       }
 
       return null;
-    } catch {
+    } catch (err) {
+      if (err instanceof SsrfBlockedError) {
+        throw err;
+      }
       return null;
     } finally {
       clearTimeout(timeoutId);
@@ -354,7 +378,9 @@ class Scraper {
       );
 
       if (result.isError || !result.content || result.content.length === 0) {
-        throw new Error(result.content?.[0]?.text || 'MCP scraping tool returned an error');
+        throw new Error(
+          result.content?.[0]?.text || 'MCP scraping tool returned an error',
+        );
       }
 
       let rawText = result.content
@@ -375,7 +401,10 @@ class Scraper {
             rawText = parsedJson.content;
           } else if (typeof parsedJson.text === 'string') {
             rawText = parsedJson.text;
-          } else if (parsedJson.data && typeof parsedJson.data.markdown === 'string') {
+          } else if (
+            parsedJson.data &&
+            typeof parsedJson.data.markdown === 'string'
+          ) {
             rawText = parsedJson.data.markdown;
           }
         } catch {
@@ -414,7 +443,10 @@ class Scraper {
         extractor: extractor as any,
       };
     } catch (err: any) {
-      console.warn(`[Scraper] MCP scraping delegation failed on ${url}:`, err?.message || err);
+      console.warn(
+        `[Scraper] MCP scraping delegation failed on ${url}:`,
+        err?.message || err,
+      );
       throw err;
     }
   }
@@ -460,8 +492,14 @@ class Scraper {
     try {
       const activeMcpServer = await this.getActiveMcpScraperServer();
       if (activeMcpServer) {
-        attemptedMcp = activeMcpServer.name.includes('(MCP)') ? activeMcpServer.name : `${activeMcpServer.name} (MCP)`;
-        const mcpResult = await this.tryMcpScrape(url, minLength, activeMcpServer);
+        attemptedMcp = activeMcpServer.name.includes('(MCP)')
+          ? activeMcpServer.name
+          : `${activeMcpServer.name} (MCP)`;
+        const mcpResult = await this.tryMcpScrape(
+          url,
+          minLength,
+          activeMcpServer,
+        );
         if (mcpResult) {
           const durationMs = Date.now() - startTime;
           await recordScrapeMetric({
@@ -514,7 +552,35 @@ class Scraper {
         };
       }
     } catch (fastErr) {
-      console.warn(`[Scraper] Fast fetch unexpected error for ${url}, falling back to browser:`, fastErr);
+      if (fastErr instanceof SsrfBlockedError) {
+        console.warn(
+          `[Scraper] SSRF blocked redirect for URL "${url}": ${fastErr.message}`,
+        );
+        const durationMs = Date.now() - startTime;
+        await recordScrapeMetric({
+          url,
+          status: 'error',
+          errorReason: `ssrf_blocked: ${fastErr.message}`,
+          durationMs,
+          contentLength: 0,
+          chatId: options?.chatId,
+          messageId: options?.messageId,
+          userId: options?.userId,
+          optimizationMode: options?.optimizationMode,
+        });
+        return {
+          content: null,
+          title: 'Blocked by Security Policy',
+          error: 'ssrf_blocked',
+          length: 0,
+          attemptedMcp,
+          mcpError,
+        };
+      }
+      console.warn(
+        `[Scraper] Fast fetch unexpected error for ${url}, falling back to browser:`,
+        fastErr,
+      );
     }
 
     // Step 2: Fallback to Tier 2 Headless Browser (Playwright) for JavaScript SPAs or protected pages
@@ -541,7 +607,9 @@ class Scraper {
       }
       const check = await validateUrlForSSRF(requestUrl);
       if (!check.valid) {
-        console.warn(`[Scraper] Route aborted due to SSRF policy: ${requestUrl} (${check.reason})`);
+        console.warn(
+          `[Scraper] Route aborted due to SSRF policy: ${requestUrl} (${check.reason})`,
+        );
         return route.abort('blockedbyclient');
       }
       return route.continue();
@@ -569,7 +637,10 @@ class Scraper {
       });
 
       let extractedText = '';
-      let extractorMethod: 'readability' | 'fallback_selectors' | 'fallback_paragraphs' = 'readability';
+      let extractorMethod:
+        | 'readability'
+        | 'fallback_selectors'
+        | 'fallback_paragraphs' = 'readability';
 
       // Step 1: Extract via Readability on cloned document
       try {
@@ -597,7 +668,8 @@ class Scraper {
           'article, main, [role="main"], #content, .content, #main, .main, .post-content, .article-content, .entry-content, .page-content',
         );
 
-        const candidateText = mainCandidate?.textContent?.replace(/\s+/g, ' ').trim() || '';
+        const candidateText =
+          mainCandidate?.textContent?.replace(/\s+/g, ' ').trim() || '';
         if (candidateText.length >= minLength) {
           extractedText = candidateText;
           extractorMethod = 'fallback_selectors';
@@ -619,7 +691,8 @@ class Scraper {
 
       // Check threshold
       if (extractedText.length < minLength) {
-        const errorType = extractedText.length === 0 ? 'empty_content' : 'content_too_short';
+        const errorType =
+          extractedText.length === 0 ? 'empty_content' : 'content_too_short';
         const errorReason = `${errorType}: extracted ${extractedText.length} chars (min ${minLength})`;
         console.warn(`[Scraper] Extraction failed for ${url}: ${errorReason}`);
 
@@ -703,7 +776,9 @@ class Scraper {
       this.pagesProcessedSinceRestart++;
 
       if (this.userCount === 0) {
-        if (this.pagesProcessedSinceRestart >= Scraper.MAX_PAGES_BEFORE_RESTART) {
+        if (
+          this.pagesProcessedSinceRestart >= Scraper.MAX_PAGES_BEFORE_RESTART
+        ) {
           await this.browserMutex.runExclusive(async () => {
             if (this.browser && this.userCount === 0) {
               await this.browser.close().catch(() => undefined);

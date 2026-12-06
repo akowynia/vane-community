@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { apiKeys } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
-import { resolveRequestUser } from '@/lib/security/rbac';
+import {
+  resolveRequestUser,
+  intersectPermissions,
+  clampTokenLimit,
+} from '@/lib/security/rbac';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,7 +46,10 @@ export const DELETE = async (
     const isAdmin = user.role === 'admin';
     if (!isAdmin && existingKey.userId !== user.id) {
       return NextResponse.json(
-        { error: 'Forbidden', message: 'You do not have permission to delete this key' },
+        {
+          error: 'Forbidden',
+          message: 'You do not have permission to delete this key',
+        },
         { status: 403 },
       );
     }
@@ -92,7 +99,10 @@ export const PATCH = async (
     const isAdmin = user.role === 'admin';
     if (!isAdmin && existingKey.userId !== user.id) {
       return NextResponse.json(
-        { error: 'Forbidden', message: 'You do not have permission to edit this key' },
+        {
+          error: 'Forbidden',
+          message: 'You do not have permission to edit this key',
+        },
         { status: 403 },
       );
     }
@@ -113,34 +123,57 @@ export const PATCH = async (
       typeof body.rateLimitPerMinute === 'number' && body.rateLimitPerMinute > 0
         ? body.rateLimitPerMinute
         : typeof body.rateLimitPerMin === 'number' && body.rateLimitPerMin > 0
-        ? body.rateLimitPerMin
-        : undefined;
+          ? body.rateLimitPerMin
+          : undefined;
     if (rateLimit !== undefined) {
       updates.rateLimitPerMinute = Math.min(1000, rateLimit);
     }
 
-    if (body.tokenLimitPerDay !== undefined || body.dailyTokenLimit !== undefined) {
+    if (
+      body.tokenLimitPerDay !== undefined ||
+      body.dailyTokenLimit !== undefined
+    ) {
       const dailyVal =
-        body.tokenLimitPerDay !== undefined ? body.tokenLimitPerDay : body.dailyTokenLimit;
-      updates.tokenLimitPerDay =
-        typeof dailyVal === 'number' && dailyVal > 0
-          ? dailyVal
-          : null;
+        body.tokenLimitPerDay !== undefined
+          ? body.tokenLimitPerDay
+          : body.dailyTokenLimit;
+      const requestedDaily =
+        typeof dailyVal === 'number' && dailyVal > 0 ? dailyVal : null;
+      updates.tokenLimitPerDay = isAdmin
+        ? requestedDaily
+        : clampTokenLimit(user.tokenLimitPerDay, requestedDaily);
     }
 
     if (body.defaultWaypointId !== undefined) {
       updates.defaultWaypointId =
-        typeof body.defaultWaypointId === 'string' && body.defaultWaypointId.trim()
+        typeof body.defaultWaypointId === 'string' &&
+        body.defaultWaypointId.trim()
           ? body.defaultWaypointId.trim()
           : null;
     }
 
     if (Array.isArray(body.allowedProviders)) {
-      updates.allowedProviders = body.allowedProviders;
+      const requested = body.allowedProviders.filter(
+        (p: unknown): p is string =>
+          typeof p === 'string' && p.trim().length > 0,
+      );
+      updates.allowedProviders = isAdmin
+        ? requested.length > 0
+          ? requested
+          : ['*']
+        : intersectPermissions(user.allowedProviders, requested);
     }
 
     if (Array.isArray(body.allowedModels)) {
-      updates.allowedModels = body.allowedModels;
+      const requested = body.allowedModels.filter(
+        (m: unknown): m is string =>
+          typeof m === 'string' && m.trim().length > 0,
+      );
+      updates.allowedModels = isAdmin
+        ? requested.length > 0
+          ? requested
+          : ['*']
+        : intersectPermissions(user.allowedModels, requested);
     }
 
     await db.update(apiKeys).set(updates).where(eq(apiKeys.id, id)).execute();

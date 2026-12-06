@@ -74,6 +74,9 @@ if (!isBuildPhase) {
   try {
     sqlite.exec('ALTER TABLE users ADD COLUMN max_tokens_per_request INTEGER;');
   } catch {}
+  try {
+    sqlite.exec("ALTER TABLE users ADD COLUMN model_limits TEXT DEFAULT '{}';");
+  } catch {}
 
   // Ensure tables exist immediately on database connection
   try {
@@ -595,10 +598,121 @@ export const ensureMcpLogsTable = () => {
   }
 };
 
-// Ensure scratchpad & MCP tables on initial load
+export const ensureChatArtifactsTables = () => {
+  try {
+    sqlite.exec(`
+      CREATE TABLE IF NOT EXISTS chat_artifacts (
+        id TEXT PRIMARY KEY,
+        chat_id TEXT NOT NULL,
+        user_id TEXT,
+        title TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'note',
+        mode TEXT NOT NULL DEFAULT 'general',
+        target_format TEXT,
+        language TEXT,
+        mime_type TEXT NOT NULL DEFAULT 'text/markdown',
+        content TEXT NOT NULL DEFAULT '',
+        docx_style_config TEXT DEFAULT '{}',
+        current_version INTEGER NOT NULL DEFAULT 1,
+        source_message_id TEXT,
+        sources TEXT DEFAULT '[]',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (chat_id) REFERENCES chats(id) ON DELETE CASCADE
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_chat_artifacts_chat_id ON chat_artifacts(chat_id);
+      CREATE INDEX IF NOT EXISTS idx_chat_artifacts_user_id ON chat_artifacts(user_id);
+
+      CREATE TABLE IF NOT EXISTS chat_artifact_versions (
+        id TEXT PRIMARY KEY,
+        artifact_id TEXT NOT NULL,
+        version_number INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'note',
+        mode TEXT NOT NULL DEFAULT 'general',
+        summary TEXT,
+        prompt TEXT,
+        author TEXT NOT NULL DEFAULT 'ai',
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (artifact_id) REFERENCES chat_artifacts(id) ON DELETE CASCADE
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_chat_artifact_versions_artifact_id ON chat_artifact_versions(artifact_id);
+    `);
+    try {
+      sqlite.exec(
+        "ALTER TABLE chat_artifacts ADD COLUMN mode TEXT NOT NULL DEFAULT 'general';",
+      );
+    } catch {}
+    try {
+      sqlite.exec('ALTER TABLE chat_artifacts ADD COLUMN target_format TEXT;');
+    } catch {}
+    try {
+      sqlite.exec(
+        "ALTER TABLE chat_artifact_versions ADD COLUMN mode TEXT NOT NULL DEFAULT 'general';",
+      );
+    } catch {}
+  } catch (e) {
+    console.warn('ensureChatArtifactsTables error:', e);
+  }
+};
+
+// Ensure scratchpad, artifact, discover & MCP tables on initial load
 if (!isBuildPhase) {
   ensureScratchpadTables();
+  ensureChatArtifactsTables();
   ensureMcpLogsTable();
+  ensureDiscoverTables();
+}
+
+export function ensureDiscoverTables() {
+  try {
+    sqlite.exec(`
+      CREATE TABLE IF NOT EXISTS discover_preferences (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL UNIQUE,
+        country TEXT NOT NULL DEFAULT 'GLOBAL',
+        default_topic TEXT NOT NULL DEFAULT 'all',
+        disabled_source_ids TEXT DEFAULT '[]',
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS discover_custom_sources (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        url TEXT NOT NULL,
+        source_type TEXT NOT NULL DEFAULT 'rss',
+        country TEXT NOT NULL DEFAULT 'GLOBAL',
+        topic TEXT NOT NULL DEFAULT 'tech',
+        enabled INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_discover_custom_sources_user_id ON discover_custom_sources(user_id);
+
+      CREATE TABLE IF NOT EXISTS discover_custom_searches (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        prompt TEXT NOT NULL,
+        label TEXT NOT NULL,
+        queries TEXT DEFAULT '[]',
+        country TEXT NOT NULL DEFAULT 'GLOBAL',
+        results TEXT DEFAULT '[]',
+        last_searched_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_discover_custom_searches_user_id ON discover_custom_searches(user_id);
+    `);
+  } catch (e) {
+    console.warn('ensureDiscoverTables error:', e);
+  }
 }
 
 const db = drizzle(sqlite, {

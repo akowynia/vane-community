@@ -40,11 +40,95 @@ const embeddingModelSchema: z.ZodType<ModelWithProvider> = z.object({
   key: z.string({ message: 'Embedding model key must be provided' }),
 });
 
+const artifactOptionsSchema = z
+  .object({
+    targetArtifactId: z.string().nullable().optional(),
+    mode: z
+      .enum([
+        'general',
+        'report',
+        'statement',
+        'specification',
+        'protocol',
+        'proposal',
+        'audit',
+        'academic',
+        'spreadsheet',
+        'presentation',
+        'code',
+      ])
+      .nullable()
+      .optional(),
+    kind: z
+      .enum([
+        'note',
+        'docx',
+        'code',
+        'diagram',
+        'table',
+        'spreadsheet',
+        'presentation',
+        'pdf',
+        'html',
+        'data',
+      ])
+      .nullable()
+      .optional(),
+    targetFormat: z.string().max(24).nullable().optional(),
+    tone: z
+      .enum(['formal', 'executive', 'technical', 'academic', 'concise'])
+      .nullable()
+      .optional(),
+    clarificationPolicy: z.enum(['auto', 'always', 'never']).optional(),
+    documentConfig: z
+      .object({
+        pageSize: z.enum(['A4', 'LETTER']).optional(),
+        includeSources: z.boolean().optional(),
+        includeMetadata: z.boolean().optional(),
+        subtitle: z.string().max(200).optional(),
+        theme: z.enum(['vane', 'corporate', 'academic', 'minimal']).optional(),
+        tone: z
+          .enum(['formal', 'executive', 'technical', 'academic', 'concise'])
+          .optional(),
+        includeCover: z.boolean().optional(),
+        includeToc: z.boolean().optional(),
+        includePageNumbers: z.boolean().optional(),
+        author: z.string().max(120).optional(),
+        organization: z.string().max(160).optional(),
+        documentNumber: z.string().max(80).optional(),
+        reportingPeriod: z.string().max(120).optional(),
+        slideTheme: z
+          .enum([
+            'dark-modern',
+            'minimal-light',
+            'cyber-tech',
+            'business-emerald',
+            'warm-gold',
+          ])
+          .optional(),
+      })
+      .nullable()
+      .optional(),
+    skipClarification: z.boolean().optional(),
+    clarificationResponse: z
+      .object({
+        question: z.string().optional(),
+        selectedOption: z.string().optional(),
+        customText: z.string().optional(),
+      })
+      .optional(),
+  })
+  .optional();
+
 const bodySchema = z.object({
   message: messageSchema,
-  optimizationMode: z.enum(['speed', 'balanced', 'quality', 'deep', 'presentation'], {
-    message: 'Optimization mode must be one of: speed, balanced, quality, deep, presentation',
-  }),
+  optimizationMode: z.enum(
+    ['speed', 'balanced', 'quality', 'deep', 'presentation'],
+    {
+      message:
+        'Optimization mode must be one of: speed, balanced, quality, deep, presentation',
+    },
+  ),
   sources: z.array(z.string()).optional().default([]),
   history: z
     .array(z.tuple([z.string(), z.string()]))
@@ -55,6 +139,8 @@ const bodySchema = z.object({
   embeddingModel: embeddingModelSchema,
   systemInstructions: z.string().nullable().optional().default(''),
   waypointId: z.string().nullable().optional(),
+  artifactsEnabled: z.boolean().optional(),
+  artifactOptions: artifactOptionsSchema,
 });
 
 type Body = z.infer<typeof bodySchema>;
@@ -110,7 +196,10 @@ const ensureChatExists = async (input: {
             })
           : [],
       });
-    } else if (input.waypointId !== undefined && exists.waypointId !== input.waypointId) {
+    } else if (
+      input.waypointId !== undefined &&
+      exists.waypointId !== input.waypointId
+    ) {
       await db
         .update(chats)
         .set({ waypointId: input.waypointId || null })
@@ -148,6 +237,33 @@ export const POST = async (req: Request) => {
       );
     }
 
+    // Verify ownership if appending to an existing chat
+    const existingChatRecord = await db.query.chats.findFirst({
+      where: eq(chats.id, body.message.chatId),
+    });
+
+    if (
+      existingChatRecord &&
+      instanceMode === 'multi' &&
+      user &&
+      user.role !== 'admin' &&
+      existingChatRecord.userId !== user.id
+    ) {
+      return Response.json(
+        { message: 'You do not have permission to write to this chat.' },
+        { status: 403 },
+      );
+    }
+
+    const disabledModels: string[] =
+      configManager.getConfig('disabledModels', []) || [];
+    if (body.chatModel?.key && disabledModels.includes(body.chatModel.key)) {
+      return Response.json(
+        { message: 'This AI model has been disabled by the administrator.' },
+        { status: 403 },
+      );
+    }
+
     if (user && user.role !== 'admin') {
       if (!canAccessProvider(user, body.chatModel?.providerId)) {
         return Response.json(
@@ -162,8 +278,8 @@ export const POST = async (req: Request) => {
         );
       }
 
-      // Check rolling window limits (5h, weekly, daily, monthly)
-      const usage = await checkTokenUsage(user);
+      // Check rolling window limits (5h, weekly, daily, monthly) and model quotas
+      const usage = await checkTokenUsage(user, body.chatModel?.key);
       if (usage.limit5hExceeded) {
         return Response.json(
           {
@@ -184,6 +300,30 @@ export const POST = async (req: Request) => {
         return Response.json(
           {
             message: `Daily token limit exceeded (${usage.tokensLast24h.toLocaleString()} / ${user.tokenLimitPerDay?.toLocaleString()}).`,
+          },
+          { status: 429 },
+        );
+      }
+      if (usage.modelLimit5hExceeded) {
+        return Response.json(
+          {
+            message: `5-hour token limit for model "${body.chatModel?.key}" exceeded (${usage.modelTokensLast5h?.toLocaleString()} / ${usage.effectiveModelLimit5h?.toLocaleString()}). Please try again later.`,
+          },
+          { status: 429 },
+        );
+      }
+      if (usage.modelLimitWeeklyExceeded) {
+        return Response.json(
+          {
+            message: `Weekly token limit for model "${body.chatModel?.key}" exceeded (${usage.modelTokensWeekly?.toLocaleString()} / ${usage.effectiveModelLimitWeekly?.toLocaleString()}).`,
+          },
+          { status: 429 },
+        );
+      }
+      if (usage.modelLimitDayExceeded) {
+        return Response.json(
+          {
+            message: `Daily token limit for model "${body.chatModel?.key}" exceeded (${usage.modelTokensLast24h?.toLocaleString()} / ${usage.effectiveModelLimitPerDay?.toLocaleString()}).`,
           },
           { status: 429 },
         );
@@ -257,7 +397,7 @@ export const POST = async (req: Request) => {
     });
 
     const agent = new SearchAgent();
-    const session = SessionManager.createSession();
+    const session = SessionManager.createSession(user?.id ?? null);
 
     const responseStream = new TransformStream();
     const writer = responseStream.writable.getWriter();
@@ -301,6 +441,8 @@ export const POST = async (req: Request) => {
       userId: user?.id,
     });
 
+    let isSessionSettled = false;
+
     const cleanup = () => {
       clearInterval(heartbeatInterval);
       disconnect();
@@ -330,8 +472,23 @@ export const POST = async (req: Request) => {
               type: 'researchComplete',
             }) + '\n',
           );
+        } else if (data.type === 'artifactStreaming') {
+          safeWrite(
+            JSON.stringify({
+              type: 'artifactStreaming',
+              artifact: data.artifact,
+            }) + '\n',
+          );
+        } else if (data.type === 'artifactUpdated') {
+          safeWrite(
+            JSON.stringify({
+              type: 'artifactUpdated',
+              artifact: data.artifact,
+            }) + '\n',
+          );
         }
       } else if (event === 'end') {
+        isSessionSettled = true;
         queueHandle.finish();
         safeWrite(
           JSON.stringify({
@@ -342,6 +499,7 @@ export const POST = async (req: Request) => {
           session.removeAllListeners();
         });
       } else if (event === 'error') {
+        isSessionSettled = true;
         queueHandle.finish(data.data);
         safeWrite(
           JSON.stringify({
@@ -414,6 +572,15 @@ export const POST = async (req: Request) => {
       }
     }
 
+    await ensureChatExists({
+      id: body.message.chatId,
+      sources: body.sources as SearchSources[],
+      fileIds: body.files,
+      query: body.message.content,
+      userId: user?.id || null,
+      waypointId: activeWaypointId,
+    });
+
     // Execute when turn arrives in queue
     (async () => {
       try {
@@ -435,6 +602,10 @@ export const POST = async (req: Request) => {
           chatId: body.message.chatId,
           messageId: body.message.messageId,
           signal: queueHandle.signal,
+          userId: user?.id,
+          artifactsEnabled: body.artifactsEnabled === true,
+          artifactOptions:
+            body.artifactsEnabled === true ? body.artifactOptions : undefined,
           config: {
             llm,
             embedding: embedding,
@@ -453,27 +624,28 @@ export const POST = async (req: Request) => {
           err?.message === 'Client disconnected' ||
           err?.name === 'AbortError'
         ) {
+          isSessionSettled = true;
           queueHandle.finish('Client disconnected');
           return;
         }
         console.error('Error during search execution:', err);
+        isSessionSettled = true;
         queueHandle.finish(err);
         try {
           session.emit('error', {
             data: err?.message || 'An unexpected error occurred during search.',
           });
         } catch {}
+      } finally {
+        if (!isSessionSettled) {
+          isSessionSettled = true;
+          queueHandle.finish();
+          try {
+            session.emit('end', {});
+          } catch {}
+        }
       }
     })();
-
-    await ensureChatExists({
-      id: body.message.chatId,
-      sources: body.sources as SearchSources[],
-      fileIds: body.files,
-      query: body.message.content,
-      userId: user?.id || null,
-      waypointId: activeWaypointId,
-    });
 
     return new Response(responseStream.readable, {
       headers: {

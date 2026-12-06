@@ -1,182 +1,121 @@
-# Architecture Concept: AI Presentation Generator (Slide Deck Generator with Deep Research)
+# Architecture Concept: AI Presentation Generator (Slide Deck Engine V2)
 
 ## 1. Introduction and Purpose
 
-The **AI Presentations** module is an extension of the Scratchpad workspace in Vane that allows users to create professional, substantive, and visually rich multimedia presentations (slide decks) based on advanced web research, an iterative requirement-clarification process, and intelligent planning.
+The **AI Presentations** module is an extension of the Scratchpad workspace in Vane that enables users to build crisp, executive-grade, visually diverse 16:9 slide decks grounded in multi-step web research, interactive clarification, editable planning, batched synthesis, and targeted single-slide refinement.
 
-The existing notes mode (`note`) remains fully functional, and the user is given a dedicated presentation mode (`presentation`) accessible directly from the main Scratchpad interface.
+The existing notes mode (`note`) remains fully functional alongside dedicated presentation mode (`presentation`) and batch research mode (`batch`).
 
 ---
 
-## 2. Key Requirements and User Flow
+## 2. Multi-Stage Generation Pipeline (V2)
 
 ```mermaid
 flowchart TD
-    A["New presentation (UI button)"] --> B["Configuration modal: topic, slides, style, max clarification rounds, token budget"]
-    B --> C["Create a scratchpad of type 'presentation'"]
-    C --> D["Clarification loop (Clarification Interview with round limit)"]
-    D -->|"Next question (max N rounds)"| D
-    D -->|"Limit reached / 'Proceed to plan'"| E["Generate presentation plan and research queries"]
-    E --> F["Interactive plan widget (Outline + Deep Research Plan)"]
-    F -->|"Adjust in chat"| E
-    F -->|"Accept plan and generate"| G["Multi-stage Deep Research (Researcher with token budget)"]
-    G --> H["Data verification and slide synthesis (charts with number citations, CC0 images, notes)"]
-    H --> I["Interactive Slide Deck Canvas (16:9 preview, slideshow, editing, export)"]
+    A["New presentation modal"] --> B["Topic, slide count, theme, audience, research intensity, round & token limits"]
+    B --> C["Clarification interview with persisted resolution states"]
+    C -->|"Skip or round limit reached"| D["Outline & Research Query Planner (Action Titles + Layouts)"]
+    D -->|"Inline edits or chat revision"| D
+    D -->|"Accept plan"| E["Intensity-controlled Deep Research (2 to 6 queries)"]
+    E --> F["Evidence Brief Extraction (Verified Fact Sheet)"]
+    F --> G["Batched Slide Synthesis (chunks of 4 slides + self-heal validation)"]
+    G --> H["Interactive 16:9 Multi-Layout Canvas & OpenXML PPTX Export"]
+    H -->|"Targeted single-slide action or chat edit"| I["Surgical Single-Slide Editor"]
+    I --> H
 ```
 
----
+### Key Pipeline Improvements
 
-## 3. Presentation Settings and Configuration Panel
-
-While creating a presentation, and in the working panel, the user has access to advanced parameters:
-
-1. **Content parameters**:
-   - **Presentation topic**: a text field for describing the subject.
-   - **Number of slides**: a slider / value picker (3 to 20 slides, default 8).
-   - **Visual theme**: Dark Modern, Minimal Light, Deep Tech / Cyber, Business Emerald, Elegant Warm Gold.
-   - **Target audience / tone**: Business / Executive, Engineers / Architects, Education / Students, Pitch Deck.
-
-2. **AI process-control parameters (safeguards against loops and runaway cost)**:
-   - **Maximum number of clarification rounds (`maxClarificationRounds`)**:
-     - Range: from 0 (disabled — go straight to the plan) to 5 rounds (default: 2 or 3).
-     - The system tracks the current round number in metadata (`clarificationRound: 1, 2...`). Once the defined limit is reached, the assistant unconditionally ends the interview and generates the plan outline.
-   - **Research token budget / cap (`tokenBudgetCap`)**:
-     - Options: e.g. 15k, 30k, 60k, 100k tokens, or a dynamic limit tied to the mode (`speed`, `balanced`, `quality`).
-     - The `Researcher` monitors token usage and safely finalizes the process once the threshold is reached.
-   - **Web research intensity (`researchIntensity`)**:
-     - *Fast* (1-2 key queries), *Balanced* (2-4 queries), *Deep / Deep Research* (up to 8 queries with analysis of academic sources).
-   - **Speaker notes generation (`includeSpeakerNotes`)**: on / off.
-   - **Include citations and sources (`includeCitations`)**: on / off.
+1. **Startup AI Model Selection**: Right inside the presentation creation dialog (and in the workspace top bar), users can select any RBAC-authorized chat model with inline quota badges and full modal search, persisting `{ providerId, key }` in presentation metadata so clarification, planning, and slide synthesis start immediately on the chosen model.
+2. **Persisted Clarification Loop**: Answers and skip actions update the stored clarification block status (`resolved` or `skipped`) in SQLite so reloading a workspace never re-opens completed questions.
+3. **Editable & Revisable Plan**: Before generation begins, users can edit slide titles, goals, visual types, and layouts directly inside `PresentationPlanWidget`, reorder/add/remove slides, customize research queries, or ask for surgical plan revisions in chat without regenerating from scratch.
+4. **Intensity-Controlled Research & Evidence Brief**:
+   - `researchIntensity` (`speed`, `balanced`, `quality`) controls query depth (2, 4, or 6 queries) and context token budgets.
+   - Retrieved web snippets are sanitized and distilled into a compact **Verified Fact Sheet** (`Evidence Brief`) containing comparable numbers with exact source indices and short verbatim quotes before slide generation starts.
+5. **Batched Slide Synthesis & Self-Healing**:
+   - Approved plans are synthesized in contiguous batches (4 slides per batch) with narrative continuity summaries so 12–20 slide decks never suffer mid-deck truncation.
+   - Live `presentation_progress` events report each phase (`researching`, `synthesizing_facts`, `generating_slides`, `validating`, `editing_slide`) and progressively stream completed slides onto the canvas.
+   - Post-generation validation automatically fills in any omitted trailing slides to guarantee exact slide-count parity.
+6. **Targeted Single-Slide Editing**:
+   - Follow-up prompts or canvas quick actions (`Improve slide`, `Condense`) edit only the targeted slide while keeping surrounding slides intact and avoiding redundant re-research unless fresh quantitative data is requested.
 
 ---
 
-## 4. Verification of Numeric Data on Charts (Chart Grounding & Data Citations)
+## 3. Assertion-Evidence Content Model & 16:9 Multi-Layout System
 
-To eliminate the risk of hallucinated numbers and fabricated charts generated by the LLM, a multi-layered factual-grounding mechanism is used:
+Slides follow an **Assertion-Evidence** design rather than document prose dumps:
+- **Action Titles**: Every slide heading states a concrete thesis or insight rather than a generic topic label.
+- **Scannable Slide Budget**: On-slide text stays concise (45–90 words) while full presenter context, transitions, and nuance live in `<!-- speaker: ... -->` speaker notes.
+- **Dedicated 16:9 Layouts** (via `<!-- layout: ... -->` or automatic structural inference):
+  - `hero`: Editorial title cover with accent bar, subtitle, and short framing highlights.
+  - `split`: 2-column grid pairing concise bullet takeaways with a chart, diagram, visual block, or table.
+  - `kpi`: Stat card grid (`metrics` / `kpi`) displaying large values, deltas, and citation badges.
+  - `timeline`: Sequential step-by-step `process` flow with directional connectors.
+  - `two-column`: Side-by-side `comparison` columns with themed accent borders.
+  - `table`: High-contrast native Markdown comparison tables.
+  - `diagram`: Compact Mermaid architecture/sequence diagrams rendered via `MermaidBlock`.
+  - `closing`: Executive synthesis and actionable next steps.
 
-### 4.1. Grounded Chart Data Schema
+---
 
-Charts are generated in a structured format that explicitly ties every numeric value to a source index and the original quote:
+## 4. Grounded Charts, Visual Blocks & Theme Fidelity
+
+### 4.1. Multi-Series Grounded Chart Schema
+
+`SlideChartRenderer` supports `bar`, `line`, `pie`, and `doughnut` charts with single or multiple series, negative-value baselines, axis labels, unit suffixes, and hover tooltips displaying `exactQuote` and source domain. Single-point charts automatically promote into a KPI metric card instead of rendering a degenerate 1-bar chart.
 
 ```json
-```chart
 {
   "type": "bar",
-  "title": "Comparison of LLM model parameters (billions)",
+  "title": "Inference throughput across GPUs (tok/s)",
   "xAxisLabel": "Model",
-  "yAxisLabel": "Parameter count (B)",
+  "yAxisLabel": "Tokens / sec",
+  "unit": "tok/s",
   "series": [
     {
-      "name": "Base parameters",
+      "name": "FP16",
       "data": [
         {
           "label": "Llama 3 8B",
-          "value": 8,
+          "value": 140,
           "sourceIndex": 1,
-          "exactQuote": "Llama 3 is offered in 8B and 70B parameter sizes"
-        },
-        {
-          "label": "Llama 3 70B",
-          "value": 70,
-          "sourceIndex": 1,
-          "exactQuote": "Llama 3 is offered in 8B and 70B parameter sizes"
-        },
-        {
-          "label": "GPT-4 (MoE est.)",
-          "value": 1800,
-          "sourceIndex": 3,
-          "exactQuote": "GPT-4 architecture is estimated to have ~1.8 trillion parameters across 16 experts"
+          "exactQuote": "Llama 3 8B achieves 140 tok/s"
         }
       ]
     }
   ],
-  "sourceCitations": [1, 3],
+  "sourceCitations": [1],
   "verifiedFromSearch": true
 }
 ```
-```
 
-### 4.2. Rule: "No data = a qualitative diagram instead of a made-up chart"
+### 4.2. Structured Visual Blocks & Theme Support
 
-In the AI system instructions (`presentationGenerator`):
-- If the model cannot find precise, verified numbers for a given topic within the gathered search results (`<search_results>`), **it is strictly forbidden to fabricate data for numeric charts**.
-- In that case, the assistant generates a Mermaid architecture/flow diagram, a vector relationship infographic, or a qualitative table instead.
-
-### 4.3. Interactive Source Badges and Tooltips in `SlideChartRenderer`
-
-- Next to every bar, data point, or pie slice on a chart, an interactive badge with the source number is shown (e.g. `[1]`).
-- On hovering over a data point:
-  - A tooltip appears with the exact quote from the source (`exactQuote`), the domain name, and the publication title.
-  - The corresponding source in the side source panel is immediately highlighted.
-- Below the chart, a clickable bibliography footer with verified links is generated.
+- `SlideVisualRenderer` renders `kpi_grid`, `metric_card`, `process_flow`, `comparison`, `cards`, and `vector_infographic` blocks.
+- Both `PresentationCanvas` and its child renderers adapt contrast, typography, surfaces, and table styling across all five themes (`dark-modern`, `minimal-light`, `cyber-tech`, `business-emerald`, `warm-gold`), including full light-mode readability for `minimal-light` and live theme switching from the canvas toolbar.
+- Resilient slide parsing (`slideParser`) uses JSON repair fallback and fence-aware splitting so horizontal rules or array indices inside code blocks never corrupt slides or citations.
 
 ---
 
-## 5. Copyright Safety (Images and Illustrations)
+## 5. OpenXML PowerPoint (`.pptx`) Export
 
-1. **Charts and infographics**: rendered 100% procedurally in SVG / Canvas.
-2. **Process diagrams**: rendered using Mermaid.js.
-3. **External photos and images**:
-   - Sourced exclusively from Public Domain repositories and free Creative Commons licenses (Wikimedia Commons, Openverse CC0/CC-BY).
-   - Commercial stock-photo domains (Shutterstock, Getty, Adobe Stock, iStock, etc.) are entirely forbidden and blocked.
-   - Every external illustration includes metadata: author, license, source link, and a public-domain notice.
-4. **Generated graphics**: vector diagrams generated live by the SVG procedure engine.
+The OpenXML exporter generates 16:9 PresentationML archives via `JSZip` with:
+- **No Duplicate Cover Slide**: When Slide 1 uses the `hero` layout, it becomes the native title slide directly rather than prepending a redundant synthetic cover.
+- **Vector Charts & Visual Shapes**: Charts render as proportional grouped vector bar or breakdown shapes; `kpi_grid`, `process_flow`, `comparison`, `cards`, and Mermaid flow summaries render as native styled shapes alongside native OOXML tables.
+- **Rich Inline Formatting & Overflow Protection**: Preserves `**bold**` and `*italic*` runs in OOXML paragraphs and applies `normAutofit` so content never collides with slide footers.
+- **Speaker Notes & Bibliography**: Splits multi-line speaker notes into proper notes-slide paragraphs with valid body placeholder metadata and appends an optional bibliography slide.
 
 ---
 
-## 6. Data Model (SQLite / Drizzle ORM)
+## 6. Security Controls
 
-Extension of the `scratchpads` table:
-- `type`: `'note' | 'presentation'` (default `'note'`).
-- `metadata`: JSON storing:
-  ```ts
-  interface PresentationMetadata {
-    slideCount: number;
-    theme: string;
-    targetAudience: string;
-    maxClarificationRounds: number;
-    currentClarificationRound: number;
-    tokenBudgetCap?: number;
-    researchIntensity: 'speed' | 'balanced' | 'quality';
-    includeSpeakerNotes: boolean;
-    includeCitations: boolean;
-    plan?: {
-      slides: Array<{
-        title: string;
-        goal: string;
-        visualType: 'chart' | 'mermaid' | 'infographic' | 'table' | 'cards';
-        points: string[];
-      }>;
-      researchQueries: string[];
-      status: 'draft' | 'approved';
-    };
-  }
-  ```
+- **URL Protocol Sanitization**: External links in Markdown, chart citations, and visual attributions are strictly validated to `http:` and `https:` protocols (`javascript:`, `data:`, and `vbscript:` URIs are blocked).
+- **Safe Markdown & Diagram Rendering**: Dangerous HTML elements (`script`, `iframe`, `object`, `embed`, `form`, `style`, `link`, `meta`) are stripped in slide rendering, and Mermaid runs with `securityLevel: 'strict'`.
+- **Prompt Injection Mitigation**: Untrusted web snippets are stripped of control characters and XML delimiter tags before entering `<search_results>` and `<evidence_brief>`.
+- **Bounded Parsing & OOXML Validation**: Slide, series, point, table-row, and diagram limits prevent unbounded parsing payloads; hex colors and XML text nodes are strictly validated and escaped during PPTX generation.
 
 ---
 
-## 7. UI Component Architecture
+## 7. Multi-language Support (i18n)
 
-1. **`CreatePresentationDialog.tsx`**: the starting modal with full parameter sliders, a clarification-round limit, and a token budget.
-2. **`PresentationCanvas.tsx`**: a 16:9 slide player with thumbnails (filmstrip), a fullscreen mode (F11 / Slideshow), a slide-out speaker notes panel, and quick export to PPTX and Markdown.
-3. **`SlideChartRenderer.tsx`**: the chart engine (Bar, Line, Pie, Doughnut, Metric Cards) with citation verification and interactive source highlighting.
-4. **`SlideVisualRenderer.tsx`**: the engine for Mermaid diagrams, SVG infographics, and safe CC0 images with license metadata.
-5. **`PresentationClarificationBox.tsx`**: the clarification-loop widget with a round indicator (e.g. `Round 1 of 3`), option selection, and "Skip straight to planning" / accept buttons.
-6. **`PresentationPlanWidget.tsx`**: the plan-acceptance widget with a preview of the research queries and a button to generate the whole deck.
-7. **`PresentationCanvas.tsx`**: also has a dedicated quick-export button to `.pptx` (PowerPoint) and Markdown in the slide toolbar.
-
----
-
-## 8. Export to Microsoft PowerPoint (`.pptx`)
-
-A dedicated generator, `src/lib/presentation/exportPptx.ts` (building an OpenXML PresentationML PPTX archive via `JSZip`):
-- Produces a fully valid `.pptx` file in 16:9 format.
-- Reproduces the selected color theme (Dark Modern, Minimal Light, Cyber Tech, Business Emerald, Warm Gold).
-- Generates a title slide, content slides with key bullet points and tables, speaker notes in the notes pane, and a bibliography slide.
-- The PPTX download button sits directly in the presentation player's toolbar (`PresentationCanvas`).
-
----
-
-## 9. Multi-language Support (i18n)
-
-All new elements are translated into 12 languages (`pl`, `en`, `de`, `es`, `fr`, `it`, `pt`, `ru`, `uk`, `zh`, `ja`, `ko`).
+All presentation controls, progress banners, editor actions, and fallback labels are localized across all 12 supported languages (`pl`, `en`, `de`, `es`, `fr`, `it`, `pt`, `ru`, `uk`, `zh`, `ja`, `ko`).

@@ -1,12 +1,15 @@
 export const dynamic = 'force-dynamic';
 
 import type { Metadata } from 'next';
+import { cookies, headers } from 'next/headers';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import Sidebar from '@/components/Sidebar';
 import { Toaster } from 'sonner';
 import ThemeProvider from '@/components/theme/Provider';
 import configManager from '@/lib/config';
+import { verifySessionToken } from '@/lib/security/token';
+import { isSetupRequestAuthorized } from '@/lib/security/setupToken';
 import SetupWizard from '@/components/Setup/SetupWizard';
 import { ChatProvider } from '@/lib/hooks/useChat';
 import { I18nProvider } from '@/lib/i18n';
@@ -19,13 +22,41 @@ export const metadata: Metadata = {
   description: 'Vane-Community is an AI powered answering engine.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const setupComplete = configManager.isSetupComplete();
   const configSections = configManager.getUIConfigSections();
+
+  let initialSetupAuthorized = true;
+  let initialAuthRequired = false;
+  if (!setupComplete) {
+    const reqHeaders = await headers();
+    const trustedProxies = configManager.getConfig(
+      'network.trustedProxies',
+      [],
+    );
+    initialSetupAuthorized = isSetupRequestAuthorized(
+      reqHeaders,
+      Array.isArray(trustedProxies) ? trustedProxies : [],
+    );
+  } else {
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+    const allowGuestAccess = configManager.getConfig(
+      'guestSettings.allowGuestAccess',
+      false,
+    );
+    if (instanceMode === 'multi' && !allowGuestAccess) {
+      const cookieStore = await cookies();
+      const token = cookieStore.get('vane_session')?.value;
+      const payload = token ? await verifySessionToken(token) : null;
+      if (!payload?.userId) {
+        initialAuthRequired = true;
+      }
+    }
+  }
 
   return (
     <html className="h-full" lang="en" suppressHydrationWarning>
@@ -73,23 +104,28 @@ export default function RootLayout({
             {setupComplete ? (
               <ChatProvider>
                 <BatchSearchProvider>
-                  <Sidebar>{children}</Sidebar>
+                  <Sidebar initialAuthRequired={initialAuthRequired}>
+                    {children}
+                  </Sidebar>
                   <BatchFloatingStatus />
                   <BatchSearchModal />
-                  <Toaster
-                    toastOptions={{
-                      unstyled: true,
-                      classNames: {
-                        toast:
-                          'bg-light-secondary dark:bg-dark-secondary dark:text-white/70 text-black-70 rounded-lg p-4 flex flex-row items-center space-x-2',
-                      },
-                    }}
-                  />
                 </BatchSearchProvider>
               </ChatProvider>
             ) : (
-              <SetupWizard configSections={configSections} />
+              <SetupWizard
+                configSections={configSections}
+                initialSetupAuthorized={initialSetupAuthorized}
+              />
             )}
+            <Toaster
+              toastOptions={{
+                unstyled: true,
+                classNames: {
+                  toast:
+                    'bg-light-secondary dark:bg-dark-secondary dark:text-white/70 text-black-70 rounded-lg p-4 flex flex-row items-center space-x-2',
+                },
+              }}
+            />
           </I18nProvider>
         </ThemeProvider>
       </body>

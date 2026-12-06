@@ -12,7 +12,7 @@ ENV npm_config_onnxruntime_node_install=skip
 WORKDIR /home/vane-community
 
 COPY package.json yarn.lock .npmrc* ./
-RUN yarn install --frozen-lockfile --network-timeout 600000 && \
+RUN yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000 && \
     yarn playwright install --only-shell chromium && \
     chmod -R 755 /ms-playwright && \
     yarn cache clean
@@ -31,7 +31,7 @@ RUN yarn build
 FROM node:22-bookworm-slim AS searxng-builder
 
 ARG SEARXNG_GIT_URL=https://github.com/searxng/searxng.git
-ARG SEARXNG_REF=master
+ARG SEARXNG_REF=e734a72f5e87de5ab424006fb40b745c93dc9bbe
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
@@ -52,12 +52,23 @@ WORKDIR /usr/local/searxng
 
 ENV GIT_TERMINAL_PROMPT=0
 
-RUN git clone --depth 1 --branch ${SEARXNG_REF} ${SEARXNG_GIT_URL} /usr/local/searxng/searxng-src || \
-    (git clone --depth 1 ${SEARXNG_GIT_URL} /usr/local/searxng/searxng-src && cd /usr/local/searxng/searxng-src && git checkout ${SEARXNG_REF}) || \
-    (mkdir -p /usr/local/searxng/searxng-src && curl -sSL https://github.com/searxng/searxng/archive/refs/heads/${SEARXNG_REF}.tar.gz | tar -xz --strip-components=1 -C /usr/local/searxng/searxng-src)
+RUN mkdir -p /usr/local/searxng/searxng-src && \
+    (cd /usr/local/searxng/searxng-src && \
+     git init && \
+     git remote add origin "${SEARXNG_GIT_URL}" && \
+     git fetch --depth 1 origin "${SEARXNG_REF}" && \
+     git checkout FETCH_HEAD) || \
+    curl -fsSL "https://github.com/searxng/searxng/archive/${SEARXNG_REF}.tar.gz" | tar -xz --strip-components=1 -C /usr/local/searxng/searxng-src
 
 RUN python3 -m venv /usr/local/searxng/searx-pyenv && \
-    /usr/local/searxng/searx-pyenv/bin/pip install --no-cache-dir --upgrade pip setuptools wheel pyyaml msgspec typing_extensions uwsgi && \
+    /usr/local/searxng/searx-pyenv/bin/pip install --no-cache-dir \
+      pip==26.3 \
+      setuptools==84.2.1 \
+      wheel==0.48.0 \
+      pyyaml==6.0.4 \
+      msgspec==0.23.0 \
+      typing_extensions==4.16.0 \
+      uwsgi==2.0.31 && \
     /usr/local/searxng/searx-pyenv/bin/pip install --no-cache-dir --use-pep517 --no-build-isolation -e /usr/local/searxng/searxng-src && \
     (cd /usr/local/searxng/searxng-src && /usr/local/searxng/searx-pyenv/bin/python -c "import os; from searx.version import get_information; v = get_information(); open('searx/version_frozen.py', 'w').write(f'VERSION_STRING = \"{v[0]}\"\nVERSION_TAG = \"{v[1]}\"\nDOCKER_TAG = \"{v[2]}\"\nGIT_URL = \"{v[3]}\"\nGIT_BRANCH = \"{v[4]}\"\n')" || true)
 

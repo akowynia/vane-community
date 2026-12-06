@@ -1,7 +1,17 @@
 'use client';
 
 import { Message } from '@/components/ChatWindow';
-import { Block } from '@/lib/types';
+import {
+  ArtifactKind,
+  ArtifactMode,
+  ArtifactTone,
+  Block,
+  ChatArtifactRecord,
+  DocxStyleConfig,
+  FlashcardSetData,
+} from '@/lib/types';
+import { getArtifactModeConfig, getKindForFormat, isValidArtifactMode } from '@/lib/artifacts/modes';
+import { ArtifactChatOptions } from '@/lib/agents/search/types';
 import {
   createContext,
   useCallback,
@@ -16,7 +26,10 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getSuggestions } from '../actions';
 import { MinimalProvider } from '../models/types';
-import { getAutoMediaSearch } from '../config/clientRegistry';
+import {
+  getAutoMediaSearch,
+  getEnableArtifactsBeta,
+} from '../config/clientRegistry';
 import { applyPatch } from 'rfc6902';
 import { Widget } from '@/components/ChatWindow';
 
@@ -27,6 +40,7 @@ export type Section = {
   speechMessage: string;
   thinkingEnded: boolean;
   suggestions?: string[];
+  flashcards?: FlashcardSetData;
   metrics?: {
     modelKey: string;
     providerId: string;
@@ -35,6 +49,25 @@ export type Section = {
     completionTokens: number;
     totalTokens: number;
   };
+};
+
+export interface ArtifactDraftConfig {
+  enabled: boolean;
+  mode: ArtifactMode;
+  kind: ArtifactKind;
+  targetFormat: string;
+  tone: ArtifactTone;
+  clarificationPolicy: 'auto' | 'always' | 'never';
+  documentConfig?: DocxStyleConfig;
+}
+
+export const DEFAULT_ARTIFACT_DRAFT_CONFIG: ArtifactDraftConfig = {
+  enabled: false,
+  mode: 'general',
+  kind: 'note',
+  targetFormat: 'md',
+  tone: 'concise',
+  clarificationPolicy: 'auto',
 };
 
 type ChatContext = {
@@ -52,6 +85,7 @@ type ChatContext = {
   messageAppeared: boolean;
   isReady: boolean;
   hasError: boolean;
+  authRequired: boolean;
   configError: string | null;
   refreshConfig: () => Promise<void>;
   chatModelProvider: ChatModelProvider;
@@ -68,6 +102,7 @@ type ChatContext = {
     rewrite?: boolean,
     modelOverride?: { key: string; providerId: string },
     waypointIdOverride?: string | null,
+    artifactOptions?: ArtifactChatOptions,
   ) => Promise<void>;
   rewrite: (
     messageId: string,
@@ -85,6 +120,46 @@ type ChatContext = {
   waypointId?: string | null;
   setWaypointId: (id: string | null, info?: any) => void;
   waypointInfo?: any;
+  flashcardsEditorOpen: boolean;
+  flashcardsAnchorMessageId: string | null;
+  openFlashcardsEditor: (messageId?: string) => void;
+  closeFlashcardsEditor: () => void;
+  setMessageFlashcards: (
+    targetMessageId: string,
+    flashcards: FlashcardSetData | null,
+  ) => void;
+  artifactsBetaEnabled: boolean;
+  artifacts: ChatArtifactRecord[];
+  streamingArtifact: (ChatArtifactRecord & { isStreaming?: boolean }) | null;
+  activeArtifactId: string | null;
+  setActiveArtifactId: (id: string | null) => void;
+  targetArtifactId: string | null;
+  setTargetArtifactId: (id: string | null) => void;
+  artifactsPanelOpen: boolean;
+  setArtifactsPanelOpen: (open: boolean) => void;
+  artifactDraftConfig: ArtifactDraftConfig;
+  setArtifactDraftConfig: React.Dispatch<React.SetStateAction<ArtifactDraftConfig>>;
+  clearArtifactDraftConfig: () => void;
+  refreshArtifacts: (targetChatId?: string) => Promise<void>;
+  resolveClarification: (params: {
+    messageId: string;
+    clarificationId: string;
+    status: 'answered' | 'skipped';
+    selectedOption?: string;
+    customText?: string;
+    originalQuery: string;
+    targetArtifactId?: string | null;
+    targetMode?: ArtifactMode | null;
+    targetFormat?: string | null;
+    targetKind?: ArtifactKind | null;
+  }) => Promise<void>;
+  saveMessageAsArtifact: (params: {
+    title: string;
+    kind: ArtifactKind;
+    mode?: ArtifactMode;
+    targetFormat?: string | null;
+    content: string;
+  }) => Promise<void>;
 };
 
 export interface File {
@@ -108,7 +183,9 @@ const checkConfig = async (
   setEmbeddingModelProvider: (provider: EmbeddingModelProvider) => void,
   setIsConfigReady: (ready: boolean) => void,
   setHasError: (hasError: boolean) => void,
+  setAuthRequired: (authRequired: boolean) => void,
   setConfigError: (error: string | null) => void,
+  onUnauthorized?: () => void,
 ) => {
   try {
     let chatModelKey = localStorage.getItem('chatModelKey');
@@ -123,6 +200,15 @@ const checkConfig = async (
         'Content-Type': 'application/json',
       },
     });
+
+    if (res.status === 401) {
+      setAuthRequired(true);
+      setHasError(false);
+      setConfigError(null);
+      setIsConfigReady(false);
+      onUnauthorized?.();
+      return;
+    }
 
     if (!res.ok) {
       throw new Error(
@@ -233,12 +319,14 @@ const checkConfig = async (
       providerId: embeddingModelProviderId,
     });
 
+    setAuthRequired(false);
     setConfigError(null);
     setHasError(false);
     setIsConfigReady(true);
   } catch (err: any) {
     console.error('An error occurred while checking the configuration:', err);
     toast.error(err.message);
+    setAuthRequired(false);
     setIsConfigReady(false);
     setConfigError(err.message || 'Configuration error');
     setHasError(true);
@@ -338,6 +426,7 @@ export const chatContext = createContext<ChatContext>({
   files: [],
   sources: [],
   hasError: false,
+  authRequired: false,
   configError: null,
   refreshConfig: async () => {},
   isMessagesLoaded: false,
@@ -370,6 +459,26 @@ export const chatContext = createContext<ChatContext>({
   waypointId: null,
   setWaypointId: () => {},
   waypointInfo: null,
+  flashcardsEditorOpen: false,
+  flashcardsAnchorMessageId: null,
+  openFlashcardsEditor: () => {},
+  closeFlashcardsEditor: () => {},
+  setMessageFlashcards: () => {},
+  artifactsBetaEnabled: false,
+  artifacts: [],
+  streamingArtifact: null,
+  activeArtifactId: null,
+  setActiveArtifactId: () => {},
+  targetArtifactId: null,
+  setTargetArtifactId: () => {},
+  artifactsPanelOpen: false,
+  setArtifactsPanelOpen: () => {},
+  artifactDraftConfig: DEFAULT_ARTIFACT_DRAFT_CONFIG,
+  setArtifactDraftConfig: () => {},
+  clearArtifactDraftConfig: () => {},
+  refreshArtifacts: async () => {},
+  resolveClarification: async () => {},
+  saveMessageAsArtifact: async () => {},
 });
 
 export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
@@ -378,6 +487,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const searchParams = useSearchParams();
   const initialMessage = searchParams.get('q');
   const waypointParam = searchParams.get('waypoint');
+  const artifactModeParam = searchParams.get('artifactMode');
+  const artifactFormatParam = searchParams.get('artifactFormat');
 
   const [waypointId, setWaypointIdState] = useState<string | null>(waypointParam || null);
   const waypointIdRef = useRef<string | null>(waypointParam || null);
@@ -416,6 +527,60 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(false);
   const [messageAppeared, setMessageAppeared] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
+  const [flashcardsEditorOpen, setFlashcardsEditorOpen] = useState(false);
+  const [flashcardsAnchorMessageId, setFlashcardsAnchorMessageId] = useState<
+    string | null
+  >(null);
+  const [artifactsBetaEnabled, setArtifactsBetaEnabled] = useState(false);
+  const [artifacts, setArtifacts] = useState<ChatArtifactRecord[]>([]);
+  const [streamingArtifact, setStreamingArtifact] = useState<
+    (ChatArtifactRecord & { isStreaming?: boolean }) | null
+  >(null);
+  const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
+  const [targetArtifactId, setTargetArtifactId] = useState<string | null>(null);
+  const [artifactsPanelOpen, setArtifactsPanelOpen] = useState(false);
+  const [artifactDraftConfig, setArtifactDraftConfig] =
+    useState<ArtifactDraftConfig>(DEFAULT_ARTIFACT_DRAFT_CONFIG);
+
+  const clearArtifactDraftConfig = useCallback(() => {
+    setArtifactDraftConfig(DEFAULT_ARTIFACT_DRAFT_CONFIG);
+  }, []);
+
+  useEffect(() => {
+    const syncArtifactsBeta = () => {
+      const enabled = getEnableArtifactsBeta();
+      setArtifactsBetaEnabled(enabled);
+      if (!enabled) {
+        setArtifactsPanelOpen(false);
+        setArtifactDraftConfig(DEFAULT_ARTIFACT_DRAFT_CONFIG);
+        setTargetArtifactId(null);
+        setStreamingArtifact(null);
+      }
+    };
+    syncArtifactsBeta();
+    window.addEventListener('client-config-changed', syncArtifactsBeta);
+    window.addEventListener('storage', syncArtifactsBeta);
+    return () => {
+      window.removeEventListener('client-config-changed', syncArtifactsBeta);
+      window.removeEventListener('storage', syncArtifactsBeta);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!artifactsBetaEnabled) return;
+    if (artifactModeParam && isValidArtifactMode(artifactModeParam)) {
+      const cfg = getArtifactModeConfig(artifactModeParam);
+      const fmt = artifactFormatParam || cfg.defaultFormat;
+      setArtifactDraftConfig({
+        enabled: true,
+        mode: cfg.id,
+        kind: getKindForFormat(fmt, cfg.defaultKind),
+        targetFormat: fmt,
+        tone: cfg.defaultTone,
+        clarificationPolicy: 'auto',
+      });
+    }
+  }, [artifactsBetaEnabled, artifactModeParam, artifactFormatParam]);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const [researchEnded, setResearchEnded] = useState(false);
@@ -464,6 +629,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
   const [isConfigReady, setIsConfigReady] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
   const [configError, setConfigError] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
 
@@ -475,7 +641,15 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       setEmbeddingModelProvider,
       setIsConfigReady,
       setHasError,
+      setAuthRequired,
       setConfigError,
+      () => {
+        setMessages([]);
+        setArtifacts([]);
+        chatHistory.current = [];
+        setIsMessagesLoaded(true);
+        setIsReady(false);
+      },
     );
   };
 
@@ -487,6 +661,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       let speechMessage = '';
       let thinkingEnded = false;
       let suggestions: string[] = [];
+      let flashcards: FlashcardSetData | undefined = undefined;
       let metrics: any = undefined;
 
       const blocks = Array.isArray(msg.responseBlocks) ? msg.responseBlocks : [];
@@ -590,6 +765,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           textBlocks.push(processedText);
         } else if (block.type === 'suggestion' && Array.isArray(block.data)) {
           suggestions = block.data;
+        } else if (block.type === 'flashcards' && block.data) {
+          flashcards = block.data as FlashcardSetData;
         } else if (block.type === 'metrics') {
           metrics = block.data;
         }
@@ -601,17 +778,94 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         speechMessage,
         thinkingEnded,
         suggestions,
+        flashcards,
         widgets: widgetBlocks,
         metrics: metrics || (msg.metadata as any),
       };
     });
   }, [messages]);
 
-  const isReconnectingRef = useRef(false);
+  const reconnectAbortControllerRef = useRef<AbortController | null>(null);
   const handledMessageEndRef = useRef<Set<string>>(new Set());
 
+  const abortReconnect = useCallback(() => {
+    const controller = reconnectAbortControllerRef.current;
+    reconnectAbortControllerRef.current = null;
+    if (controller) {
+      controller.abort();
+    }
+  }, []);
+
+  /**
+   * Read an NDJSON chat event stream with an inactivity watchdog and per-line JSON parsing.
+   */
+  const consumeChatEventStream = async (
+    body: ReadableStream<Uint8Array>,
+    messageHandler: (data: any) => Promise<void>,
+    abortController: AbortController,
+  ) => {
+    const reader = body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const resetWatchdog = () => {
+      if (watchdogTimer) clearTimeout(watchdogTimer);
+      watchdogTimer = setTimeout(() => {
+        console.warn('Chat stream watchdog timeout (90s of silence)');
+        abortController.abort();
+      }, 90000);
+    };
+
+    resetWatchdog();
+    let buffer = '';
+
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        resetWatchdog();
+
+        if (done) {
+          if (buffer.trim()) {
+            try {
+              const json = JSON.parse(buffer.trim());
+              if (json.type !== 'ping') {
+                messageHandler(json);
+              }
+            } catch (e) {
+              console.warn('Failed to parse trailing chunk:', buffer, e);
+            }
+          }
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          try {
+            const json = JSON.parse(trimmed);
+            if (json.type === 'ping') {
+              continue;
+            }
+            messageHandler(json);
+          } catch (err) {
+            console.warn('Failed to parse SSE JSON line:', trimmed, err);
+          }
+        }
+      }
+    } finally {
+      if (watchdogTimer) clearTimeout(watchdogTimer);
+      try {
+        reader.releaseLock();
+      } catch {}
+    }
+  };
+
   const checkReconnect = async () => {
-    if (isReconnectingRef.current) return;
+    abortReconnect();
 
     setIsReady(true);
     console.debug(new Date(), 'app:ready');
@@ -624,12 +878,17 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         setResearchEnded(false);
         setMessageAppeared(false);
 
-        isReconnectingRef.current = true;
+        const controller = new AbortController();
+        reconnectAbortControllerRef.current = controller;
+        const isSuperseded = () => reconnectAbortControllerRef.current !== controller;
 
         try {
           const res = await fetch(`/api/reconnect/${lastMsg.backendId}`, {
             method: 'POST',
+            signal: controller.signal,
           });
+
+          if (isSuperseded()) return;
 
           if (!res.ok) {
             console.warn(`Reconnect returned status ${res.status}`);
@@ -655,38 +914,17 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
                 ),
               );
             }
-            setLoading(false);
             return;
           }
 
           if (!res.body) throw new Error('No response body');
 
-          const reader = res.body.getReader();
-          const decoder = new TextDecoder('utf-8');
-
-          let partialChunk = '';
           const messageHandler = getMessageHandler(lastMsg);
-
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-
-            partialChunk += decoder.decode(value, { stream: true });
-
-            try {
-              const lines = partialChunk.split('\n');
-              partialChunk = lines.pop() || '';
-              for (const msg of lines) {
-                if (!msg.trim()) continue;
-                const json = JSON.parse(msg.trim());
-                if (json.type === 'ping') continue;
-                messageHandler(json);
-              }
-            } catch {
-              console.warn('Incomplete JSON, waiting for next chunk...');
-            }
+          await consumeChatEventStream(res.body, messageHandler, controller);
+        } catch (error: any) {
+          if (isSuperseded()) {
+            return;
           }
-        } catch (error) {
           console.warn('Error during reconnect:', error);
           if (chatId) {
             await loadMessages(
@@ -711,8 +949,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
             );
           }
         } finally {
-          setLoading(false);
-          isReconnectingRef.current = false;
+          if (reconnectAbortControllerRef.current === controller) {
+            reconnectAbortControllerRef.current = null;
+            setLoading(false);
+          }
         }
       }
     }
@@ -726,8 +966,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     window.addEventListener('client-config-changed', handleConfigChange);
+    window.addEventListener('auth-changed', handleConfigChange);
     return () => {
       window.removeEventListener('client-config-changed', handleConfigChange);
+      window.removeEventListener('auth-changed', handleConfigChange);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -737,6 +979,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+    abortReconnect();
+    setStreamingArtifact(null);
     setLoading(false);
     const newId = crypto.randomBytes(20).toString('hex');
     setChatId(newId);
@@ -749,6 +993,14 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     setNewChatCreated(true);
     setIsReady(true);
     setInputMessage('');
+    setFlashcardsEditorOpen(false);
+    setFlashcardsAnchorMessageId(null);
+    setArtifacts([]);
+    setStreamingArtifact(null);
+    setActiveArtifactId(null);
+    setTargetArtifactId(null);
+    setArtifactsPanelOpen(false);
+    setArtifactDraftConfig(DEFAULT_ARTIFACT_DRAFT_CONFIG);
     const wpFromUrl =
       typeof window !== 'undefined'
         ? new URLSearchParams(window.location.search).get('waypoint')
@@ -758,7 +1010,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     } else {
       handleSetWaypointId(null);
     }
-  }, [handleSetWaypointId]);
+  }, [abortReconnect, handleSetWaypointId]);
 
   const previousParamsChatIdRef = useRef<string | undefined>(params.chatId);
 
@@ -769,6 +1021,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         abortControllerRef.current.abort();
         abortControllerRef.current = null;
       }
+      abortReconnect();
+      setLoading(false);
       setChatId(params.chatId);
       setMessages([]);
       chatHistory.current = [];
@@ -777,11 +1031,43 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       setIsMessagesLoaded(false);
       setNotFound(false);
       setNewChatCreated(false);
+      setFlashcardsEditorOpen(false);
+      setFlashcardsAnchorMessageId(null);
+      setArtifacts([]);
+      setActiveArtifactId(null);
+      setTargetArtifactId(null);
+      setArtifactsPanelOpen(false);
     } else if (!params.chatId && previousParamsChatIdRef.current) {
       previousParamsChatIdRef.current = undefined;
       resetChat();
     }
-  }, [params.chatId, resetChat]);
+  }, [params.chatId, resetChat, abortReconnect]);
+
+  const refreshArtifacts = useCallback(
+    async (targetChatId?: string) => {
+      const idToUse = targetChatId || chatId;
+      if (!idToUse) return;
+      try {
+        const res = await fetch(`/api/chats/${idToUse}/artifacts`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const list: ChatArtifactRecord[] = Array.isArray(data.artifacts)
+          ? data.artifacts
+          : [];
+        setArtifacts(list);
+        if (list.length > 0) {
+          setActiveArtifactId((prev) =>
+            prev && list.some((a) => a.id === prev) ? prev : list[0].id,
+          );
+        } else {
+          setActiveArtifactId(null);
+        }
+      } catch (err) {
+        console.warn('Failed to refresh chat artifacts:', err);
+      }
+    },
+    [chatId],
+  );
 
   useEffect(() => {
     if (
@@ -802,6 +1088,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         setWaypointId,
         setWaypointInfo,
       );
+      refreshArtifacts(chatId).then(() => {});
     } else if (!chatId) {
       setNewChatCreated(true);
       setIsMessagesLoaded(true);
@@ -809,6 +1096,18 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId, isMessagesLoaded, newChatCreated, messages.length]);
+
+  // Auto-open artifacts panel on desktop when artifacts exist upon initial load
+  useEffect(() => {
+    if (
+      artifactsBetaEnabled &&
+      artifacts.length > 0 &&
+      typeof window !== 'undefined' &&
+      window.innerWidth >= 1280
+    ) {
+      setArtifactsPanelOpen(true);
+    }
+  }, [artifactsBetaEnabled, artifacts.length]);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -903,6 +1202,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       if (data.type === 'error') {
+        setStreamingArtifact(null);
         toast.error(data.data);
         setLoading(false);
         setMessages((prev) =>
@@ -955,12 +1255,44 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
         if (
           (data.block.type === 'source' && data.block.data.length > 0) ||
-          data.block.type === 'text'
+          data.block.type === 'text' ||
+          data.block.type === 'clarification' ||
+          data.block.type === 'artifact_event'
         ) {
           setMessageAppeared(true);
-          if (data.block.type === 'text') {
+          if (
+            data.block.type === 'text' ||
+            data.block.type === 'clarification' ||
+            data.block.type === 'artifact_event'
+          ) {
             setResearchEnded(true);
           }
+        }
+      }
+
+      if (data.type === 'artifactStreaming' && data.artifact) {
+        const liveArtifact = data.artifact as ChatArtifactRecord;
+        setStreamingArtifact({ ...liveArtifact, isStreaming: true });
+        setActiveArtifactId(liveArtifact.id);
+        if (getEnableArtifactsBeta()) {
+          setArtifactsPanelOpen(true);
+        }
+        return;
+      }
+
+      if (data.type === 'artifactUpdated' && data.artifact) {
+        const updatedArtifact = data.artifact as ChatArtifactRecord;
+        setStreamingArtifact(null);
+        setArtifacts((prev) => {
+          const idx = prev.findIndex((a) => a.id === updatedArtifact.id);
+          if (idx === -1) return [updatedArtifact, ...prev];
+          const next = [...prev];
+          next[idx] = updatedArtifact;
+          return next;
+        });
+        setActiveArtifactId(updatedArtifact.id);
+        if (getEnableArtifactsBeta()) {
+          setArtifactsPanelOpen(true);
         }
       }
 
@@ -989,6 +1321,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         }
 
         handledMessageEndRef.current.add(messageId);
+        setStreamingArtifact(null);
 
         const currentMsg = messagesRef.current.find(
           (msg) => msg.messageId === messageId,
@@ -1076,6 +1409,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+    abortReconnect();
+    setStreamingArtifact(null);
     setLoading(false);
     setMessages((prev) =>
       prev.map((msg, idx) => {
@@ -1129,14 +1464,124 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     setInputMessage(queryText);
   };
 
+  const openFlashcardsEditor = useCallback(
+    (messageId?: string) => {
+      if (loading) return;
+      const usableMessages = messagesRef.current.filter(
+        (m) =>
+          m.status !== 'answering' &&
+          Array.isArray(m.responseBlocks) &&
+          m.responseBlocks.some(
+            (b) =>
+              b?.type === 'text' &&
+              typeof b.data === 'string' &&
+              b.data.trim().length > 0,
+          ),
+      );
+      if (usableMessages.length === 0) return;
+
+      const target = messageId
+        ? usableMessages.find((m) => m.messageId === messageId) ||
+          usableMessages[usableMessages.length - 1]
+        : usableMessages[usableMessages.length - 1];
+
+      setFlashcardsAnchorMessageId(target.messageId);
+      setFlashcardsEditorOpen(true);
+    },
+    [loading],
+  );
+
+  const closeFlashcardsEditor = useCallback(() => {
+    setFlashcardsEditorOpen(false);
+  }, []);
+
+  const setMessageFlashcards = useCallback(
+    (targetMessageId: string, flashcards: FlashcardSetData | null) => {
+      setMessages((prev) =>
+        prev.map((msg) => {
+          const filtered = Array.isArray(msg.responseBlocks)
+            ? msg.responseBlocks.filter((b) => b?.type !== 'flashcards')
+            : [];
+          if (flashcards && msg.messageId === targetMessageId) {
+            return {
+              ...msg,
+              responseBlocks: [
+                ...filtered,
+                {
+                  id: `fc-${flashcards.id}`,
+                  type: 'flashcards',
+                  data: flashcards,
+                },
+              ],
+            };
+          }
+          if (filtered.length !== (msg.responseBlocks?.length || 0)) {
+            return {
+              ...msg,
+              responseBlocks: filtered,
+            };
+          }
+          return msg;
+        }),
+      );
+    },
+    [],
+  );
+
   const sendMessage: ChatContext['sendMessage'] = async (
     message,
     messageId,
     rewrite = false,
     modelOverride,
     waypointIdOverride,
+    artifactOptions,
   ) => {
     if (loading || !message) return;
+    setFlashcardsEditorOpen(false);
+    setFlashcardsAnchorMessageId(null);
+    const isArtifactsEnabled = getEnableArtifactsBeta();
+    const effectiveTargetArtifactId = isArtifactsEnabled
+      ? artifactOptions?.targetArtifactId !== undefined
+        ? artifactOptions.targetArtifactId
+        : targetArtifactId
+      : null;
+    if (!artifactOptions?.targetArtifactId && targetArtifactId) {
+      setTargetArtifactId(null);
+    }
+
+    const activeDraft =
+      isArtifactsEnabled && artifactDraftConfig.enabled
+        ? artifactDraftConfig
+        : null;
+    const mergedArtifactOptions: ArtifactChatOptions | undefined =
+      isArtifactsEnabled &&
+      (effectiveTargetArtifactId ||
+        activeDraft ||
+        artifactOptions?.mode ||
+        artifactOptions?.kind ||
+        artifactOptions?.targetFormat ||
+        artifactOptions?.skipClarification ||
+        artifactOptions?.clarificationResponse)
+        ? {
+            targetArtifactId: effectiveTargetArtifactId || null,
+            mode: artifactOptions?.mode ?? activeDraft?.mode ?? null,
+            kind: artifactOptions?.kind ?? activeDraft?.kind ?? null,
+            targetFormat:
+              artifactOptions?.targetFormat ?? activeDraft?.targetFormat ?? null,
+            tone: artifactOptions?.tone ?? activeDraft?.tone ?? null,
+            clarificationPolicy:
+              artifactOptions?.clarificationPolicy ??
+              activeDraft?.clarificationPolicy ??
+              'auto',
+            documentConfig:
+              artifactOptions?.documentConfig ??
+              activeDraft?.documentConfig ??
+              null,
+            skipClarification: artifactOptions?.skipClarification,
+            clarificationResponse: artifactOptions?.clarificationResponse,
+          }
+        : undefined;
+    abortReconnect();
     setLoading(true);
     setResearchEnded(false);
     setMessageAppeared(false);
@@ -1238,6 +1683,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           },
           systemInstructions: localStorage.getItem('systemInstructions'),
           waypointId: effectiveWaypointId || undefined,
+          artifactsEnabled: isArtifactsEnabled,
+          artifactOptions: isArtifactsEnabled ? mergedArtifactOptions : undefined,
         }),
       });
 
@@ -1271,46 +1718,12 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (!res.body) throw new Error('No response body');
 
-      const reader = res.body?.getReader();
-      const decoder = new TextDecoder('utf-8');
-
-      let buffer = '';
-      const messageHandler = getMessageHandler(newMessage);
-
-      while (true) {
-        const { value, done } = await reader.read();
-        resetWatchdog();
-
-        if (done) {
-          if (buffer.trim()) {
-            try {
-              const json = JSON.parse(buffer.trim());
-              messageHandler(json);
-            } catch (e) {
-              console.warn('Failed to parse trailing chunk:', buffer, e);
-            }
-          }
-          break;
-        }
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed) continue;
-          try {
-            const json = JSON.parse(trimmed);
-            if (json.type === 'ping') {
-              continue;
-            }
-            messageHandler(json);
-          } catch (err) {
-            console.warn('Failed to parse SSE JSON line:', trimmed, err);
-          }
-        }
+      if (watchdogTimer) {
+        clearTimeout(watchdogTimer);
+        watchdogTimer = null;
       }
+      const messageHandler = getMessageHandler(newMessage);
+      await consumeChatEventStream(res.body, messageHandler, abortController);
     } catch (err: any) {
       if (err?.name === 'AbortError') {
         console.info('Message generation stream was disconnected or stopped.');
@@ -1337,6 +1750,128 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const resolveClarification: ChatContext['resolveClarification'] = async ({
+    messageId,
+    clarificationId,
+    status,
+    selectedOption,
+    customText,
+    originalQuery,
+    targetArtifactId: clarifTargetId,
+    targetMode: clarifTargetMode,
+    targetFormat: clarifTargetFormat,
+    targetKind: clarifTargetKind,
+  }) => {
+    if (loading) return;
+
+    setMessages((prev) =>
+      prev.map((msg) => {
+        if (msg.messageId !== messageId) return msg;
+        return {
+          ...msg,
+          responseBlocks: (msg.responseBlocks || []).map((b) =>
+            b.type === 'clarification' && b.data.id === clarificationId
+              ? {
+                  ...b,
+                  data: {
+                    ...b.data,
+                    status,
+                    selectedOption: selectedOption ?? null,
+                    customText: customText ?? null,
+                  },
+                }
+              : b,
+          ),
+        };
+      }),
+    );
+
+    if (chatId) {
+      try {
+        await fetch(
+          `/api/chats/${chatId}/messages/${messageId}/clarification`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              clarificationId,
+              status,
+              selectedOption: selectedOption ?? null,
+              customText: customText ?? null,
+            }),
+          },
+        );
+      } catch (err) {
+        console.warn('Failed to persist clarification state:', err);
+      }
+    }
+
+    const activeBlock = messagesRef.current
+      .find((m) => m.messageId === messageId)
+      ?.responseBlocks?.find(
+        (b) => b.type === 'clarification' && b.data.id === clarificationId,
+      );
+    const question =
+      activeBlock && activeBlock.type === 'clarification'
+        ? activeBlock.data.question
+        : undefined;
+
+    await sendMessage(
+      originalQuery,
+      undefined,
+      false,
+      undefined,
+      undefined,
+      {
+        targetArtifactId: clarifTargetId ?? null,
+        mode: clarifTargetMode ?? undefined,
+        targetFormat: clarifTargetFormat ?? undefined,
+        kind: clarifTargetKind ?? undefined,
+        skipClarification: true,
+        clarificationResponse:
+          status === 'answered'
+            ? {
+                question,
+                selectedOption,
+                customText,
+              }
+            : undefined,
+      },
+    );
+  };
+
+  const saveMessageAsArtifact: ChatContext['saveMessageAsArtifact'] = async ({
+    title,
+    kind,
+    mode,
+    targetFormat,
+    content,
+  }) => {
+    if (!chatId) return;
+    try {
+      const res = await fetch(`/api/chats/${chatId}/artifacts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, kind, mode, targetFormat, content }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Failed to save artifact');
+      }
+      const data = await res.json();
+      if (data.artifact) {
+        setArtifacts((prev) => [data.artifact, ...prev]);
+        setActiveArtifactId(data.artifact.id);
+        if (getEnableArtifactsBeta()) {
+          setArtifactsPanelOpen(true);
+        }
+        toast.success(`Saved "${data.artifact.title}"`);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to save artifact');
+    }
+  };
+
   return (
     <chatContext.Provider
       value={{
@@ -1348,6 +1883,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         sources,
         chatId,
         hasError,
+        authRequired,
         configError,
         refreshConfig,
         isMessagesLoaded,
@@ -1378,6 +1914,26 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         waypointId,
         setWaypointId,
         waypointInfo,
+        flashcardsEditorOpen,
+        flashcardsAnchorMessageId,
+        openFlashcardsEditor,
+        closeFlashcardsEditor,
+        setMessageFlashcards,
+        artifactsBetaEnabled,
+        artifacts,
+        streamingArtifact,
+        activeArtifactId,
+        setActiveArtifactId,
+        targetArtifactId,
+        setTargetArtifactId,
+        artifactsPanelOpen,
+        setArtifactsPanelOpen,
+        artifactDraftConfig,
+        setArtifactDraftConfig,
+        clearArtifactDraftConfig,
+        refreshArtifacts,
+        resolveClarification,
+        saveMessageAsArtifact,
       }}
     >
       {children}

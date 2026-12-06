@@ -5,15 +5,23 @@ import { UIConfigSections } from '@/lib/config/types';
 import { AnimatePresence, motion } from 'framer-motion';
 import SetupConfig from './SetupConfig';
 import { useTranslation } from '@/lib/i18n';
-import { Globe } from 'lucide-react';
+import { Globe, KeyRound, Lock } from 'lucide-react';
+import { toast } from 'sonner';
 
 const SetupWizard = ({
   configSections,
+  initialSetupAuthorized = true,
 }: {
   configSections: UIConfigSections;
+  initialSetupAuthorized?: boolean;
 }) => {
   const { t, locale, setLocale, availableLocales } = useTranslation();
-  const [showWelcome, setShowWelcome] = useState(true);
+  const [setupAuthorized, setSetupAuthorized] = useState(
+    initialSetupAuthorized,
+  );
+  const [setupTokenInput, setSetupTokenInput] = useState('');
+  const [verifyingToken, setVerifyingToken] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(initialSetupAuthorized);
   const [showSetup, setShowSetup] = useState(false);
   const [setupState, setSetupState] = useState(1);
 
@@ -21,16 +29,65 @@ const SetupWizard = ({
     new Promise((resolve) => setTimeout(resolve, ms));
 
   useEffect(() => {
+    if (!setupAuthorized) return;
+    let cancelled = false;
     (async () => {
       await delay(2000);
+      if (cancelled) return;
       setShowWelcome(false);
       await delay(400);
+      if (cancelled) return;
       setShowSetup(true);
       setSetupState(1);
       await delay(1200);
+      if (cancelled) return;
       setSetupState(2);
     })();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [setupAuthorized]);
+
+  const handleVerifySetupToken = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = setupTokenInput.trim();
+    if (!token) {
+      toast.error(
+        t('setup.setupVerifyInvalid') || 'Invalid setup token or API key.',
+      );
+      return;
+    }
+
+    setVerifyingToken(true);
+    try {
+      const res = await fetch('/api/auth/setup-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(
+          data.message ||
+            t('setup.setupVerifyInvalid') ||
+            'Invalid setup token or API key.',
+        );
+      }
+
+      setSetupTokenInput('');
+      setSetupAuthorized(true);
+      setShowWelcome(true);
+    } catch (err: any) {
+      toast.error(
+        err?.message ||
+          t('setup.setupVerifyInvalid') ||
+          'Invalid setup token or API key.',
+      );
+    } finally {
+      setVerifyingToken(false);
+    }
+  };
 
   return (
     <div className="bg-light-primary dark:bg-dark-primary h-screen w-screen fixed inset-0 overflow-hidden">
@@ -54,7 +111,58 @@ const SetupWizard = ({
         </select>
       </div>
       <AnimatePresence>
-        {showWelcome && (
+        {!setupAuthorized && (
+          <div className="absolute inset-0 flex items-center justify-center p-4">
+            <div className="max-w-md w-full p-6 sm:p-8 rounded-2xl border border-light-200 dark:border-[#2b241c] bg-light-primary/95 dark:bg-[#120f0c]/95 shadow-2xl space-y-5">
+              <div className="flex flex-col items-center text-center space-y-2.5">
+                <div className="p-3 rounded-2xl bg-[#b8864d]/15 border border-[#b8864d]/30 text-[#b8864d]">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <h2 className="text-lg font-semibold text-black dark:text-stone-100">
+                  {t('setup.setupVerifyTitle') || 'Verify First-Run Setup'}
+                </h2>
+                <p className="text-xs text-black/60 dark:text-stone-400 leading-relaxed">
+                  {t('setup.setupVerifyDesc') ||
+                    'This instance is not accessed over local loopback. Enter the SETUP_TOKEN from server logs or your configured API_KEY to unlock initial setup.'}
+                </p>
+              </div>
+              <form onSubmit={handleVerifySetupToken} className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-black/70 dark:text-stone-400 mb-1">
+                    {t('setup.setupTokenLabel') || 'Setup Token or API Key'}
+                  </label>
+                  <div className="relative">
+                    <KeyRound
+                      size={14}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40 dark:text-stone-500"
+                    />
+                    <input
+                      type="password"
+                      value={setupTokenInput}
+                      onChange={(e) => setSetupTokenInput(e.target.value)}
+                      placeholder={
+                        t('setup.setupTokenPlaceholder') ||
+                        'Paste SETUP_TOKEN or API_KEY'
+                      }
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
+                      required
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={verifyingToken}
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#b8864d] hover:bg-[#a37540] disabled:opacity-60 text-white text-xs font-semibold shadow-sm transition"
+                >
+                  {verifyingToken
+                    ? t('setup.setupVerifyVerifying') || 'Verifying...'
+                    : t('setup.setupVerifySubmit') || 'Unlock Setup'}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+        {setupAuthorized && showWelcome && (
           <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
             <motion.div
               className="absolute flex flex-col items-center justify-center h-full"

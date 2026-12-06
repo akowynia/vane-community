@@ -9,35 +9,17 @@ import {
 } from '@/lib/security/rateLimiter';
 import { verifyPassword } from '@/lib/security/password';
 import { createSessionToken, isSecureCookie } from '@/lib/security/token';
+import { getTrustedClientIp } from '@/lib/security/clientIp';
 import configManager from '@/lib/config';
 import db from '@/lib/db';
 import { users } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 
-function resolveClientIp(req: NextRequest): string {
-  const socketIp = (
-    (req as any).ip ||
-    (req as any).socket?.remoteAddress ||
-    ''
-  ).trim();
-
-  const trustedProxies =
-    process.env.TRUSTED_PROXY_IPS || process.env.TRUSTED_PROXIES;
-  if (trustedProxies) {
-    const list = trustedProxies.split(',').map((s) => s.trim());
-    if (list.includes(socketIp)) {
-      const xff = req.headers.get('x-forwarded-for');
-      if (xff) {
-        return xff.split(',')[0].trim();
-      }
-    }
-  }
-
-  return socketIp || '127.0.0.1';
-}
-
 export const POST = async (req: NextRequest) => {
-  const clientIp = resolveClientIp(req);
+  const trustedProxies = configManager.getConfig('network.trustedProxies', []);
+  const clientIp =
+    getTrustedClientIp(req, Array.isArray(trustedProxies) ? trustedProxies : [])
+      .ip || 'unknown';
   const rateLimit = checkLoginRateLimit(clientIp);
 
   if (!rateLimit.allowed) {
@@ -84,16 +66,21 @@ export const POST = async (req: NextRequest) => {
     let role: 'admin' | 'member' | 'guest' = 'admin';
     let userDisplayName = 'Administrator';
 
-    // Check Single-User Admin password if set
-    if (
-      instanceMode === 'single' ||
-      (trimmedUsername === 'admin' && adminPasswordHash)
-    ) {
-      if (adminPasswordHash) {
+    // Single-User admin login requires an explicit configured password hash and "admin" username
+    if (instanceMode === 'single') {
+      if (!adminPasswordHash) {
+        recordLoginFailure(clientIp);
+        return NextResponse.json(
+          {
+            message:
+              'Administrator password is not configured. Configure an admin password or authenticate with API_KEY.',
+          },
+          { status: 403 },
+        );
+      }
+
+      if (trimmedUsername === 'admin') {
         authSuccess = verifyPassword(trimmedPassword, adminPasswordHash);
-      } else {
-        // If single user mode has no password configured yet, allow initial access
-        authSuccess = true;
       }
     }
 
@@ -113,6 +100,14 @@ export const POST = async (req: NextRequest) => {
           userId = dbUser.id;
           role = dbUser.role as 'admin' | 'member' | 'guest';
           userDisplayName = dbUser.displayName || dbUser.username;
+        }
+      } else if (trimmedUsername === 'admin' && adminPasswordHash) {
+        // Legacy fallback only when no DB admin account exists
+        const dbAdmin = await db.query.users.findFirst({
+          where: eq(users.role, 'admin'),
+        });
+        if (!dbAdmin) {
+          authSuccess = verifyPassword(trimmedPassword, adminPasswordHash);
         }
       }
     }
