@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { apiKeys, users } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
-import { resolveRequestUser } from '@/lib/security/rbac';
+import {
+  resolveRequestUser,
+  intersectPermissions,
+  clampTokenLimit,
+} from '@/lib/security/rbac';
 import { generateApiKey } from '@/lib/security/apiKeys';
 
 export const runtime = 'nodejs';
@@ -26,7 +30,7 @@ export const GET = async (req: NextRequest) => {
       return NextResponse.json(
         {
           error: 'Forbidden',
-          message: 'Only an administrator can view all users\' keys.',
+          message: "Only an administrator can view all users' keys.",
         },
         { status: 403 },
       );
@@ -43,7 +47,10 @@ export const GET = async (req: NextRequest) => {
           });
 
     // Fetch user map if admin viewing all keys
-    let usersMap: Record<string, { username: string; displayName?: string | null }> = {};
+    let usersMap: Record<
+      string,
+      { username: string; displayName?: string | null }
+    > = {};
     if (isAdmin && viewAll) {
       const allUsers = await db.query.users.findMany();
       for (const u of allUsers) {
@@ -117,26 +124,49 @@ export const POST = async (req: NextRequest) => {
       typeof body.rateLimitPerMinute === 'number' && body.rateLimitPerMinute > 0
         ? Math.min(1000, body.rateLimitPerMinute)
         : typeof body.rateLimitPerMin === 'number' && body.rateLimitPerMin > 0
-        ? Math.min(1000, body.rateLimitPerMin)
-        : 60;
+          ? Math.min(1000, body.rateLimitPerMin)
+          : 60;
 
-    const tokenLimitPerDay =
+    const requestedTokenLimitPerDay =
       typeof body.tokenLimitPerDay === 'number' && body.tokenLimitPerDay > 0
         ? body.tokenLimitPerDay
         : typeof body.dailyTokenLimit === 'number' && body.dailyTokenLimit > 0
-        ? body.dailyTokenLimit
-        : null;
+          ? body.dailyTokenLimit
+          : null;
 
-    const allowedProviders = Array.isArray(body.allowedProviders)
-      ? body.allowedProviders
+    const requestedProviders = Array.isArray(body.allowedProviders)
+      ? body.allowedProviders.filter(
+          (p: unknown): p is string =>
+            typeof p === 'string' && p.trim().length > 0,
+        )
       : ['*'];
 
-    const allowedModels = Array.isArray(body.allowedModels)
-      ? body.allowedModels
+    const requestedModels = Array.isArray(body.allowedModels)
+      ? body.allowedModels.filter(
+          (m: unknown): m is string =>
+            typeof m === 'string' && m.trim().length > 0,
+        )
       : ['*'];
+
+    const tokenLimitPerDay = isAdmin
+      ? requestedTokenLimitPerDay
+      : clampTokenLimit(user.tokenLimitPerDay, requestedTokenLimitPerDay);
+
+    const allowedProviders = isAdmin
+      ? requestedProviders.length > 0
+        ? requestedProviders
+        : ['*']
+      : intersectPermissions(user.allowedProviders, requestedProviders);
+
+    const allowedModels = isAdmin
+      ? requestedModels.length > 0
+        ? requestedModels
+        : ['*']
+      : intersectPermissions(user.allowedModels, requestedModels);
 
     const defaultWaypointId =
-      typeof body.defaultWaypointId === 'string' && body.defaultWaypointId.trim()
+      typeof body.defaultWaypointId === 'string' &&
+      body.defaultWaypointId.trim()
         ? body.defaultWaypointId.trim()
         : null;
 

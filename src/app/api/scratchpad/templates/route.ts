@@ -27,10 +27,10 @@ export const GET = async (req: Request) => {
     let templates: any[] = [];
     if (instanceMode === 'multi') {
       if (!user) {
-        templates = await db.query.scratchpadTemplates.findMany({
-          where: eq(scratchpadTemplates.isBuiltin, true),
-          orderBy: [desc(scratchpadTemplates.isBuiltin), desc(scratchpadTemplates.createdAt)],
-        });
+        return Response.json(
+          { templates: [], message: 'Authentication required.' },
+          { status: 401 },
+        );
       } else if (user.role === 'admin') {
         templates = await db.query.scratchpadTemplates.findMany({
           orderBy: [desc(scratchpadTemplates.isBuiltin), desc(scratchpadTemplates.createdAt)],

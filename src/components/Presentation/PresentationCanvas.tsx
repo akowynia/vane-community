@@ -6,39 +6,48 @@ import {
   ChevronRight,
   Maximize2,
   Minimize2,
-  Layers,
   FileText,
   Columns,
   MessageSquare,
   Sparkles,
   Download,
-  Share2,
-  Printer,
   Quote,
-  Eye,
-  Edit3,
   Presentation as PresentationIcon,
-  Check,
+  Palette,
+  Wand2,
+  Minimize,
+  Plus,
+  Trash2,
+  ArrowLeft,
+  ArrowRight,
+  BarChart2,
+  Workflow,
+  Table2,
+  Gauge,
+  Loader2,
 } from 'lucide-react';
-import Markdown, { RuleType } from 'markdown-to-jsx';
+import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
 import { toast } from 'sonner';
 import { useTranslation } from '@/lib/i18n';
-import SlideChartRenderer, { GroundedChartData } from './SlideChartRenderer';
-import SlideVisualRenderer, { VisualBlockData } from './SlideVisualRenderer';
+import SlideChartRenderer from './SlideChartRenderer';
+import SlideVisualRenderer from './SlideVisualRenderer';
 import CodeBlock from '../MessageRenderer/CodeBlock';
+import MermaidBlock from '../MessageRenderer/MermaidBlock';
 import { exportPresentationToPptx } from '@/lib/presentation/exportPptx';
+import {
+  parseSlidesFromMarkdown,
+  remapCitationsToLocalIndices,
+  sanitizeExternalUrl,
+  deleteSlideInMarkdown,
+  moveSlideInMarkdown,
+  insertSlideAfterInMarkdown,
+} from '@/lib/presentation/slideParser';
+import type {
+  ParsedSlide,
+  PresentationProgressEvent,
+} from '@/lib/presentation/types';
 
-export interface ParsedSlide {
-  id: number;
-  rawContent: string;
-  title: string;
-  subtitle?: string;
-  bodyMarkdown: string;
-  charts: GroundedChartData[];
-  visuals: VisualBlockData[];
-  speakerNotes: string;
-  citations: number[];
-}
+export type { ParsedSlide };
 
 interface PresentationCanvasProps {
   content: string;
@@ -47,204 +56,108 @@ interface PresentationCanvasProps {
   sources?: any[];
   readOnly?: boolean;
   isGenerating?: boolean;
+  generationProgress?: PresentationProgressEvent | null;
   onChangeContent?: (newContent: string) => void;
+  onChangeTheme?: (newTheme: string) => void;
+  onSlideAction?: (
+    slideIndex: number,
+    action: 'regenerate_slide' | 'condense_slide',
+  ) => void;
   onHoverCitation?: (sourceIndex: number | null) => void;
+  onClickCitation?: (sourceIndex: number) => void;
   hoveredSourceIndex?: number | null;
 }
-
-// Search research can surface dozens of results; raw citation indices like [69] or [66]
-// are meaningless to a reader and rarely fit in the exported bibliography. This renumbers
-// every citation (inline `[N]` and chart `sourceIndex` fields) to a compact, per-deck
-// sequence based on first appearance, and returns the matching reordered source list.
-const remapCitationsToLocalIndices = (
-  rawContent: string,
-  sources: any[],
-): { content: string; citedSources: any[] } => {
-  if (!rawContent || !Array.isArray(sources) || sources.length === 0) {
-    return { content: rawContent, citedSources: [] };
-  }
-
-  const bracketRegex = /\[(\d+(?:\s*,\s*\d+)*)\]/g;
-  const sourceIndexRegex = /"sourceIndex"\s*:\s*(\d+)/g;
-
-  const orderedOriginalIndices: number[] = [];
-  const seen = new Set<number>();
-  const registerIndex = (n: number) => {
-    if (Number.isFinite(n) && n >= 1 && n <= sources.length && !seen.has(n)) {
-      seen.add(n);
-      orderedOriginalIndices.push(n);
-    }
-  };
-
-  const matches: { index: number; nums: number[] }[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = bracketRegex.exec(rawContent)) !== null) {
-    const nums = m[1].split(',').map((s) => parseInt(s.trim(), 10)).filter((n) => !isNaN(n));
-    matches.push({ index: m.index, nums });
-  }
-  while ((m = sourceIndexRegex.exec(rawContent)) !== null) {
-    matches.push({ index: m.index, nums: [parseInt(m[1], 10)] });
-  }
-  matches.sort((a, b) => a.index - b.index);
-  matches.forEach((mm) => mm.nums.forEach(registerIndex));
-
-  if (orderedOriginalIndices.length === 0) {
-    return { content: rawContent, citedSources: [] };
-  }
-
-  const oldToNew = new Map<number, number>();
-  orderedOriginalIndices.forEach((orig, idx) => oldToNew.set(orig, idx + 1));
-
-  let remapped = rawContent.replace(bracketRegex, (full, group) => {
-    const newNums = group
-      .split(',')
-      .map((s: string) => s.trim())
-      .map((n: string) => {
-        const parsed = parseInt(n, 10);
-        return oldToNew.has(parsed) ? String(oldToNew.get(parsed)) : n;
-      });
-    return `[${newNums.join(', ')}]`;
-  });
-
-  remapped = remapped.replace(sourceIndexRegex, (full, num) => {
-    const parsed = parseInt(num, 10);
-    const newNum = oldToNew.get(parsed);
-    return `"sourceIndex": ${newNum !== undefined ? newNum : num}`;
-  });
-
-  const citedSources = orderedOriginalIndices.map((i) => sources[i - 1]);
-
-  return { content: remapped, citedSources };
-};
-
-// A bare fence-language-tag-shaped line: lowercase identifier, no spaces/punctuation.
-// Real bullets in this pipeline always start with "- **Bold:** ...", so a lone line like
-// "table", "chart" or "bullet_summary" is never legitimate prose — it's the model dropping
-// the ``` fence (or inventing a label) while still writing well-formed content below it.
-const isBareLabelLine = (line: string): boolean => /^[a-z][a-z0-9_-]{2,40}$/.test(line.trim());
-
-// Removes lines that are nothing but a stray fence-tag/label (e.g. a leftover "bullet_summary"
-// or "table" with no fence and no JSON attached), leaving whatever real content follows intact.
-const stripBareLabelLines = (text: string): string =>
-  text
-    .split('\n')
-    .filter((line) => !isBareLabelLine(line))
-    .join('\n');
-
-// A JSON object matches one of our known content-block schemas (chart/table/cards/
-// illustration) if it has the telltale array fields those schemas use — checked structurally
-// rather than by its own "type" field, since the model sometimes mislabels it (e.g. tags a
-// chart payload as "table").
-const looksLikeStrayBlockJson = (obj: any): boolean =>
-  !!obj &&
-  typeof obj === 'object' &&
-  (Array.isArray(obj.series) ||
-    Array.isArray(obj.columns) ||
-    Array.isArray(obj.rows) ||
-    Array.isArray(obj.steps) ||
-    Array.isArray(obj.cards) ||
-    (typeof obj.type === 'string' && 'title' in obj && ('data' in obj || 'icon' in obj || 'badge' in obj)));
-
-// Scans for any brace-balanced JSON object embedded in the text — whether it follows a bare
-// tag line, is glued directly onto the end of a prose sentence with no separator at all, or
-// sits anywhere else — and drops it if it looks like a chart/table/cards/illustration block.
-// This is the general safety net: the model doesn't reliably wrap these blocks in ``` fences,
-// so raw JSON can otherwise leak straight onto the slide as visible text.
-const stripEmbeddedBlockJson = (text: string): string => {
-  let result = '';
-  let i = 0;
-  while (i < text.length) {
-    if (text[i] !== '{') {
-      result += text[i];
-      i++;
-      continue;
-    }
-    let depth = 0;
-    let inString = false;
-    let escaped = false;
-    let j = i;
-    for (; j < text.length; j++) {
-      const ch = text[j];
-      if (inString) {
-        if (escaped) escaped = false;
-        else if (ch === '\\') escaped = true;
-        else if (ch === '"') inString = false;
-      } else if (ch === '"') {
-        inString = true;
-      } else if (ch === '{') {
-        depth++;
-      } else if (ch === '}') {
-        depth--;
-        if (depth === 0) { j++; break; }
-      }
-    }
-    const span = text.slice(i, j);
-    let matched = false;
-    try {
-      matched = looksLikeStrayBlockJson(JSON.parse(span));
-    } catch {
-      // Malformed/truncated JSON (cut off mid-object) is still worth dropping if it clearly
-      // started as one of our block schemas — broken JSON on screen is worse than nothing.
-      matched = /^\{\s*"type"\s*:\s*"(chart|bar|line|pie|doughnut|table|cards?|illustration|visual|infographic|vector_infographic)"/.test(span);
-    }
-    if (matched) {
-      i = j;
-      continue;
-    }
-    result += text[i];
-    i++;
-  }
-  return result;
-};
-
-const stripStrayBlockTags = (text: string): string => stripBareLabelLines(stripEmbeddedBlockJson(text));
 
 const THEME_STYLES: Record<
   string,
   {
+    labelKey: string;
+    defaultLabel: string;
+    isLight: boolean;
     bgClass: string;
     cardClass: string;
     textClass: string;
+    subtitleClass: string;
+    mutedClass: string;
     accentColor: string;
     headingClass: string;
+    borderClass: string;
+    pillBgClass: string;
   }
 > = {
   'dark-modern': {
+    labelKey: 'themeDark',
+    defaultLabel: 'Dark Modern',
+    isLight: false,
     bgClass: 'bg-[#0b0f17] text-slate-100',
     cardClass: 'bg-slate-900/60 border-slate-800',
-    textClass: 'text-slate-300',
+    textClass: 'text-slate-200',
+    subtitleClass: 'text-slate-300',
+    mutedClass: 'text-slate-400',
     accentColor: '#38bdf8',
     headingClass: 'text-white',
+    borderClass: 'border-white/10',
+    pillBgClass: 'bg-white/10 text-slate-200',
   },
   'minimal-light': {
+    labelKey: 'themeLight',
+    defaultLabel: 'Minimal Light',
+    isLight: true,
     bgClass: 'bg-[#f8fafc] text-slate-900',
-    cardClass: 'bg-white/80 border-slate-200',
-    textClass: 'text-slate-600',
+    cardClass: 'bg-white border-slate-200',
+    textClass: 'text-slate-700',
+    subtitleClass: 'text-slate-600',
+    mutedClass: 'text-slate-500',
     accentColor: '#2563eb',
     headingClass: 'text-slate-950',
+    borderClass: 'border-slate-200',
+    pillBgClass: 'bg-slate-100 text-slate-700',
   },
   'cyber-tech': {
+    labelKey: 'themeCyber',
+    defaultLabel: 'Cyber Tech',
+    isLight: false,
     bgClass: 'bg-[#050811] text-cyan-50',
-    cardClass: 'bg-[#0b1329]/70 border-cyan-900/50',
-    textClass: 'text-cyan-200/80',
+    cardClass: 'bg-[#0b1329]/75 border-cyan-900/50',
+    textClass: 'text-cyan-100/85',
+    subtitleClass: 'text-cyan-200/85',
+    mutedClass: 'text-cyan-300/65',
     accentColor: '#06b6d4',
-    headingClass: 'text-cyan-400',
+    headingClass: 'text-cyan-300',
+    borderClass: 'border-cyan-500/20',
+    pillBgClass: 'bg-cyan-500/15 text-cyan-200',
   },
   'business-emerald': {
+    labelKey: 'themeEmerald',
+    defaultLabel: 'Business Emerald',
+    isLight: false,
     bgClass: 'bg-[#03221a] text-emerald-50',
-    cardClass: 'bg-[#063b2f]/70 border-emerald-800/50',
-    textClass: 'text-emerald-200/80',
+    cardClass: 'bg-[#063b2f]/75 border-emerald-800/50',
+    textClass: 'text-emerald-100/90',
+    subtitleClass: 'text-emerald-200/85',
+    mutedClass: 'text-emerald-300/70',
     accentColor: '#34d399',
     headingClass: 'text-emerald-300',
+    borderClass: 'border-emerald-500/20',
+    pillBgClass: 'bg-emerald-500/15 text-emerald-200',
   },
   'warm-gold': {
+    labelKey: 'themeGold',
+    defaultLabel: 'Warm Gold',
+    isLight: false,
     bgClass: 'bg-[#14120e] text-amber-50',
-    cardClass: 'bg-[#211c15]/70 border-amber-900/40',
-    textClass: 'text-amber-200/80',
+    cardClass: 'bg-[#211c15]/80 border-amber-900/40',
+    textClass: 'text-amber-100/85',
+    subtitleClass: 'text-stone-300',
+    mutedClass: 'text-stone-400',
     accentColor: '#f59e0b',
     headingClass: 'text-amber-400',
+    borderClass: 'border-amber-500/20',
+    pillBgClass: 'bg-amber-500/15 text-amber-200',
   },
 };
+
+const EMPTY_ELEMENT = () => null;
 
 export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
   content,
@@ -253,45 +166,40 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
   sources = [],
   readOnly = false,
   isGenerating = false,
+  generationProgress = null,
   onChangeContent,
+  onChangeTheme,
+  onSlideAction,
   onHoverCitation,
+  onClickCitation,
   hoveredSourceIndex = null,
 }) => {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [viewMode, setViewMode] = useState<'slides' | 'markdown' | 'split'>('slides');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showSpeakerNotes, setShowSpeakerNotes] = useState(false);
-  const [showFilmstrip, setShowFilmstrip] = useState(true);
+  const [showFilmstrip] = useState(true);
+  const [isExportingPptx, setIsExportingPptx] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const activeThemeStyle = THEME_STYLES[theme] || THEME_STYLES['dark-modern'];
+  const isLight = activeThemeStyle.isLight;
 
-  // Renumber raw research citation indices (which can run into the dozens) to a compact
-  // per-deck sequence, and derive the matching source list for the bibliography/hover lookups.
   const { remappedContent, citedSources } = useMemo(() => {
-    const cleanedContent = (content || '')
-      .replace(/<presentation_update(?:\s+title="[^"]*")?>/gi, '')
-      .replace(/<\/presentation_update>/gi, '')
-      .replace(/<presentation_suggestions[\s\S]*?(?:<\/presentation_suggestions>|$)/gi, '')
-      .replace(/<note_update(?:\s+title="[^"]*")?>/gi, '')
-      .replace(/<\/note_update>/gi, '')
-      .trim();
-
-    if (!cleanedContent) {
+    const trimmed = (content || '').trim();
+    if (!trimmed) {
       return { remappedContent: '', citedSources: [] as any[] };
     }
-
-    const { content: remapped, citedSources: cited } = remapCitationsToLocalIndices(cleanedContent, sources);
+    const { content: remapped, citedSources: cited } =
+      remapCitationsToLocalIndices(trimmed, sources);
     return { remappedContent: remapped, citedSources: cited };
   }, [content, sources]);
 
-  // Parse remapped markdown into structured slides
   const slides: ParsedSlide[] = useMemo(() => {
-    const cleanedContent = remappedContent;
-
-    if (!cleanedContent) {
-      const placeholderTitle = title || t('presentation.newPresentation') || 'New Presentation';
+    if (!remappedContent) {
+      const placeholderTitle =
+        title || t('presentation.newPresentation') || 'New Presentation';
       const placeholderBody =
         t('presentation.generatingPlaceholder') ||
         'The presentation is being generated or is waiting for the plan to be approved...';
@@ -300,222 +208,41 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           id: 1,
           rawContent: `# ${placeholderTitle}\n\n${placeholderBody}`,
           title: placeholderTitle,
+          layout: 'hero',
           bodyMarkdown: placeholderBody,
           charts: [],
           visuals: [],
+          mermaidDiagrams: [],
           speakerNotes: '',
           citations: [],
         },
       ];
     }
 
-    const normalizedContent = cleanedContent.replace(/\r\n/g, '\n');
-
-    // 1. Primary Split: By markdown horizontal rules (---, ***, ___)
-    let rawChunks = normalizedContent
-      .split(/(?:^|\n)\s*(?:---|___|\*\*\*)\s*(?:\n|$)/)
-      .map((c) => c.trim())
-      .filter((c) => c.length > 0);
-
-    // 2. Fallback Split: If horizontal rules produced only 1 chunk but there are multiple '# ' headings, split by '# '
-    if (rawChunks.length <= 1) {
-      const topLevelHeadings = normalizedContent.match(/(?:^|\n)#\s+[^\n]+/g);
-      if (topLevelHeadings && topLevelHeadings.length > 1) {
-        const headingChunks = normalizedContent
-          .split(/(?=(?:^|\n)#\s+)/)
-          .map((c) => c.trim())
-          .filter((c) => c.length > 0);
-        if (headingChunks.length > 1) {
-          rawChunks = headingChunks;
-        }
-      }
-    }
-
-    if (rawChunks.length === 0) {
-      rawChunks.push(normalizedContent);
-    }
-
-    return rawChunks.map((chunk, idx) => {
-      let raw = chunk;
-      let speakerNotes = '';
-
-      // Extract speaker notes <!-- speaker: ... -->
-      const speakerMatch = raw.match(/<!--\s*speaker:\s*([\s\S]*?)-->/i);
-      if (speakerMatch) {
-        speakerNotes = speakerMatch[1]?.trim() || '';
-        raw = raw.replace(/<!--\s*speaker:\s*[\s\S]*?-->/gi, '').trim();
-      }
-
-      // Extract charts ```chart ... ```
-      // The generator prompt requires 2-6 data points per chart, but the model sometimes
-      // violates this. A chart with 0-1 points renders as a broken/empty card, so fall back
-      // to a plain bullet with the single value instead of showing it.
-      const charts: GroundedChartData[] = [];
-      const fallbackChartBullets: string[] = [];
-      const chartRegex = /```(?:chart|chart-bar|chart-line|chart-pie|chart-doughnut)\s*([\s\S]*?)```/gi;
-      let match;
-      while ((match = chartRegex.exec(raw)) !== null) {
-        try {
-          const parsed = JSON.parse(match[1]);
-          const points = parsed?.series?.[0]?.data;
-          if (Array.isArray(points) && points.length >= 2) {
-            charts.push(parsed);
-          } else if (Array.isArray(points) && points.length === 1) {
-            const point = points[0];
-            const citation = point.sourceIndex ? ` [${point.sourceIndex}]` : '';
-            fallbackChartBullets.push(
-              `- **${parsed.title || t('presentation.chartMetricFallback') || 'Metric'}:** ${point.label}: ${point.value}${citation}`,
-            );
-          }
-        } catch {}
-      }
-      raw = raw.replace(chartRegex, '').trim();
-
-      // Extract visual infographics ```illustration ... ```
-      const visuals: VisualBlockData[] = [];
-      const visualRegex = /```(?:illustration|visual|infographic)\s*([\s\S]*?)```/gi;
-      while ((match = visualRegex.exec(raw)) !== null) {
-        try {
-          const parsed = JSON.parse(match[1]);
-          visuals.push(parsed);
-        } catch {}
-      }
-      raw = raw.replace(visualRegex, '').trim();
-
-      // Extract cards blocks `cards { ... }` or ```cards ... ```
-      const cardsRegex = /(?:```(?:cards|card)\s*([\s\S]*?)```|`cards\s*(\{[\s\S]*?\})`)/gi;
-      let cardMatch;
-      while ((cardMatch = cardsRegex.exec(raw)) !== null) {
-        try {
-          const jsonStr = cardMatch[1] || cardMatch[2];
-          const parsed = JSON.parse(jsonStr);
-          visuals.push({
-            type: 'cards',
-            title: parsed.title || t('presentation.cardsFallbackTitle') || 'Key Concepts',
-            cards: parsed.cards || [],
-          });
-        } catch {}
-      }
-      raw = raw.replace(cardsRegex, '').trim();
-
-      // Convert json table blocks `table { ... }` or ```table ... ``` into native markdown table
-      const tableRegex = /(?:```table\s*([\s\S]*?)```|`table\s*(\{[\s\S]*?\})`)/gi;
-      let tableMatch;
-      while ((tableMatch = tableRegex.exec(raw)) !== null) {
-        try {
-          const jsonStr = tableMatch[1] || tableMatch[2];
-          const parsed = JSON.parse(jsonStr);
-          if (Array.isArray(parsed.columns) && Array.isArray(parsed.rows)) {
-            const cols: string[] = parsed.columns;
-            const mdHeader = `| ${cols.join(' | ')} |\n| ${cols.map(() => '---').join(' | ')} |`;
-            const mdRows = parsed.rows
-              .map((r: any) => `| ${cols.map((c) => r[c] ?? '').join(' | ')} |`)
-              .join('\n');
-            const mdTable = `\n\n${mdHeader}\n${mdRows}\n\n`;
-            raw = raw.replace(tableMatch[0], mdTable);
-          } else {
-            raw = raw.replace(tableMatch[0], '');
-          }
-        } catch {
-          raw = raw.replace(tableMatch[0], '');
-        }
-      }
-
-      // Extract Title (# Title) and Subtitle (## Subtitle)
-      let slideTitle = (t('presentation.slideNumberLabel') || 'Slide {number}').replace(
-        '{number}',
-        String(idx + 1),
-      );
-      let subtitle: string | undefined = undefined;
-
-      const titleMatch = raw.match(/^#\s+(.+)$/m);
-      if (titleMatch) {
-        slideTitle = titleMatch[1].trim();
-      }
-
-      const subtitleMatch = raw.match(/^##\s+(.+)$/m);
-      if (subtitleMatch) {
-        subtitle = subtitleMatch[1].trim();
-      }
-
-      // Remove extracted headings from body
-      let body = raw
-        .replace(/^#\s+.+$/m, '')
-        .replace(/^##\s+.+$/m, '')
-        .trim();
-
-      // Sanitize raw mermaid code blocks or ::: container blocks if present
-      body = body
-        .replace(/:::mermaid[\s\S]*?:::/gi, '')
-        .replace(/```mermaid[\s\S]*?```/gi, '')
-        .replace(/:::[a-zA-Z0-9_-]*/gi, '')
-        .replace(/`cards\s*\{[\s\S]*?\}`/gi, '')
-        .replace(/`table\s*\{[\s\S]*?\}`/gi, '')
-        .trim();
-
-      // Safety net: remove any chart/cards/table/illustration block that survived the
-      // regex extraction above (e.g. the model omitted the ``` fence), so raw JSON never
-      // leaks onto the slide as one bullet per line.
-      body = stripStrayBlockTags(body).trim();
-
-      if (fallbackChartBullets.length > 0) {
-        body = `${body}\n${fallbackChartBullets.join('\n')}`.trim();
-      }
-
-      // Check if slideTitle is a generic placeholder like "Slide Title", "Slide Title 2", "Title"
-      // (also matches legacy Polish placeholders from decks generated before this was localized).
-      const isPlaceholderTitle = /^(?:slide\s*title|title|tytuł\s*slajdu|tytuł|slajd)\s*\d*$/i.test(
-        slideTitle,
-      );
-
-      if (isPlaceholderTitle) {
-        const firstBulletBold = body.match(/^[-*]\s+\*\*([^*]+)\*\*/m);
-        if (firstBulletBold) {
-          slideTitle = firstBulletBold[1].trim();
-        } else if (subtitle) {
-          slideTitle = subtitle;
-          subtitle = undefined;
-        } else {
-          slideTitle =
-            idx === 0
-              ? title || t('presentation.introductionFallback') || 'Introduction'
-              : (t('presentation.topicNumberFallback') || 'Topic {number}').replace(
-                  '{number}',
-                  String(idx + 1),
-                );
-        }
-      }
-
-      // Extract citations [1], [2]
-      const citations: number[] = [];
-      const citeRegex = /\[([\d,\s]+)\]/g;
-      let cMatch;
-      while ((cMatch = citeRegex.exec(body)) !== null) {
-        const nums = cMatch[1].split(',').map((n) => parseInt(n.trim(), 10)).filter((n) => !isNaN(n));
-        citations.push(...nums);
-      }
-
-      return {
-        id: idx + 1,
-        rawContent: chunk,
-        title: slideTitle,
-        subtitle,
-        bodyMarkdown: body,
-        charts,
-        visuals,
-        speakerNotes,
-        citations: Array.from(new Set(citations)),
-      };
+    return parseSlidesFromMarkdown(remappedContent, {
+      fallbackTitle: title || t('presentation.newPresentation') || 'Presentation',
+      slideLabelTemplate: t('presentation.slideNumberLabel') || 'Slide {number}',
+      fallbackTopicTemplate: t('presentation.topicNumberFallback') || 'Topic {number}',
+      fallbackIntroTitle: t('presentation.introductionFallback') || 'Introduction',
+      fallbackMetricTitle: t('presentation.visualMetricsFallback') || 'Key Metrics',
+      fallbackCardsTitle: t('presentation.cardsFallbackTitle') || 'Key Concepts',
+      fallbackProcessTitle: t('presentation.visualProcessFallback') || 'Process Flow',
+      fallbackComparisonTitle: t('presentation.visualComparisonFallback') || 'Comparison',
     });
-  }, [remappedContent, title]);
+  }, [remappedContent, title, t]);
 
   const currentSlide = slides[activeSlideIndex] || slides[0];
 
-  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (viewMode !== 'slides' && !isFullscreen) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
 
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
         e.preventDefault();
@@ -535,14 +262,11 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [slides.length, viewMode, isFullscreen]);
 
-  // Adjust active index if count shrinks
   useEffect(() => {
     if (activeSlideIndex >= slides.length) {
       setActiveSlideIndex(Math.max(0, slides.length - 1));
     }
   }, [slides.length, activeSlideIndex]);
-
-  const [isExportingPptx, setIsExportingPptx] = useState(false);
 
   const handleExportMarkdown = () => {
     const blob = new Blob([content], { type: 'text/markdown;charset=utf-8;' });
@@ -552,7 +276,10 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
     link.download = `${title || 'presentation'}.md`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success(t('presentation.markdownExportSuccess') || 'Downloaded the presentation as Markdown');
+    toast.success(
+      t('presentation.markdownExportSuccess') ||
+        'Downloaded the presentation as Markdown',
+    );
   };
 
   const handleExportPptx = async () => {
@@ -562,26 +289,400 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
         title,
         slides,
         theme,
+        locale,
         sources: citedSources,
         includeSpeakerNotes: true,
         includeSources: true,
+        labels: {
+          coverBadge: t('presentation.pptxCoverBadge') || 'PRESENTATION • VANE AI',
+          slidesLabel: t('presentation.slideCountSuffix') || 'slides',
+          slidePrefix: t('presentation.pptxSlidePrefix') || 'SLIDE',
+          sourcesPrefix: t('presentation.pptxSourcesPrefix') || 'Sources:',
+          diagramTitle: t('presentation.pptxDiagramTitle') || 'ARCHITECTURE & FLOW',
+          bibliographyTitle:
+            t('presentation.pptxBibliographyTitle') ||
+            'BIBLIOGRAPHY AND RESEARCH SOURCES',
+          bibliographyNotes:
+            t('presentation.pptxBibliographyNotes') ||
+            'Overview of sources collected during web research.',
+        },
       });
-      toast.success(t('presentation.pptxExportSuccess') || 'Successfully exported PowerPoint presentation (.pptx)');
+      toast.success(
+        t('presentation.pptxExportSuccess') ||
+          'Successfully exported PowerPoint presentation (.pptx)',
+      );
     } catch (err: any) {
       console.error('PPTX export error:', err);
       const errMsg = err?.message || err?.toString() || '';
       toast.error(
         errMsg
-          ? (t('presentation.pptxExportErrorWithMessage') || 'Error generating the PPTX file: {message}').replace(
-              '{message}',
-              errMsg,
-            )
+          ? (
+              t('presentation.pptxExportErrorWithMessage') ||
+              'Error generating the PPTX file: {message}'
+            ).replace('{message}', errMsg)
           : t('presentation.pptxExportError') || 'Error generating the PPTX file.',
       );
     } finally {
       setIsExportingPptx(false);
     }
   };
+
+  const handleAddSlide = () => {
+    if (!onChangeContent) return;
+    const newSlideTitle = (
+      t('presentation.topicNumberFallback') || 'Topic {number}'
+    ).replace('{number}', String(slides.length + 1));
+    const template = `<!-- layout: content -->\n# ${newSlideTitle}\n## Key takeaway\n\n- **Core point:** Add concrete insight or evidence here.\n- **Impact:** Explain why this matters for the audience.\n\n<!-- speaker: Expand on this slide with supporting context and transition to the next topic. -->`;
+    const nextContent = insertSlideAfterInMarkdown(
+      content,
+      activeSlideIndex,
+      template,
+    );
+    onChangeContent(nextContent);
+    setActiveSlideIndex((prev) => Math.min(prev + 1, slides.length));
+    toast.success(t('presentation.slideAddedToast') || 'Added a new slide');
+  };
+
+  const handleDeleteSlide = () => {
+    if (!onChangeContent || slides.length <= 1) return;
+    const nextContent = deleteSlideInMarkdown(content, activeSlideIndex);
+    onChangeContent(nextContent);
+    setActiveSlideIndex((prev) => Math.max(0, prev - 1));
+    toast.success(t('presentation.slideDeletedToast') || 'Slide removed');
+  };
+
+  const handleMoveSlide = (direction: 'left' | 'right') => {
+    if (!onChangeContent) return;
+    const targetIdx =
+      direction === 'left' ? activeSlideIndex - 1 : activeSlideIndex + 1;
+    if (targetIdx < 0 || targetIdx >= slides.length) return;
+    const nextContent = moveSlideInMarkdown(content, activeSlideIndex, direction);
+    onChangeContent(nextContent);
+    setActiveSlideIndex(targetIdx);
+  };
+
+  const slideMarkdownOptions: MarkdownToJSX.Options = useMemo(
+    () => ({
+      renderRule(next, node, _renderChildren, state) {
+        if (node.type === RuleType.codeBlock) {
+          if ((node.lang || '').toLowerCase() === 'mermaid') {
+            return <MermaidBlock key={state.key} chart={node.text ?? ''} />;
+          }
+          return (
+            <CodeBlock key={state.key} language={node.lang || ''}>
+              {node.text ?? ''}
+            </CodeBlock>
+          );
+        }
+        return next();
+      },
+      overrides: {
+        h1: EMPTY_ELEMENT,
+        h2: EMPTY_ELEMENT,
+        script: EMPTY_ELEMENT,
+        iframe: EMPTY_ELEMENT,
+        object: EMPTY_ELEMENT,
+        embed: EMPTY_ELEMENT,
+        form: EMPTY_ELEMENT,
+        style: EMPTY_ELEMENT,
+        link: EMPTY_ELEMENT,
+        meta: EMPTY_ELEMENT,
+        a: {
+          component: ({ href, children, ...props }: any) => {
+            const safeHref = sanitizeExternalUrl(href);
+            if (!safeHref) {
+              return <span className="underline decoration-dotted">{children}</span>;
+            }
+            return (
+              <a
+                href={safeHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:opacity-80"
+                style={{ color: activeThemeStyle.accentColor }}
+                {...props}
+              >
+                {children}
+              </a>
+            );
+          },
+        },
+        ul: {
+          props: {
+            className: 'space-y-2 my-1.5 list-disc pl-5',
+          },
+        },
+        ol: {
+          props: {
+            className: 'space-y-2 my-1.5 list-decimal pl-5',
+          },
+        },
+        li: {
+          props: {
+            className: 'leading-relaxed',
+          },
+        },
+        p: {
+          props: {
+            className: 'my-1.5 leading-relaxed',
+          },
+        },
+        strong: {
+          props: {
+            className: isLight ? 'font-bold text-slate-950' : 'font-bold text-white',
+          },
+        },
+        table: {
+          component: ({ children, ...props }: any) => (
+            <div
+              className={`w-full my-2 overflow-x-auto rounded-xl border ${
+                isLight
+                  ? 'border-slate-200 bg-white shadow-sm'
+                  : 'border-white/10 bg-black/25'
+              }`}
+            >
+              <table className="w-full border-collapse text-left text-xs sm:text-sm" {...props}>
+                {children}
+              </table>
+            </div>
+          ),
+        },
+        thead: {
+          component: ({ children, ...props }: any) => (
+            <thead
+              className={
+                isLight
+                  ? 'bg-slate-100 text-slate-900 border-b border-slate-200'
+                  : 'bg-white/10 text-white border-b border-white/10'
+              }
+              {...props}
+            >
+              {children}
+            </thead>
+          ),
+        },
+        th: {
+          component: ({ children, ...props }: any) => (
+            <th
+              className={`px-3 py-2 font-bold border-r last:border-r-0 ${
+                isLight ? 'border-slate-200' : 'border-white/10'
+              }`}
+              {...props}
+            >
+              {children}
+            </th>
+          ),
+        },
+        tbody: {
+          component: ({ children, ...props }: any) => (
+            <tbody
+              className={`divide-y ${isLight ? 'divide-slate-200' : 'divide-white/10'}`}
+              {...props}
+            >
+              {children}
+            </tbody>
+          ),
+        },
+        td: {
+          component: ({ children, ...props }: any) => (
+            <td
+              className={`px-3 py-2 border-r last:border-r-0 align-top ${
+                isLight ? 'border-slate-200/70 text-slate-700' : 'border-white/10 text-stone-200'
+              }`}
+              {...props}
+            >
+              {children}
+            </td>
+          ),
+        },
+      },
+    }),
+    [activeThemeStyle.accentColor, isLight],
+  );
+
+  const renderMarkdownBlock = (md: string) => {
+    if (!md) return null;
+    return (
+      <div
+        className={`prose max-w-none text-xs sm:text-sm md:text-base leading-relaxed ${
+          isLight ? 'prose-slate' : 'prose-invert'
+        } ${activeThemeStyle.textClass}`}
+      >
+        <Markdown options={slideMarkdownOptions}>{md}</Markdown>
+      </div>
+    );
+  };
+
+  const renderMermaidDiagrams = (diagrams: string[]) => {
+    if (!diagrams || diagrams.length === 0) return null;
+    return (
+      <div className="space-y-2">
+        {diagrams.map((diagram, idx) => (
+          <div
+            key={idx}
+            className={`rounded-2xl border p-2 overflow-hidden ${
+              isLight
+                ? 'bg-white border-slate-200 shadow-sm'
+                : 'bg-black/30 border-white/10'
+            }`}
+          >
+            <MermaidBlock chart={diagram} />
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  const renderChartsAndVisuals = (slide: ParsedSlide) => (
+    <div className="space-y-2.5">
+      {slide.charts.map((chart, cIdx) => (
+        <SlideChartRenderer
+          key={`chart-${cIdx}`}
+          chartData={chart}
+          sources={citedSources}
+          onHoverSource={onHoverCitation}
+          onClickSource={onClickCitation}
+          accentColor={activeThemeStyle.accentColor}
+          isLightTheme={isLight}
+        />
+      ))}
+      {slide.visuals.map((visual, vIdx) => (
+        <SlideVisualRenderer
+          key={`visual-${vIdx}`}
+          data={visual}
+          accentColor={activeThemeStyle.accentColor}
+          isLightTheme={isLight}
+          onHoverSource={onHoverCitation}
+          onClickSource={onClickCitation}
+        />
+      ))}
+      {renderMermaidDiagrams(slide.mermaidDiagrams)}
+    </div>
+  );
+
+  const renderSlideBodyByLayout = (slide: ParsedSlide) => {
+    const hasVisualLayer =
+      slide.charts.length > 0 ||
+      slide.visuals.length > 0 ||
+      slide.mermaidDiagrams.length > 0;
+    const hasProse = Boolean(slide.bodyMarkdown?.trim());
+
+    if (slide.layout === 'hero') {
+      return (
+        <div className="flex-1 flex flex-col justify-center items-start py-4">
+          <div
+            className="w-16 h-1.5 rounded-full mb-5"
+            style={{ backgroundColor: activeThemeStyle.accentColor }}
+          />
+          <h2
+            className={`text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight mb-3 ${activeThemeStyle.headingClass}`}
+          >
+            {slide.title}
+          </h2>
+          {slide.subtitle && (
+            <p className={`text-sm sm:text-lg lg:text-xl font-medium max-w-3xl mb-5 ${activeThemeStyle.subtitleClass}`}>
+              {slide.subtitle}
+            </p>
+          )}
+          {hasProse && (
+            <div className="max-w-3xl w-full mt-1">
+              {renderMarkdownBlock(slide.bodyMarkdown)}
+            </div>
+          )}
+          {hasVisualLayer && <div className="w-full mt-4">{renderChartsAndVisuals(slide)}</div>}
+        </div>
+      );
+    }
+
+    if (slide.layout === 'split' && hasVisualLayer && hasProse) {
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center h-full">
+          <div className="md:col-span-5 flex flex-col justify-center">
+            {renderMarkdownBlock(slide.bodyMarkdown)}
+          </div>
+          <div className="md:col-span-7">{renderChartsAndVisuals(slide)}</div>
+        </div>
+      );
+    }
+
+    if (slide.layout === 'closing') {
+      return (
+        <div className="flex flex-col justify-center h-full space-y-4">
+          {hasVisualLayer && renderChartsAndVisuals(slide)}
+          {hasProse && (
+            <div
+              className={`p-5 rounded-2xl border ${
+                isLight
+                  ? 'bg-white border-slate-200 shadow-sm'
+                  : 'bg-white/[0.04] border-white/10'
+              }`}
+              style={{
+                borderLeftWidth: '4px',
+                borderLeftColor: activeThemeStyle.accentColor,
+              }}
+            >
+              {renderMarkdownBlock(slide.bodyMarkdown)}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-3">
+        {hasVisualLayer && renderChartsAndVisuals(slide)}
+        {hasProse && renderMarkdownBlock(slide.bodyMarkdown)}
+      </div>
+    );
+  };
+
+  const progressLabel = useMemo(() => {
+    if (!generationProgress) return null;
+    switch (generationProgress.phase) {
+      case 'clarifying':
+        return (
+          t('presentation.clarificationRoundHeader', {
+            round: generationProgress.current || 1,
+            max: generationProgress.total || 2,
+          }) || 'Clarifying requirements...'
+        );
+      case 'planning':
+        return t('presentation.generatingPlan') || 'Building presentation outline...';
+      case 'researching':
+        return (
+          t('presentation.progressResearching') ||
+          'Researching web sources ({current}/{total})...'
+        )
+          .replace('{current}', String(generationProgress.current || 1))
+          .replace('{total}', String(generationProgress.total || 1));
+      case 'synthesizing_facts':
+        return (
+          t('presentation.progressSynthesizingFacts') ||
+          'Extracting verified facts & numbers...'
+        );
+      case 'generating_slides':
+        return (
+          t('presentation.progressGeneratingSlides') ||
+          'Generating slides ({current}/{total})...'
+        )
+          .replace('{current}', String(generationProgress.current || 1))
+          .replace('{total}', String(generationProgress.total || slides.length));
+      case 'validating':
+        return (
+          t('presentation.progressValidating') ||
+          'Validating slide count and structure...'
+        );
+      case 'editing_slide':
+        return (
+          t('presentation.progressEditingSlide') ||
+          'Updating slide {current} of {total}...'
+        )
+          .replace('{current}', String(generationProgress.current || 1))
+          .replace('{total}', String(generationProgress.total || slides.length));
+      default:
+        return t('presentation.generatingSlides') || 'Generating slides...';
+    }
+  }, [generationProgress, slides.length, t]);
 
   return (
     <div
@@ -591,13 +692,13 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
       }`}
     >
       {/* Top Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-light-secondary/60 dark:bg-[#16120e]/80 backdrop-blur-md border-b border-light-200 dark:border-[#221c16] flex-shrink-0 z-10">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-light-secondary/60 dark:bg-[#16120e]/80 backdrop-blur-md border-b border-light-200 dark:border-[#221c16] flex-shrink-0 z-10">
         {/* Left: View Mode Switches */}
         <div className="flex items-center space-x-1 p-0.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
           <button
             type="button"
             onClick={() => setViewMode('slides')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
               viewMode === 'slides'
                 ? 'bg-amber-500 text-stone-950 shadow-sm'
                 : 'text-stone-500 hover:text-stone-900 dark:hover:text-stone-100'
@@ -610,7 +711,7 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           <button
             type="button"
             onClick={() => setViewMode('split')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
               viewMode === 'split'
                 ? 'bg-amber-500 text-stone-950 shadow-sm'
                 : 'text-stone-500 hover:text-stone-900 dark:hover:text-stone-100'
@@ -623,19 +724,21 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           <button
             type="button"
             onClick={() => setViewMode('markdown')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
               viewMode === 'markdown'
                 ? 'bg-amber-500 text-stone-950 shadow-sm'
                 : 'text-stone-500 hover:text-stone-900 dark:hover:text-stone-100'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>{t('presentation.markdownView') || 'Code / Markdown'}</span>
+            <span className="hidden sm:inline">
+              {t('presentation.markdownView') || 'Code / Markdown'}
+            </span>
           </button>
         </div>
 
         {/* Center: Slide Index / Navigation */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-1.5">
           <button
             type="button"
             disabled={activeSlideIndex === 0}
@@ -653,7 +756,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           <button
             type="button"
             disabled={activeSlideIndex === slides.length - 1}
-            onClick={() => setActiveSlideIndex((prev) => Math.min(prev + 1, slides.length - 1))}
+            onClick={() =>
+              setActiveSlideIndex((prev) => Math.min(prev + 1, slides.length - 1))
+            }
             className="p-1.5 rounded-lg text-stone-400 hover:text-amber-500 hover:bg-black/5 dark:hover:bg-white/5 transition disabled:opacity-30"
             title={t('presentation.nextSlide') || 'Next slide'}
           >
@@ -662,7 +767,29 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
         </div>
 
         {/* Right Actions */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-1.5">
+          {/* Live Theme Selector */}
+          {onChangeTheme && (
+            <div
+              className="flex items-center space-x-1 px-2 py-1 rounded-xl border border-light-200 dark:border-[#2a241d] bg-black/5 dark:bg-white/5"
+              title={t('presentation.changeTheme') || 'Visual theme'}
+            >
+              <Palette className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <select
+                value={theme}
+                disabled={isGenerating}
+                onChange={(e) => onChangeTheme(e.target.value)}
+                className="bg-transparent text-xs font-medium text-stone-700 dark:text-stone-200 focus:outline-none cursor-pointer"
+              >
+                {Object.entries(THEME_STYLES).map(([id, cfg]) => (
+                  <option key={id} value={id} className="bg-stone-900 text-stone-100">
+                    {t(`presentation.${cfg.labelKey}`) || cfg.defaultLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* Speaker Notes Toggle */}
           <button
             type="button"
@@ -670,12 +797,14 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
             className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition ${
               showSpeakerNotes
                 ? 'border-amber-500 bg-amber-500/10 text-amber-500'
-                : 'border-transparent text-stone-400 hover:text-stone-200 hover:bg-white/5'
+                : 'border-transparent text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-black/5 dark:hover:bg-white/5'
             }`}
             title={t('presentation.speakerNotes') || 'Speaker Notes'}
           >
             <MessageSquare className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">{t('presentation.speakerNotes') || 'Notes'}</span>
+            <span className="hidden md:inline">
+              {t('presentation.speakerNotes') || 'Notes'}
+            </span>
           </button>
 
           {/* Export PPTX */}
@@ -684,11 +813,16 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
             disabled={isExportingPptx}
             onClick={handleExportPptx}
             className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 text-xs font-semibold transition disabled:opacity-50"
-            title={t('presentation.exportPptx') || 'Download PowerPoint presentation (.pptx)'}
+            title={
+              t('presentation.exportPptx') ||
+              'Download PowerPoint presentation (.pptx)'
+            }
           >
             <PresentationIcon className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">
-              {isExportingPptx ? t('presentation.exporting') || 'Exporting...' : 'PPTX'}
+              {isExportingPptx
+                ? t('presentation.exporting') || 'Exporting...'
+                : 'PPTX'}
             </span>
           </button>
 
@@ -696,8 +830,10 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           <button
             type="button"
             onClick={handleExportMarkdown}
-            className="p-2 rounded-xl text-stone-400 hover:text-stone-200 hover:bg-white/5 transition"
-            title={t('presentation.exportSlidesMarkdown') || 'Export as Markdown'}
+            className="p-2 rounded-xl text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-black/5 dark:hover:bg-white/5 transition"
+            title={
+              t('presentation.exportSlidesMarkdown') || 'Export as Markdown'
+            }
           >
             <Download className="w-4 h-4" />
           </button>
@@ -706,154 +842,231 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           <button
             type="button"
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-2 rounded-xl text-stone-400 hover:text-amber-500 hover:bg-white/5 transition"
+            className="p-2 rounded-xl text-stone-400 hover:text-amber-500 hover:bg-black/5 dark:hover:bg-white/5 transition"
             title={
               isFullscreen
                 ? t('presentation.exitFullscreen') || 'Exit Fullscreen'
                 : t('presentation.fullscreen') || 'Fullscreen (F11)'
             }
           >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            {isFullscreen ? (
+              <Minimize2 className="w-4 h-4" />
+            ) : (
+              <Maximize2 className="w-4 h-4" />
+            )}
           </button>
         </div>
       </div>
+
+      {/* Live Generation Progress Banner */}
+      {isGenerating && progressLabel && (
+        <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 flex items-center justify-between gap-3 text-xs text-amber-600 dark:text-amber-300 shrink-0">
+          <div className="flex items-center space-x-2 min-w-0">
+            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            <span className="font-semibold truncate">{progressLabel}</span>
+            {generationProgress?.detail && (
+              <span className="text-[11px] opacity-80 truncate hidden md:inline">
+                — {generationProgress.detail}
+              </span>
+            )}
+          </div>
+          {generationProgress?.total && generationProgress.total > 0 && (
+            <div className="w-28 h-1.5 rounded-full bg-amber-500/20 overflow-hidden shrink-0">
+              <div
+                className="h-full bg-amber-500 transition-all duration-300"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round(
+                      ((generationProgress.current || 0) /
+                        generationProgress.total) *
+                        100,
+                    ),
+                  )}%`,
+                }}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Main Workspace View Container */}
       <div className="flex-1 flex overflow-hidden min-h-0 relative">
         {/* SLIDE DECK RENDERER (16:9 Slide Canvas) */}
         {(viewMode === 'slides' || viewMode === 'split') && (
-          <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto bg-stone-950/40 min-w-0">
+          <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 overflow-y-auto bg-stone-950/20 dark:bg-stone-950/40 min-w-0">
+            {/* Quick Slide Actions Bar */}
+            {!readOnly && !isGenerating && remappedContent && !isFullscreen && (
+              <div className="w-full max-w-5xl mb-2 flex items-center justify-between gap-2 text-[11px]">
+                <div className="flex items-center space-x-1.5">
+                  {onSlideAction && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onSlideAction(activeSlideIndex, 'regenerate_slide')
+                        }
+                        className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 font-semibold transition"
+                      >
+                        <Wand2 className="w-3 h-3" />
+                        <span>
+                          {t('presentation.regenerateSlide') || 'Improve slide'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onSlideAction(activeSlideIndex, 'condense_slide')
+                        }
+                        className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 border border-light-200 dark:border-[#2a241d] text-stone-600 dark:text-stone-300 hover:border-amber-500/40 font-medium transition"
+                      >
+                        <Minimize className="w-3 h-3" />
+                        <span>
+                          {t('presentation.condenseSlide') || 'Condense'}
+                        </span>
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {onChangeContent && (
+                  <div className="flex items-center space-x-1">
+                    <button
+                      type="button"
+                      onClick={handleAddSlide}
+                      className="inline-flex items-center space-x-1 px-2 py-1 rounded-lg bg-black/5 dark:bg-white/5 border border-light-200 dark:border-[#2a241d] text-stone-600 dark:text-stone-300 hover:border-amber-500/40 transition"
+                      title={t('presentation.addSlide') || 'Add Slide'}
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span className="hidden sm:inline">
+                        {t('presentation.addSlide') || 'Add Slide'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeSlideIndex === 0}
+                      onClick={() => handleMoveSlide('left')}
+                      className="p-1 rounded-lg bg-black/5 dark:bg-white/5 border border-light-200 dark:border-[#2a241d] text-stone-600 dark:text-stone-300 hover:border-amber-500/40 transition disabled:opacity-30"
+                      title={t('presentation.moveSlideLeft') || 'Move slide left'}
+                    >
+                      <ArrowLeft className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeSlideIndex >= slides.length - 1}
+                      onClick={() => handleMoveSlide('right')}
+                      className="p-1 rounded-lg bg-black/5 dark:bg-white/5 border border-light-200 dark:border-[#2a241d] text-stone-600 dark:text-stone-300 hover:border-amber-500/40 transition disabled:opacity-30"
+                      title={t('presentation.moveSlideRight') || 'Move slide right'}
+                    >
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={slides.length <= 1}
+                      onClick={handleDeleteSlide}
+                      className="p-1 rounded-lg bg-black/5 dark:bg-white/5 border border-light-200 dark:border-[#2a241d] text-stone-500 hover:text-red-500 hover:border-red-500/40 transition disabled:opacity-30"
+                      title={t('presentation.deleteSlide') || 'Delete Slide'}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* 16:9 Aspect Ratio Slide Container */}
             <div
-              className={`w-full max-w-5xl aspect-[16/9] rounded-2xl sm:rounded-3xl p-6 sm:p-10 shadow-2xl border flex flex-col justify-between relative overflow-hidden transition-all duration-300 ${activeThemeStyle.bgClass} ${activeThemeStyle.cardClass}`}
+              className={`w-full max-w-5xl aspect-[16/9] rounded-2xl sm:rounded-3xl p-6 sm:p-9 shadow-2xl border flex flex-col justify-between relative overflow-hidden transition-all duration-300 ${activeThemeStyle.bgClass} ${activeThemeStyle.cardClass}`}
               style={{
-                boxShadow: `0 20px 50px -10px ${activeThemeStyle.accentColor}15`,
+                boxShadow: `0 20px 50px -10px ${activeThemeStyle.accentColor}18`,
               }}
             >
               {/* Slide Background Subtle Radial Glow */}
               <div
-                className="absolute -right-20 -top-20 w-80 h-80 rounded-full opacity-20 pointer-events-none blur-3xl"
+                className="absolute -right-20 -top-20 w-80 h-80 rounded-full opacity-15 pointer-events-none blur-3xl"
                 style={{ backgroundColor: activeThemeStyle.accentColor }}
               />
 
-              {/* Slide Header */}
-              <div className="relative z-10 shrink-0">
-                <div className="flex items-center justify-between mb-2">
-                  <span
-                    className="text-[11px] font-mono font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full border border-white/10"
-                    style={{ color: activeThemeStyle.accentColor }}
-                  >
-                    {(t('presentation.slideNumberLabel') || 'Slide {number}').replace(
-                      '{number}',
-                      String(activeSlideIndex + 1),
-                    )}
-                  </span>
-
-                  {/* Sources tags on slide */}
-                  {currentSlide.citations.length > 0 && (
-                    <div className="flex items-center space-x-1.5">
-                      {currentSlide.citations.map((c) => (
-                        <span
-                          key={c}
-                          className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-stone-300 hover:bg-amber-500/30 cursor-pointer transition"
-                          onMouseEnter={() => onHoverCitation && onHoverCitation(c)}
-                          onMouseLeave={() => onHoverCitation && onHoverCitation(null)}
-                        >
-                          [{c}]
-                        </span>
-                      ))}
+              {/* Slide Header (hidden on hero layout which renders its own hero header) */}
+              {currentSlide.layout !== 'hero' ? (
+                <div className="relative z-10 shrink-0">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center space-x-2">
+                      <span
+                        className={`text-[10px] font-mono font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full border ${activeThemeStyle.borderClass}`}
+                        style={{ color: activeThemeStyle.accentColor }}
+                      >
+                        {(
+                          t('presentation.slideNumberLabel') || 'Slide {number}'
+                        ).replace('{number}', String(activeSlideIndex + 1))}
+                      </span>
+                      <span
+                        className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full ${activeThemeStyle.pillBgClass}`}
+                      >
+                        {currentSlide.layout}
+                      </span>
                     </div>
+
+                    {currentSlide.citations.length > 0 && (
+                      <div className="flex items-center flex-wrap gap-1">
+                        {currentSlide.citations.map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono cursor-pointer transition ${
+                              hoveredSourceIndex === c
+                                ? 'bg-amber-500 text-stone-950 font-bold'
+                                : activeThemeStyle.pillBgClass
+                            }`}
+                            onMouseEnter={() => onHoverCitation && onHoverCitation(c)}
+                            onMouseLeave={() => onHoverCitation && onHoverCitation(null)}
+                            onClick={() => onClickCitation && onClickCitation(c)}
+                          >
+                            [{c}]
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <h2
+                    className={`text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-snug line-clamp-2 ${activeThemeStyle.headingClass}`}
+                  >
+                    {currentSlide.title}
+                  </h2>
+
+                  {currentSlide.subtitle && (
+                    <h3
+                      className={`text-xs sm:text-sm font-medium mt-1 line-clamp-2 ${activeThemeStyle.subtitleClass}`}
+                    >
+                      {currentSlide.subtitle}
+                    </h3>
                   )}
                 </div>
-
-                <h2
-                  className={`text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-snug line-clamp-2 ${activeThemeStyle.headingClass}`}
-                >
-                  {currentSlide.title}
-                </h2>
-
-                {currentSlide.subtitle && (
-                  <h3 className="text-xs sm:text-base font-medium text-stone-300 mt-1 opacity-90 line-clamp-2">
-                    {currentSlide.subtitle}
-                  </h3>
-                )}
-              </div>
+              ) : (
+                <div className="relative z-10 shrink-0 flex items-center justify-between">
+                  <span
+                    className={`text-[10px] font-mono font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full border ${activeThemeStyle.borderClass}`}
+                    style={{ color: activeThemeStyle.accentColor }}
+                  >
+                    {(
+                      t('presentation.slideNumberLabel') || 'Slide {number}'
+                    ).replace('{number}', String(activeSlideIndex + 1))}
+                  </span>
+                </div>
+              )}
 
               {/* Slide Body Content & Interactive Visuals */}
-              <div className="relative z-10 flex-1 my-2 sm:my-3 overflow-y-auto pr-1 select-text">
-                {/* Visual Charts */}
-                {currentSlide.charts.map((chart, cIdx) => (
-                  <SlideChartRenderer
-                    key={cIdx}
-                    chartData={chart}
-                    sources={citedSources}
-                    onHoverSource={onHoverCitation}
-                    accentColor={activeThemeStyle.accentColor}
-                  />
-                ))}
-
-                {/* Visual Infographics */}
-                {currentSlide.visuals.map((visual, vIdx) => (
-                  <SlideVisualRenderer
-                    key={vIdx}
-                    data={visual}
-                    accentColor={activeThemeStyle.accentColor}
-                  />
-                ))}
-
-                {/* Markdown Prose / Bullet points */}
-                {currentSlide.bodyMarkdown && (
-                  <div
-                    className={`prose prose-invert max-w-none text-xs sm:text-sm md:text-base leading-relaxed ${activeThemeStyle.textClass}`}
-                  >
-                    <Markdown
-                      options={{
-                        renderRule(next, node, renderChildren, state) {
-                          if (node.type === RuleType.codeBlock) {
-                            return (
-                              <CodeBlock key={state.key} language={node.lang || ''}>
-                                {node.text ?? ''}
-                              </CodeBlock>
-                            );
-                          }
-                          return next();
-                        },
-                        overrides: {
-                          h1: () => null, // Suppress extra h1 in body
-                          h2: () => null,
-                          ul: {
-                            props: {
-                              className: 'space-y-1.5 sm:space-y-2 my-1.5 list-disc pl-5',
-                            },
-                          },
-                          ol: {
-                            props: {
-                              className: 'space-y-1.5 sm:space-y-2 my-1.5 list-decimal pl-5',
-                            },
-                          },
-                          li: {
-                            props: {
-                              className: 'leading-relaxed',
-                            },
-                          },
-                          p: {
-                            props: {
-                              className: 'my-1.5 leading-relaxed',
-                            },
-                          },
-                        },
-                      }}
-                    >
-                      {currentSlide.bodyMarkdown}
-                    </Markdown>
-                  </div>
-                )}
+              <div className="relative z-10 flex-1 my-2 sm:my-3 overflow-y-auto pr-1 select-text flex flex-col justify-center">
+                {renderSlideBodyByLayout(currentSlide)}
               </div>
 
               {/* Slide Footer */}
-              <div className="relative z-10 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-stone-400">
+              <div
+                className={`relative z-10 pt-3 border-t ${activeThemeStyle.borderClass} flex items-center justify-between text-xs ${activeThemeStyle.mutedClass}`}
+              >
                 <span className="font-semibold truncate max-w-xs">{title}</span>
-                <span className="font-mono text-[11px] opacity-70">
+                <span className="font-mono text-[11px] opacity-80">
                   {activeSlideIndex + 1} / {slides.length}
                 </span>
               </div>
@@ -866,12 +1079,16 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           <div className="flex-1 flex flex-col bg-light-primary dark:bg-[#120f0d] border-l border-light-200 dark:border-[#221c16] min-w-0">
             <div className="p-2 border-b border-light-200 dark:border-[#221c16] flex items-center justify-between text-xs text-stone-500">
               <span className="font-semibold">
-                {t('presentation.markdownEditorHint') || 'Markdown (slides separated by `---`)'}
+                {t('presentation.markdownEditorHint') ||
+                  'Markdown (slides separated by `---`)'}
               </span>
               {isGenerating && (
                 <span className="text-amber-500 font-semibold animate-pulse flex items-center space-x-1">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>{t('presentation.aiUpdatingSlides') || 'AI is updating the slides...'}</span>
+                  <span>
+                    {t('presentation.aiUpdatingSlides') ||
+                      'AI is updating the slides...'}
+                  </span>
                 </span>
               )}
             </div>
@@ -879,7 +1096,10 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
               readOnly={readOnly || isGenerating}
               value={content}
               onChange={(e) => onChangeContent && onChangeContent(e.target.value)}
-              placeholder={t('presentation.markdownEditorPlaceholder') || 'Presentation content in Markdown...'}
+              placeholder={
+                t('presentation.markdownEditorPlaceholder') ||
+                'Presentation content in Markdown...'
+              }
               className="flex-1 w-full p-4 font-mono text-xs bg-transparent text-stone-800 dark:text-stone-200 focus:outline-none resize-none leading-relaxed"
             />
           </div>
@@ -887,42 +1107,61 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
       </div>
 
       {/* Speaker Notes Drawer */}
-      {showSpeakerNotes && currentSlide.speakerNotes && (
-        <div className="px-6 py-4 bg-[#14100d] border-t border-amber-500/30 text-xs text-stone-300 flex items-start space-x-3 flex-shrink-0 animate-fadeIn shadow-2xl">
-          <Quote className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+      {showSpeakerNotes && (
+        <div className="px-6 py-3.5 bg-light-secondary dark:bg-[#14100d] border-t border-amber-500/30 text-xs text-stone-700 dark:text-stone-300 flex items-start space-x-3 flex-shrink-0 animate-fadeIn shadow-2xl">
+          <Quote className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
           <div className="flex-1">
             <span className="font-bold text-amber-500 uppercase tracking-wider block mb-1">
-              {(t('presentation.speakerNotesForSlide') || 'Speaker Notes (Slide {number})').replace(
-                '{number}',
-                String(activeSlideIndex + 1),
-              )}
+              {(
+                t('presentation.speakerNotesForSlide') ||
+                'Speaker Notes (Slide {number})'
+              ).replace('{number}', String(activeSlideIndex + 1))}
             </span>
-            <p className="leading-relaxed text-stone-200">{currentSlide.speakerNotes}</p>
+            <p className="leading-relaxed">
+              {currentSlide.speakerNotes ||
+                t('presentation.speakerNotesEmpty') ||
+                'No speaker notes for this slide.'}
+            </p>
           </div>
         </div>
       )}
 
       {/* Bottom Filmstrip / Thumbnails Bar */}
       {showFilmstrip && !isFullscreen && slides.length > 1 && (
-        <div className="flex items-center space-x-2.5 px-4 py-3 bg-light-secondary/80 dark:bg-[#120f0d]/90 backdrop-blur-md border-t border-light-200 dark:border-[#221c16] overflow-x-auto flex-shrink-0 z-10">
+        <div className="flex items-center space-x-2.5 px-4 py-2.5 bg-light-secondary/80 dark:bg-[#120f0d]/90 backdrop-blur-md border-t border-light-200 dark:border-[#221c16] overflow-x-auto flex-shrink-0 z-10">
           {slides.map((slide, idx) => {
             const isSelected = activeSlideIndex === idx;
+            const hasKpi = slide.visuals.some(
+              (v) => v.type === 'kpi_grid' || v.type === 'metric_card',
+            );
+            const hasTable = /\|[^\n]+\|\s*\n\|?\s*:?-{2,}:?/m.test(
+              slide.bodyMarkdown,
+            );
             return (
               <button
                 key={idx}
                 type="button"
                 onClick={() => setActiveSlideIndex(idx)}
-                className={`flex-shrink-0 w-28 h-16 rounded-xl border p-2 text-left transition flex flex-col justify-between ${
+                className={`flex-shrink-0 w-32 h-16 rounded-xl border p-2 text-left transition flex flex-col justify-between ${
                   isSelected
                     ? 'border-amber-500 bg-amber-500/15 ring-2 ring-amber-500/20 shadow-md'
-                    : 'border-light-200 dark:border-[#26201a] bg-light-primary dark:bg-[#181410] opacity-60 hover:opacity-100'
+                    : 'border-light-200 dark:border-[#26201a] bg-light-primary dark:bg-[#181410] opacity-70 hover:opacity-100'
                 }`}
               >
                 <div className="flex items-center justify-between text-[9px] font-mono font-bold text-amber-500">
-                  <span>{idx + 1}</span>
-                  {slide.charts.length > 0 && <span>📊</span>}
+                  <span>
+                    {idx + 1} • {slide.layout}
+                  </span>
+                  <span className="flex items-center space-x-0.5">
+                    {slide.charts.length > 0 && <BarChart2 className="w-3 h-3" />}
+                    {slide.mermaidDiagrams.length > 0 && (
+                      <Workflow className="w-3 h-3" />
+                    )}
+                    {hasKpi && <Gauge className="w-3 h-3" />}
+                    {hasTable && <Table2 className="w-3 h-3" />}
+                  </span>
                 </div>
-                <span className="text-[10px] font-semibold text-stone-800 dark:text-stone-200 line-clamp-1">
+                <span className="text-[10px] font-semibold text-stone-800 dark:text-stone-200 line-clamp-2 leading-tight">
                   {slide.title}
                 </span>
               </button>

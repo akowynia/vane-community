@@ -1,13 +1,43 @@
 # Changelog
 
+## [1.3.0]
+
+### Security & Hardening
+
+- **Proxy & Network Boundary Hardening**: Removed trust in the `Host` header for local access detection; proxy middleware now validates verified TCP socket peer addresses and honors forwarded headers only from configured trusted reverse proxies.
+- **First-Run Setup Protection**: Protected incomplete instances from remote takeover by requiring local loopback access, a valid global API key, or a one-time bootstrap `SETUP_TOKEN` (verified via a rate-limited Setup Wizard unlock gate and automatically cleared upon setup completion).
+- **Session Secret & Database Account Verification**: Replaced the static fallback HMAC secret with a persistent random secret stored with strict file permissions, and enforced active database account lookups for administrator session claims in multi-user mode.
+- **Remote Login & Bearer Token Enforcement**: Disabled passwordless login in single-user mode when no administrator password is configured, rejected invalid Bearer and `x-api-key` credentials directly in proxy middleware, and enforced authentication and ownership checks across search and scratchpad version/template endpoints.
+- **RBAC, Ownership & Quota Enforcement**: Clamped generated and updated API keys so they cannot exceed their owner's provider, model, or daily token limits; enforced chat ownership verification before writing to existing conversations; and applied model permissions and rolling token quotas across the API key playground, image, suggestion, video, and search endpoints.
+- **SSRF Redirect & Rate-Limiter Defenses**: Added hop-by-hop SSRF revalidation and sensitive-header stripping on cross-origin redirects for fast web scraping and cron webhooks; hardened Discover guest rate limiting to rely only on trusted client IPs and enforce a strict LRU bucket cap; and updated source favicons to transmit only hostnames rather than full URLs.
+- **Supply Chain, CI/CD & Container Hardening**: Eliminated shell interpolation of workflow dispatch inputs in the Docker build workflow; bound default Docker Compose ports to localhost with hardened Presenton defaults; pinned SearXNG source commits and Python build dependencies; and upgraded production dependencies (`next`, `better-sqlite3`, `axios`, `zod`, `protobufjs`, `tar`, and related transitive packages) to eliminate all critical vulnerabilities.
+
+### Added
+
+- **Discover Hub**: Added a regional news and topic discovery hub with curated feeds, custom sources, saved searches, and natural-language search.
+- **Chat Artifacts & Document Studio**: Introduced a multi-mode interactive document workspace inside chats with live streaming previews, version history, and multi-format export.
+- **Chat Flashcards Mode**: Added interactive flashcard generation and a deck viewer with Anki CSV export.
+- **Model Selector Modal & Quota Visibility**: Added a full modal model selector with provider tabs and per-model quota visibility, alongside model-level access control and per-model token limits.
+- **MCP Management Enhancements**: Added in-place MCP server editing, session invalidation, dynamic token management, and mutually exclusive external scraper routing (#9).
+- **Agent Skills & Synchronization Tooling**: Added canonical workspace agent skills with automated multi-client synchronization verification.
+
+### Fixed & Improved
+
+- **Presentation Pipeline V2**: Redesigned AI presentation generation with a two-stage evidence and planning pipeline and multi-layout canvas.
+- **Streaming & Large Local Model Resilience**: Added Ollama context sizing, a chat stream watchdog with abort support, and deep research engine lifecycle improvements.
+- **Batch Search & Scratchpad Reliability**: Migrated batch search storage to IndexedDB, increased payload limits, and modularized markdown citation sanitization in the Scratchpad editor.
+- **Docker Build Compatibility**: Upgraded `better-sqlite3` to N-API prebuilt binaries and skipped unnecessary native rebuild scripts during container installs for reliable multi-architecture Docker builds.
+
 ## [1.2.2]
 
 ### Fixed & Improved
+
 - Docker AMD64 & CI Dependency Installation: Resolved a critical CI and Docker build failure during `yarn install` where `onnxruntime-node` (transitive dependency of `@huggingface/transformers`) failed on Linux x64 environments attempting to download non-existent GPU/CUDA binary archives (`404 Not Found`). Configured CUDA installation skip flags via `.npmrc`, Dockerfiles (`Dockerfile`, `Dockerfile.slim`, `Dockerfile.mcp`), and GitHub Actions workflows, guaranteeing reliable builds across all architectures.
 
 ## [1.2.1]
 
 ### Fixed & Improved
+
 - Mermaid Diagram Browser Rendering: Resolved a regression where Mermaid diagrams failed to render in the chat interface due to layout measurement container styling; implemented non-destructive off-screen geometry preservation for SVG `.getBBox()` calculations (Issue: #8)
 - Critical DOM Removal Prevention: Fixed a catastrophic DOM deletion bug in Mermaid error cleanup where text-matching against "Syntax error in text" inadvertently removed the root application container in Scratchpad
 - Docker Build Reliability: Eliminated build-time crashes (`TypeError: Cannot read properties of null (reading '1')` in `@next/font/google`) during `RUN yarn build` in Docker by decoupling compilation from external Google Fonts endpoints and leveraging asynchronous runtime font loading with robust fallbacks
@@ -15,6 +45,7 @@
 - Clarification Data Resilience: Guarded clarification option arrays and JSON data parsing against null/undefined runtime exceptions during note loading
 
 ### Added
+
 - Interactive Diagram Controls: Added tabbed toolbar controls to Mermaid blocks allowing users to seamlessly toggle between rendered SVG diagrams and raw source code, complete with instant copy and a retry mechanism (Issue: #8)
 - 12-Language Diagram Localization: Provided localized strings for diagram controls, tabs, and error states across English, Polish, German, Spanish, French, Italian, Japanese, Korean, Portuguese, Russian, Ukrainian, and Chinese
 - Architectural Documentation: Documented Mermaid diagram rendering lifecycle, DOM isolation, security defenses, and prompting standards
@@ -22,11 +53,13 @@
 ## [1.2.0]
 
 ### Security & Access Control
+
 - Administrator Self-Demotion & Account Protection: Prevented administrators from demoting their own administrator privileges or disabling their own accounts, eliminating lock-out vulnerabilities and reinforcing role-based access control (Issue: #3)
 - Token Limit Validation & Sanitization: Enforced strict sanitization and validation for all user token limits (5-hour, daily, weekly, monthly, and per-request limits), rejecting non-integer or negative inputs (Issue: #3)
 - Database Schema Migrations: Added automated schema migrations for token limit fields in the SQLite database layer
 
 ### Added
+
 - Bulk & Selective Deletion Mode: Introduced unified multi-item selection and deletion across Library chats, Waypoints, Crons, Scratchpads, and Batch Search workspaces with confirmation dialogues, bulk selection toolbars, and server-side authorization checks
 - Bulk Selection & Multi-Format Document Export: Added multi-item selection and bundled archive export for batch research outputs into PDF, Markdown, HTML, and JSON/CSV files with summary indexes
 - Scoped Batch Query Studio & LLM Context Overflow Resilience: Implemented modular section slicing and smart context navigation for high-volume batch search items in Scratchpad, preventing LLM token context overflow
@@ -36,11 +69,13 @@
 - Full 12-Language Localization: Complete translation coverage across 12 languages for bulk actions, export dialogs, token limits, and scratchpad tools
 
 ### Fixed & Improved
+
 - Mermaid Diagram Syntax Auto-Repair: Enhanced parsing resilience in message rendering by auto-quoting labels containing special characters, parentheses, and slashes to prevent rendering failures
 
 ## [1.1.2]
 
 ### Fixed
+
 - Model Reasoning & Thinking Stream Isolation: Encapsulated internal thinking/reasoning streams (`reasoning_content`, `reasoning`, `thinking`, `thinking_delta`) inside `<think>...</think>` tags across OpenAI, Groq, Ollama, and Anthropic providers, preventing reasoning tokens from leaking into responses
 - Thinking Tag Normalization: Unified alternative tags (`<thought>`, `<thinking>`) into canonical `<think>` tags across chat rendering, JSON sanitization, print export, and navigation utilities
 - Batch Search Note Quality: Separated reasoning logic from search responses in `/api/search` and Batch Search notes, adding an on-demand collapsible thinking process inspector while keeping final research notes clean
@@ -51,6 +86,7 @@
 ## [1.1.1]
 
 ### Improved
+
 - Batch Search Concurrency & Queueing: Introduced adaptive worker pool managing concurrent executions for cloud APIs while serializing local model runs to prevent VRAM contention
 - Memory Management & Lifecycle: Implemented proactive session cleanup and browser recycling after high-volume page crawling to eliminate memory growth
 - Queue Resilience: Added non-destructive re-import and smart state preservation for batch query processing
@@ -60,6 +96,7 @@
 ## [1.1.0]
 
 ### Added
+
 - Deep Research Agent with recursive query decomposition, autonomous exploration depth and breadth controls, and comprehensive synthesis reports
 - Model Context Protocol (MCP) dynamic client supporting SSE and stdio transports, tool discovery, runtime execution, and telemetry logging
 - Dedicated MCP Docker container and stdio-to-HTTP bridge for isolated execution of MCP servers
@@ -74,6 +111,7 @@
 ## [1.0.2]
 
 ### Fixed
+
 - Fixed internal server error (500) on Docker deployments with local data volumes by fixing permission handling and directory initialization
 - Fixed session cookie rejection over HTTP deployments by dynamically checking connection security (RFC 6265bis compliance)
 - Fixed session handling in single-user onboarding to automatically authenticate admin users upon completing setup
@@ -84,15 +122,18 @@
 ## [1.0.1]
 
 ### Added
+
 - Mermaid diagram rendering support in message renderer
 - Callout block formatting and visualization for AI messages
 - Architecture documentation for search and response optimizations
 
 ### Changed
+
 - Refactored print export utilities into dedicated modules
 - Optimized web scraper and search researcher actions
 
 ### Fixed
+
 - Fixed chat state reset and new chat ID generation on starting a new chat
 - Updated documentation to point to the published Docker Hub image
 
@@ -108,6 +149,7 @@ Everything below was built on top of that base and is maintained independently
 from this point on.
 
 ### Added
+
 - Multiuser authentication with session management, RBAC, and rate-limited login/logout
 - Waypoints — custom system instructions and per-chat context management
 - Background cron job scheduling with API management and UI
@@ -123,6 +165,7 @@ from this point on.
 - Message management: retry, edit, delete, with backend support
 
 ### Security
+
 - SSRF protection across scraping, provider base URLs, and SearXNG configuration
   (private/metadata IP ranges, DNS-rebinding checks, protocol allowlisting)
 - Middleware authentication for `/api/*` with constant-time key comparison
@@ -130,6 +173,7 @@ from this point on.
 - CSRF origin/referer validation and standard security headers
 
 ### Changed
+
 - Renamed project to Vane-Community
 - Redesigned sidebar navigation and UI styling
 - Replaced client-side PDF export with browser-native print export

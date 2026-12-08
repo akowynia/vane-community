@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Dialog,
   DialogBackdrop,
@@ -17,14 +17,22 @@ import {
   Layers,
   Palette,
   Users,
-  Search,
-  Zap,
-  BookOpen,
-  Check,
   Server,
+  Cpu,
+  LayoutGrid,
+  AlertTriangle,
+  Loader2,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getEnablePresentonBeta } from '@/lib/config/clientRegistry';
+import { useChat } from '@/lib/hooks/useChat';
+import {
+  filterProviders,
+  ModelLimitBadges,
+  ModelPickerModal,
+  orderProvidersBySelected,
+  useProvidersAndUsage,
+} from '@/components/MessageInputActions/ModelPickerShared';
 
 export interface CreatePresentationConfig {
   title: string;
@@ -38,6 +46,7 @@ export interface CreatePresentationConfig {
   includeSpeakerNotes: boolean;
   includeCitations: boolean;
   generatorEngine?: 'builtIn' | 'presenton';
+  chatModel?: { providerId: string; key: string };
 }
 
 interface CreatePresentationDialogProps {
@@ -68,6 +77,9 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
   onSubmit,
 }) => {
   const { t } = useTranslation();
+  const { chatModelProvider, setChatModelProvider } = useChat();
+  const { providers, isLoading: loadingModels, usageSummary, loadAll, refreshUsage } =
+    useProvidersAndUsage({ lazy: true });
 
   const [topic, setTopic] = useState('');
   const [slideCount, setSlideCount] = useState(8);
@@ -82,6 +94,18 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
   const [presentonBetaEnabled, setPresentonBetaEnabled] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [selectedProviderId, setSelectedProviderId] = useState<string>('');
+  const [selectedModelKey, setSelectedModelKey] = useState<string>('');
+  const [isModelModalOpen, setIsModelModalOpen] = useState(false);
+
+  const validProviders = useMemo(
+    () =>
+      orderProvidersBySelected(
+        filterProviders(providers, ''),
+        selectedProviderId || chatModelProvider?.providerId,
+      ),
+    [providers, selectedProviderId, chatModelProvider?.providerId],
+  );
 
   useEffect(() => {
     const checkFlag = () => {
@@ -94,12 +118,71 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    if (providers.length === 0) {
+      loadAll(true);
+    } else {
+      refreshUsage();
+    }
+    const storedProvider =
+      chatModelProvider?.providerId ||
+      (typeof window !== 'undefined' ? localStorage.getItem('chatModelProviderId') : '') ||
+      '';
+    const storedKey =
+      chatModelProvider?.key ||
+      (typeof window !== 'undefined' ? localStorage.getItem('chatModelKey') : '') ||
+      '';
+    if (storedProvider && storedKey) {
+      setSelectedProviderId(storedProvider);
+      setSelectedModelKey(storedKey);
+    }
+  }, [isOpen, providers.length, loadAll, refreshUsage, chatModelProvider?.providerId, chatModelProvider?.key]);
+
+  useEffect(() => {
+    if (!isOpen || loadingModels || validProviders.length === 0) return;
+    const matchExists = validProviders.some(
+      (p) =>
+        p.id === selectedProviderId &&
+        p.chatModels.some((m) => m.key === selectedModelKey),
+    );
+    if (!matchExists) {
+      const firstProv = validProviders[0];
+      const firstModel = firstProv?.chatModels?.[0];
+      if (firstProv && firstModel) {
+        setSelectedProviderId(firstProv.id);
+        setSelectedModelKey(firstModel.key);
+      }
+    }
+  }, [isOpen, loadingModels, validProviders, selectedProviderId, selectedModelKey]);
+
+  const handleSelectModel = (providerId: string, modelKey: string) => {
+    setSelectedProviderId(providerId);
+    setSelectedModelKey(modelKey);
+    setChatModelProvider({ providerId, key: modelKey });
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('chatModelProviderId', providerId);
+      localStorage.setItem('chatModelKey', modelKey);
+    }
+  };
+
+  const hasValidModelSelection = Boolean(
+    selectedProviderId &&
+      selectedModelKey &&
+      validProviders.some(
+        (p) =>
+          p.id === selectedProviderId &&
+          p.chatModels.some((m) => m.key === selectedModelKey),
+      ),
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!topic.trim() || submitting) return;
+    if (!topic.trim() || submitting || !hasValidModelSelection) return;
 
     setSubmitting(true);
     try {
+      handleSelectModel(selectedProviderId, selectedModelKey);
       await onSubmit({
         title: topic.trim().slice(0, 80),
         topic: topic.trim(),
@@ -112,6 +195,10 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
         includeSpeakerNotes,
         includeCitations,
         generatorEngine,
+        chatModel: {
+          providerId: selectedProviderId,
+          key: selectedModelKey,
+        },
       });
       onClose();
     } catch (err) {
@@ -122,8 +209,15 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
   };
 
   return (
+    <>
     <Transition show={isOpen} as={React.Fragment}>
-      <Dialog as="div" className="relative z-50" onClose={onClose}>
+      <Dialog
+        as="div"
+        className="relative z-50"
+        onClose={() => {
+          if (!isModelModalOpen) onClose();
+        }}
+      >
         <TransitionChild
           as={React.Fragment}
           enter="ease-out duration-200"
@@ -195,6 +289,79 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
                   />
                 </div>
 
+                {/* AI Model Selector */}
+                <div className="p-4 rounded-2xl bg-light-secondary/50 dark:bg-[#16120e] border border-light-200 dark:border-[#221c16]">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center space-x-1.5">
+                      <Cpu className="w-3.5 h-3.5 text-amber-500" />
+                      <span>{t('presentation.modelLabel') || 'AI Model'}</span>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={loadingModels || validProviders.length === 0}
+                      onClick={() => setIsModelModalOpen(true)}
+                      className="inline-flex items-center space-x-1 text-[11px] font-semibold text-amber-500 hover:text-amber-400 transition disabled:opacity-40"
+                    >
+                      <LayoutGrid className="w-3.5 h-3.5" />
+                      <span>{t('presentation.browseModelsBtn') || 'Browse models'}</span>
+                    </button>
+                  </div>
+
+                  {loadingModels ? (
+                    <div className="flex items-center space-x-2 py-2 text-xs text-stone-400">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>{t('common.loading') || 'Loading...'}</span>
+                    </div>
+                  ) : validProviders.length === 0 ? (
+                    <div className="flex items-center space-x-2 p-2.5 rounded-xl bg-red-500/10 border border-red-500/25 text-xs text-red-500">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>
+                        {t('presentation.noModelsAvailable') ||
+                          'No AI models available. Configure a provider in Settings.'}
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <select
+                        value={
+                          selectedProviderId && selectedModelKey
+                            ? JSON.stringify([selectedProviderId, selectedModelKey])
+                            : ''
+                        }
+                        onChange={(e) => {
+                          try {
+                            const [pid, mkey] = JSON.parse(e.target.value);
+                            if (pid && mkey) {
+                              handleSelectModel(pid, mkey);
+                            }
+                          } catch {}
+                        }}
+                        className="w-full px-3 py-2 rounded-xl border border-light-300 dark:border-[#28221b] bg-light-primary dark:bg-[#1a1511] text-xs text-stone-800 dark:text-stone-200 focus:outline-none focus:border-amber-500"
+                      >
+                        {validProviders.map((provider) => (
+                          <optgroup key={provider.id} label={provider.name}>
+                            {provider.chatModels.map((model) => (
+                              <option
+                                key={`${provider.id}-${model.key}`}
+                                value={JSON.stringify([provider.id, model.key])}
+                              >
+                                {model.name || model.key}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                      {selectedModelKey && (
+                        <ModelLimitBadges
+                          modelKey={selectedModelKey}
+                          usageSummary={usageSummary}
+                          variant="compact"
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
+
                 {/* Slides Count & Target Audience */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Slide Count Slider */}
@@ -247,7 +414,7 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
                   <div className="p-4 rounded-2xl bg-light-secondary/50 dark:bg-[#16120e] border border-light-200 dark:border-[#221c16]">
                     <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-2 flex items-center space-x-1.5">
                       <Users className="w-3.5 h-3.5 text-amber-500" />
-                      <span>{t('presentation.targetAudienceLabel') || 'Grupa docelowa'}</span>
+                      <span>{t('presentation.targetAudienceLabel') || 'Target Audience & Style'}</span>
                     </label>
                     <select
                       value={selectedAudience}
@@ -314,7 +481,7 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2.5 flex items-center space-x-1.5">
                     <Palette className="w-3.5 h-3.5 text-amber-500" />
-                    <span>{t('presentation.themeLabel') || 'Motyw wizualny'}</span>
+                    <span>{t('presentation.themeLabel') || 'Visual Theme'}</span>
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                     {THEMES.map((theme) => {
@@ -359,7 +526,7 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
                     <Sliders className="w-3.5 h-3.5" />
                     <span>
                       {showAdvanced
-                        ? t('presentation.hideAdvancedParams') || 'Ukryj zaawansowane parametry'
+                        ? t('presentation.hideAdvancedParams') || 'Hide advanced parameters'
                         : t('presentation.showAdvancedParams') || 'Show advanced parameters (round and token limits)'}
                     </span>
                   </button>
@@ -370,12 +537,12 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
                       <div>
                         <div className="flex items-center justify-between mb-1">
                           <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                            {t('presentation.maxClarificationRoundsLabel') || 'Maksymalna liczba rund dopytywania'}
+                            {t('presentation.maxClarificationRoundsLabel') || 'Max Clarification Rounds'}
                           </label>
                           <span className="px-2 py-0.5 rounded bg-black/5 dark:bg-white/5 text-[11px] font-mono font-bold text-amber-500">
                             {maxClarificationRounds === 0
                               ? t('presentation.clarificationRoundsOffBadge') || 'Off (straight to plan)'
-                              : `${maxClarificationRounds} ${t('presentation.roundsSuffix') || 'rund'}`}
+                              : `${maxClarificationRounds} ${t('presentation.roundsSuffix') || 'rounds'}`}
                           </span>
                         </div>
                         <p className="text-[11px] text-stone-400 mb-2">
@@ -383,11 +550,11 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
                         </p>
                         <div className="grid grid-cols-5 gap-1.5 mb-2">
                           {[
-                            { val: 0, labelKey: 'clarificationRoundsOffPreset', fallback: '0 (Brak)' },
-                            { val: 1, labelKey: 'clarificationRounds1', fallback: '1 runda' },
-                            { val: 2, labelKey: 'clarificationRounds2', fallback: '2 rundy' },
-                            { val: 3, labelKey: 'clarificationRounds3', fallback: '3 rundy' },
-                            { val: 5, labelKey: 'clarificationRounds5', fallback: '5 rund' },
+                            { val: 0, labelKey: 'clarificationRoundsOffPreset', fallback: '0 (None)' },
+                            { val: 1, labelKey: 'clarificationRounds1', fallback: '1 round' },
+                            { val: 2, labelKey: 'clarificationRounds2', fallback: '2 rounds' },
+                            { val: 3, labelKey: 'clarificationRounds3', fallback: '3 rounds' },
+                            { val: 5, labelKey: 'clarificationRounds5', fallback: '5 rounds' },
                           ].map((item) => (
                             <button
                               key={item.val}
@@ -415,6 +582,30 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
                           <span>0</span>
                           <span>5</span>
                         </div>
+                      </div>
+
+                      {/* Research Intensity */}
+                      <div>
+                        <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
+                          {t('presentation.researchIntensityLabel') || 'Web Research Intensity'}
+                        </label>
+                        <select
+                          value={researchIntensity}
+                          onChange={(e) =>
+                            setResearchIntensity(e.target.value as 'speed' | 'balanced' | 'quality')
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-light-300 dark:border-[#28221b] bg-light-primary dark:bg-[#1a1511] text-xs text-stone-800 dark:text-stone-200 focus:outline-none focus:border-amber-500"
+                        >
+                          <option value="speed">
+                            {t('presentation.researchIntensitySpeed') || 'Fast (1-2 key queries)'}
+                          </option>
+                          <option value="balanced">
+                            {t('presentation.researchIntensityBalanced') || 'Balanced (2-4 queries)'}
+                          </option>
+                          <option value="quality">
+                            {t('presentation.researchIntensityQuality') || 'Deep Research (up to 6 queries + academic sources)'}
+                          </option>
+                        </select>
                       </div>
 
                       {/* Token Budget Cap */}
@@ -451,7 +642,7 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
                             onChange={(e) => setIncludeSpeakerNotes(e.target.checked)}
                             className="rounded border-stone-400 text-amber-500 focus:ring-amber-500"
                           />
-                          <span>{t('presentation.includeSpeakerNotes') || 'Generuj notatki prelegenta'}</span>
+                          <span>{t('presentation.includeSpeakerNotes') || 'Generate speaker notes for each slide'}</span>
                         </label>
                         <label className="flex items-center space-x-2 text-xs text-stone-700 dark:text-stone-300 cursor-pointer">
                           <input
@@ -474,18 +665,18 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
                     onClick={onClose}
                     className="px-4 py-2.5 rounded-xl text-xs font-semibold text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 transition"
                   >
-                    {t('common.cancel') || 'Anuluj'}
+                    {t('common.cancel') || 'Cancel'}
                   </button>
                   <button
                     type="submit"
-                    disabled={!topic.trim() || submitting}
+                    disabled={!topic.trim() || submitting || !hasValidModelSelection}
                     className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 font-bold text-xs hover:brightness-110 active:scale-95 transition shadow-lg shadow-amber-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>
                       {submitting
-                        ? t('presentation.creating') || 'Tworzenie...'
-                        : t('presentation.createAndStartBtn') || 'Rozpocznij tworzenie prezentacji'}
+                        ? t('presentation.creating') || 'Creating...'
+                        : t('presentation.createAndStartBtn') || 'Create Presentation & Start'}
                     </span>
                   </button>
                 </div>
@@ -495,6 +686,19 @@ const CreatePresentationDialog: React.FC<CreatePresentationDialogProps> = ({
         </div>
       </Dialog>
     </Transition>
+
+    <ModelPickerModal
+      isOpen={isModelModalOpen}
+      onClose={() => setIsModelModalOpen(false)}
+      providers={validProviders}
+      isLoading={loadingModels}
+      selectedProviderId={selectedProviderId}
+      selectedModelKey={selectedModelKey}
+      onSelectModel={handleSelectModel}
+      usageSummary={usageSummary}
+      title={t('presentation.modelLabel') || 'AI Model'}
+    />
+    </>
   );
 };
 

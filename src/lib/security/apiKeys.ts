@@ -291,3 +291,54 @@ export async function validateApiKey(
     };
   }
 }
+
+/**
+ * Read-only API key metadata check for proxy middleware.
+ * Does not increment rate limits or mutate lastUsedAt.
+ */
+export async function lookupApiKeyMetadata(
+  req: NextRequest | Request,
+): Promise<{
+  present: boolean;
+  valid: boolean;
+  role?: 'admin' | 'member' | 'guest';
+  userId?: string;
+}> {
+  const rawKey = extractRawApiKey(req);
+  if (!rawKey) {
+    return { present: false, valid: false };
+  }
+
+  const keyHash = hashApiKey(rawKey);
+  try {
+    const key = await db.query.apiKeys.findFirst({
+      where: eq(apiKeys.keyHash, keyHash),
+    });
+    if (!key || key.status !== 'active') {
+      return { present: true, valid: false };
+    }
+    if (key.expiresAt && new Date(key.expiresAt).getTime() <= Date.now()) {
+      return { present: true, valid: false };
+    }
+
+    if (key.userId === 'admin' || key.userId === 'solo-admin') {
+      return { present: true, valid: true, role: 'admin', userId: key.userId };
+    }
+
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, key.userId),
+    });
+    if (!user || user.status !== 'active') {
+      return { present: true, valid: false };
+    }
+
+    return {
+      present: true,
+      valid: true,
+      role: (user.role as 'admin' | 'member' | 'guest') || 'member',
+      userId: user.id,
+    };
+  } catch {
+    return { present: true, valid: false };
+  }
+}

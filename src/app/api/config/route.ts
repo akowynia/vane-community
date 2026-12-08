@@ -3,15 +3,20 @@ import ModelRegistry from '@/lib/models/registry';
 import { NextRequest, NextResponse } from 'next/server';
 import { ConfigModelProvider } from '@/lib/config/types';
 
-import { requireAdmin } from '@/lib/security/rbac';
+import { requireSetupOrAdmin } from '@/lib/security/rbac';
 
 type SaveConfigBody = {
   key: string;
   value: any;
 };
 
-export const GET = async () => {
+export const GET = async (req: NextRequest) => {
   try {
+    const authCheck = await requireSetupOrAdmin(req);
+    if (authCheck instanceof NextResponse) {
+      return authCheck;
+    }
+
     // Return sanitized configuration where all secrets/API keys are masked
     const values = configManager.getSanitizedConfig();
     const fields = configManager.getUIConfigSections();
@@ -47,11 +52,9 @@ export const GET = async () => {
 
 export const POST = async (req: NextRequest) => {
   try {
-    if (configManager.isSetupComplete()) {
-      const adminCheck = await requireAdmin(req);
-      if (adminCheck instanceof NextResponse) {
-        return adminCheck;
-      }
+    const authCheck = await requireSetupOrAdmin(req);
+    if (authCheck instanceof NextResponse) {
+      return authCheck;
     }
 
     const body: SaveConfigBody = await req.json();

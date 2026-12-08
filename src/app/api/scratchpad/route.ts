@@ -39,7 +39,10 @@ export const GET = async (req: Request) => {
     let items: any[] = [];
     if (instanceMode === 'multi') {
       if (!user) {
-        return Response.json({ scratchpads: [] }, { status: 200 });
+        return Response.json(
+          { scratchpads: [], message: 'Authentication required.' },
+          { status: 401 },
+        );
       } else if (user.role === 'admin') {
         items = await db.query.scratchpads.findMany({
           orderBy: [desc(scratchpads.updatedAt)],

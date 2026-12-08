@@ -12,6 +12,7 @@ import Loader from './ui/Loader';
 import { useState } from 'react';
 import SettingsDialogue from './Settings/SettingsDialogue';
 import { BrainCog, Settings, RotateCw } from 'lucide-react';
+import AuthGateScreen from './Auth/AuthGateScreen';
 import { AnimatePresence } from 'framer-motion';
 import { useTranslation } from '@/lib/i18n';
 
@@ -56,7 +57,7 @@ export interface Widget {
 }
 
 const ChatWindow = () => {
-  const { hasError, configError, refreshConfig, notFound, messages, isReady } =
+  const { hasError, authRequired, configError, refreshConfig, notFound, messages, isReady } =
     useChat();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
@@ -70,6 +71,10 @@ const ChatWindow = () => {
       setTimeout(() => setIsRetrying(false), 400);
     }
   };
+
+  if (authRequired) {
+    return <AuthGateScreen />;
+  }
 
   if (hasError) {
     const isNoProviders =

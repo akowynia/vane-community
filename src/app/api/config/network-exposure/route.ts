@@ -3,23 +3,21 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import configManager from '@/lib/config';
-import { resolveRequestUser } from '@/lib/security/rbac';
+import { requireSetupOrAdmin } from '@/lib/security/rbac';
 import { createSessionToken, isSecureCookie } from '@/lib/security/token';
 
 export const GET = async (req: NextRequest) => {
-  const isSetup = !configManager.isSetupComplete();
-  const user = await resolveRequestUser(req);
-
-  if (!isSetup && (!user || user.role !== 'admin')) {
-    return NextResponse.json(
-      { message: 'Administrator role required.' },
-      { status: 403 },
-    );
+  const authCheck = await requireSetupOrAdmin(req);
+  if (authCheck instanceof NextResponse) {
+    return authCheck;
   }
 
   return NextResponse.json(
     {
-      exposeToNetwork: configManager.getConfig('network.exposeToNetwork', false),
+      exposeToNetwork: configManager.getConfig(
+        'network.exposeToNetwork',
+        false,
+      ),
       hasAdminPassword: Boolean(
         configManager.getConfig('auth.adminPasswordHash'),
       ),
@@ -29,15 +27,9 @@ export const GET = async (req: NextRequest) => {
 };
 
 export const POST = async (req: NextRequest) => {
-  const isSetup = !configManager.isSetupComplete();
-  const user = await resolveRequestUser(req);
-
-  // If already setup, must be admin
-  if (!isSetup && (!user || user.role !== 'admin')) {
-    return NextResponse.json(
-      { message: 'Administrator role required.' },
-      { status: 403 },
-    );
+  const authCheck = await requireSetupOrAdmin(req);
+  if (authCheck instanceof NextResponse) {
+    return authCheck;
   }
 
   try {
@@ -64,7 +56,10 @@ export const POST = async (req: NextRequest) => {
     const response = NextResponse.json(
       {
         message: 'Network configuration updated.',
-        exposeToNetwork: configManager.getConfig('network.exposeToNetwork', false),
+        exposeToNetwork: configManager.getConfig(
+          'network.exposeToNetwork',
+          false,
+        ),
         hasAdminPassword: Boolean(
           configManager.getConfig('auth.adminPasswordHash'),
         ),

@@ -86,9 +86,11 @@ nav:
       - Models & Scheduling:
           - Provider Queue & Model Scheduling: architecture/PROVIDER_QUEUE_AND_MODEL_SCHEDULING.md
           - Model Selection & Metadata: architecture/MODEL_SELECTION_AND_RESPONSE_METADATA.md
+          - Chat Model Selector Modal & Limits: architecture/CHAT_MODEL_SELECTOR_MODAL_AND_LIMITS.md
           - Model Reasoning & Thinking Process: architecture/MODEL_REASONING_AND_THINKING_ISOLATION.md
           - Model Statistics & Telemetry: architecture/MODEL_STATISTICS.md
       - Workspaces & User Experience:
+          - Discover Hub: architecture/DISCOVER_HUB.md
           - Waypoints: architecture/WAYPOINTS.md
           - Waypoint Crons: architecture/WAYPOINT_CRONS.md
           - Waypoint Cron Webhooks: architecture/WAYPOINT_CRON_WEBHOOKS.md
@@ -96,6 +98,8 @@ nav:
           - AI Presentation Generator: architecture/PRESENTATIONS.md
           - Bulk & Selective Deletion: architecture/BULK_DELETE_MODE.md
           - Bulk Selection & Multi-Format Export: architecture/BULK_EXPORT_MODE.md
+          - Chat Flashcards & Anki CSV Export: architecture/CHAT_FLASHCARDS.md
+          - Chat Artifacts & Document Workspace: architecture/CHAT_ARTIFACTS.md
           - PDF Export Customization: architecture/PDF_EXPORT_CUSTOMIZATION.md
           - UI Themes: architecture/UI_THEMES.md
           - Localization System: architecture/LOCALIZATION.md

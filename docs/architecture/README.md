@@ -7,37 +7,32 @@ For a high level flow, see [WORKING.md](WORKING.md). For deeper implementation d
 ## Key components
 
 1. **User Interface**
-
    - A web based UI that lets users chat, search, and view citations.
 
 2. **API Routes**
-
    - `POST /api/chat` powers the chat UI.
    - `POST /api/search` provides a programmatic search endpoint.
    - `GET /api/providers` lists available providers and model keys.
 
 3. **Agents and Orchestration**
-
    - The system classifies the question first.
    - It can run research and widgets in parallel.
    - It generates the final answer and includes citations.
 
 4. **Search Backend**
-
    - A meta search backend (SearXNG) is used to fetch relevant web results when research is enabled.
 
 5. **LLMs (Large Language Models)**
-
    - Used for classification, writing answers, and producing citations.
 
 6. **Embedding Models**
-
    - Used for semantic search over user uploaded files.
 
 7. **Storage**
    - Chats and messages are stored so conversations can be reloaded.
 
 ## Detailed Modules
+
 - [Model Task Queue & Model-Aware Scheduling](PROVIDER_QUEUE_AND_MODEL_SCHEDULING.md)
 - [API Access & Developer Playground](API_ACCESS_AND_PLAYGROUND.md)
 - [Waypoints & Personalized Spaces](WAYPOINTS.md)
@@ -71,6 +66,8 @@ For a high level flow, see [WORKING.md](WORKING.md). For deeper implementation d
 - [Model Reasoning & Thinking Process Isolation](MODEL_REASONING_AND_THINKING_ISOLATION.md)
 - [Bulk & Selective Deletion Mode](BULK_DELETE_MODE.md)
 - [Bulk Selection & Multi-Format Export Mode](BULK_EXPORT_MODE.md)
+- [Chat Flashcards Mode & Anki CSV Export](CHAT_FLASHCARDS.md)
+- [Chat Artifacts & Interactive Document Workspace](CHAT_ARTIFACTS.md)
 - [GitHub Pages Continuous Documentation Deployment](GITHUB_PAGES_DEPLOYMENT.md)
 - [Continuous Pull Request & Branch Verification Pipeline](PULL_REQUEST_VERIFICATION_PIPELINE.md)
 - [Model Access Control & Model Quotas](MODEL_ACCESS_CONTROL_AND_LIMITS.md)

@@ -36,6 +36,16 @@ const nextConfig = {
       './node_modules/@napi-rs/canvas-linux-x64-musl/**',
     ],
   },
+  outputFileTracingExcludes: {
+    '*': [
+      '**/node_modules/electron/**',
+      '**/node_modules/electron-builder/**',
+      '**/node_modules/app-builder-lib/**',
+      '**/node_modules/7zip-bin/**',
+      '**/dist-desktop/**',
+      '**/.desktop-stage/**',
+    ],
+  },
   env: {
     NEXT_PUBLIC_VERSION: pkg.version,
   },

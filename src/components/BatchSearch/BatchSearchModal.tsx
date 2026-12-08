@@ -20,10 +20,11 @@ export const BatchSearchModal: React.FC<BatchSearchModalProps> = ({
   isOpen: controlledIsOpen,
   onClose: controlledOnClose,
 }) => {
-  const { isModalOpen, openModal, closeModal } = useBatchSearch();
+  const { isModalOpen, openModal, closeModal, canAccessBatchSearch } =
+    useBatchSearch();
 
   const isControlled = typeof controlledIsOpen === 'boolean';
-  const open = isControlled ? controlledIsOpen : isModalOpen;
+  const open = canAccessBatchSearch && (isControlled ? controlledIsOpen : isModalOpen);
 
   const handleClose = () => {
     if (isControlled && controlledOnClose) {

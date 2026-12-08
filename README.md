@@ -1,7 +1,7 @@
 # Vane-Community 🔍
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.2.2-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](CHANGELOG.md)
 [![Docker Pulls](https://img.shields.io/docker/pulls/akowynia/vane-community.svg)](https://hub.docker.com/r/akowynia/vane-community)
 [![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue.svg)](https://akowynia.github.io/vane-community/)
 
@@ -71,11 +71,11 @@ Vane-Community v1.0.0 adds a substantial set of new capabilities on top of the b
 
 ## 📸 Screenshots
 
-| | |
-|---|---|
+|                                                                                                                              |                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Scratchpad workspace](.assets/screenshot-scratchpad.png) **Scratchpad** - notes, versioning, and AI research side by side. | ![AI Presentation generator](.assets/screenshot-presentations.png) **AI Presentations** _(Beta)_ - from a topic to a finished slide deck. |
-| ![Waypoints](.assets/screenshot-waypoints.png) **Waypoints** - personalized spaces with their own instructions and context. | ![Access control panel](.assets/screenshot-access-control.png) **Access Control** - manage users, roles, and usage limits. |
-| ![API Playground](.assets/screenshot-api-playground.png) **API Playground** - try the REST API without leaving the app. | ![Model Statistics](.assets/screenshot-model-statistics.png) **Model Statistics** - token usage and latency at a glance. |
+| ![Waypoints](.assets/screenshot-waypoints.png) **Waypoints** - personalized spaces with their own instructions and context.  | ![Access control panel](.assets/screenshot-access-control.png) **Access Control** - manage users, roles, and usage limits.                |
+| ![API Playground](.assets/screenshot-api-playground.png) **API Playground** - try the REST API without leaving the app.      | ![Model Statistics](.assets/screenshot-model-statistics.png) **Model Statistics** - token usage and latency at a glance.                  |
 
 ---
 
@@ -112,6 +112,7 @@ docker run -d \
 ```
 
 **Important**: Make sure your external SearXNG instance has:
+
 - JSON format enabled in settings (`formats: [html, json]`)
 - Wolfram Alpha search engine enabled
 
@@ -232,6 +233,7 @@ To use Vane-Community directly from your browser's address/search bar:
 ## 💻 API Documentation
 
 Vane-Community provides a full REST API for programmatic search and answering:
+
 - See the complete [Search API Documentation](docs/API/SEARCH.md).
 
 ---

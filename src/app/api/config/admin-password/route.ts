@@ -3,21 +3,13 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import configManager from '@/lib/config';
-import { requireAdmin } from '@/lib/security/rbac';
+import { requireSetupOrAdmin } from '@/lib/security/rbac';
 
 export const POST = async (req: NextRequest) => {
   try {
-    const isSetup = !configManager.isSetupComplete();
-    const hasAdminPassword = Boolean(
-      configManager.getConfig('auth.adminPasswordHash'),
-    );
-
-    // In multi-user mode, or in single-user mode when password is already set, require admin role
-    if (!isSetup && hasAdminPassword) {
-      const adminCheck = await requireAdmin(req);
-      if (adminCheck instanceof NextResponse) {
-        return adminCheck;
-      }
+    const authCheck = await requireSetupOrAdmin(req);
+    if (authCheck instanceof NextResponse) {
+      return authCheck;
     }
 
     const body = await req.json();
@@ -25,7 +17,10 @@ export const POST = async (req: NextRequest) => {
 
     if (!password || typeof password !== 'string' || password.length < 8) {
       return NextResponse.json(
-        { message: 'The administrator password must be at least 8 characters long.' },
+        {
+          message:
+            'The administrator password must be at least 8 characters long.',
+        },
         { status: 400 },
       );
     }

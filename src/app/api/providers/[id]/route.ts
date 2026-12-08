@@ -1,11 +1,18 @@
 import ModelRegistry from '@/lib/models/registry';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import configManager from '@/lib/config';
+import { requireSetupOrAdmin } from '@/lib/security/rbac';
 
 export const DELETE = async (
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) => {
   try {
+    const authCheck = await requireSetupOrAdmin(req);
+    if (authCheck instanceof NextResponse) {
+      return authCheck;
+    }
+
     const { id } = await params;
 
     if (!id) {
@@ -48,6 +55,11 @@ export const PATCH = async (
   { params }: { params: Promise<{ id: string }> },
 ) => {
   try {
+    const authCheck = await requireSetupOrAdmin(req);
+    if (authCheck instanceof NextResponse) {
+      return authCheck;
+    }
+
     const body = await req.json();
     const { name, config } = body;
     const { id } = await params;
@@ -76,7 +88,10 @@ export const PATCH = async (
       },
     );
   } catch (err: any) {
-    console.error('An error occurred while updating provider:', err?.message || err);
+    console.error(
+      'An error occurred while updating provider:',
+      err?.message || err,
+    );
     const message = err?.message || 'An error has occurred.';
     const isClientError =
       message.includes('SSRF Protection') ||

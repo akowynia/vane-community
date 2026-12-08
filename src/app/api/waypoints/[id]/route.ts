@@ -30,6 +30,13 @@ export const GET = async (
     const user = await resolveRequestUser(req as NextRequest);
     const instanceMode = configManager.getConfig('instanceMode', 'single');
 
+    if (instanceMode === 'multi' && !user) {
+      return Response.json(
+        { message: 'Authentication required.' },
+        { status: 401 },
+      );
+    }
+
     const waypoint = await db.query.waypoints.findFirst({
       where: eq(waypoints.id, id),
     });
@@ -153,6 +160,13 @@ export const PUT = async (
     const user = await resolveRequestUser(req as NextRequest);
     const instanceMode = configManager.getConfig('instanceMode', 'single');
 
+    if (instanceMode === 'multi' && !user) {
+      return Response.json(
+        { message: 'Authentication required.' },
+        { status: 401 },
+      );
+    }
+
     const waypoint = await db.query.waypoints.findFirst({
       where: eq(waypoints.id, id),
     });
@@ -242,6 +256,13 @@ export const DELETE = async (
     const { id } = await params;
     const user = await resolveRequestUser(req as NextRequest);
     const instanceMode = configManager.getConfig('instanceMode', 'single');
+
+    if (instanceMode === 'multi' && !user) {
+      return Response.json(
+        { message: 'Authentication required.' },
+        { status: 401 },
+      );
+    }
 
     const waypoint = await db.query.waypoints.findFirst({
       where: eq(waypoints.id, id),

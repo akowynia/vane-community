@@ -42,10 +42,17 @@ export const BatchFloatingStatus: React.FC = () => {
     isSavingToScratchpad,
     isFloatingHidden,
     setIsFloatingHidden,
+    canAccessBatchSearch,
   } = useBatchSearch();
 
-  // Hide if no items, or if modal is open, or on the dedicated batch search page, or explicitly hidden
-  if (items.length === 0 || isModalOpen || pathname === '/batch-search' || isFloatingHidden) {
+  // Hide if unauthorized, no items, modal open, on dedicated batch search page, or explicitly hidden
+  if (
+    !canAccessBatchSearch ||
+    items.length === 0 ||
+    isModalOpen ||
+    pathname === '/batch-search' ||
+    isFloatingHidden
+  ) {
     return null;
   }
 
@@ -114,7 +121,7 @@ export const BatchFloatingStatus: React.FC = () => {
                 e.stopPropagation();
                 await saveToScratchpad();
               }}
-              title={t('batchSearch.saveToScratchpad') || 'Zapisz w Szkicowniku'}
+              title={t('batchSearch.saveToScratchpad') || 'Save to Scratchpad'}
               className="p-1.5 sm:px-2 sm:py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/30 transition text-xs flex items-center space-x-1 font-semibold disabled:opacity-50 cursor-pointer"
             >
               {isSavingToScratchpad ? (
@@ -123,7 +130,7 @@ export const BatchFloatingStatus: React.FC = () => {
                 <NotebookPen className="w-3.5 h-3.5" />
               )}
               <span className="hidden sm:inline text-[11px]">
-                {t('common.save') || 'Zapisz'}
+                {t('common.save') || 'Save'}
               </span>
             </button>
           )}

@@ -7,6 +7,8 @@ yarn-error.log
 .next/
 out/
 dist/
+dist-desktop/
+.desktop-stage/
 site/
 
 # IDE/Editor specific

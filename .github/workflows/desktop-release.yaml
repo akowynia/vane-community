@@ -25,7 +25,9 @@ jobs:
           - os: macos-latest
             target_flag: --mac
             artifact_name: desktop-macos
-            output_pattern: dist-desktop/*.dmg
+            output_pattern: |
+              dist-desktop/*.dmg
+              dist-desktop/*.zip
           - os: windows-latest
             target_flag: --win
             artifact_name: desktop-windows

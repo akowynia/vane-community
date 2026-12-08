@@ -1,6 +1,6 @@
 import db from '@/lib/db';
-import { chats, messages, modelStats, waypoints } from '@/lib/db/schema';
-import { eq } from 'drizzle-orm';
+import { chatArtifacts, chatArtifactVersions, chats, messages, modelStats, waypoints } from '@/lib/db/schema';
+import { eq, inArray } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { resolveRequestUser } from '@/lib/security/rbac';
 import {
@@ -238,6 +238,18 @@ export const DELETE = async (
     }
 
     db.transaction((tx) => {
+      const artifactsToDelete = tx
+        .select({ id: chatArtifacts.id })
+        .from(chatArtifacts)
+        .where(eq(chatArtifacts.chatId, id))
+        .all()
+        .map((a) => a.id);
+      if (artifactsToDelete.length > 0) {
+        tx.delete(chatArtifactVersions)
+          .where(inArray(chatArtifactVersions.artifactId, artifactsToDelete))
+          .run();
+        tx.delete(chatArtifacts).where(eq(chatArtifacts.chatId, id)).run();
+      }
       tx.delete(messages).where(eq(messages.chatId, id)).run();
       tx.delete(chats).where(eq(chats.id, id)).run();
     });

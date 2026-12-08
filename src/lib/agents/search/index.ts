@@ -1,4 +1,4 @@
-import { ResearcherOutput, SearchAgentInput } from './types';
+import { ResearcherOutput, SearchAgentInput, SearchSources } from './types';
 import SessionManager from '@/lib/session';
 import { classify } from './classifier';
 import Researcher from './researcher';
@@ -7,11 +7,49 @@ import { WidgetExecutor } from './widgets';
 import db from '@/lib/db';
 import { messages } from '@/lib/db/schema';
 import { and, eq, gt } from 'drizzle-orm';
-import { TextBlock, MetricsBlock } from '@/lib/types';
+import {
+  TextBlock,
+  MetricsBlock,
+  ClarificationBlock,
+  ArtifactEventBlock,
+  ChatArtifactRecord,
+} from '@/lib/types';
 import { getTokenCount } from '@/lib/utils/splitText';
 import { recordLlmMetric } from '@/lib/stats/tracker';
 import deepResearchEngine from '@/lib/agents/deep-research';
 import presentonEngine from '@/lib/agents/presenton';
+import {
+  createChatArtifact,
+  listArtifactsForChat,
+  updateChatArtifactWithVersion,
+} from '@/lib/artifacts/service';
+import {
+  ArtifactIntentResult,
+  buildArtifactWriterInstructions,
+  evaluateArtifactIntentAndClarification,
+  extractArtifactUpdate,
+  extractLiveArtifactDraft,
+  shouldEvaluateArtifactIntent,
+  stripArtifactTagForDisplay,
+} from '@/lib/agents/artifacts/intentAndClarifier';
+import {
+  getMimeTypeForArtifact,
+  slugifyArtifactTitle,
+} from '@/lib/artifacts/helpers';
+
+const sanitizeCitations = (text: string, maxValidIndex: number): string => {
+  if (!text) return text;
+  if (maxValidIndex <= 0) {
+    return text.replace(/\[\d+\]/g, '');
+  }
+  return text.replace(/\[(\d+)\]/g, (match, p1) => {
+    const n = parseInt(p1, 10);
+    if (isNaN(n) || n <= 0 || n > maxValidIndex) {
+      return '';
+    }
+    return match;
+  });
+};
 
 class SearchAgent {
   async searchAsync(session: SessionManager, input: SearchAgentInput) {
@@ -57,6 +95,43 @@ class SearchAgent {
       }
 
       if (input.config.mode === 'deep') {
+        const deepStartTime = performance.now();
+        let deepTimeToFirstTokenMs: number | undefined;
+        let deepTextBlockId: string | null = null;
+        let deepSourcesEmitted = false;
+        let lastDeepStreamUpdateAt = 0;
+        const DEEP_STREAM_UPDATE_INTERVAL_MS = 120;
+
+        const emitDeepSourcesAndComplete = (
+          sources: Array<{
+            title: string;
+            url: string;
+            publishedDate?: string;
+          }>,
+        ) => {
+          if (deepSourcesEmitted) return;
+          deepSourcesEmitted = true;
+
+          if (sources && sources.length > 0) {
+            session.emitBlock({
+              id: crypto.randomUUID(),
+              type: 'source',
+              data: sources.map((s) => ({
+                content: s.title,
+                metadata: {
+                  title: s.title,
+                  url: s.url,
+                  publishedDate: s.publishedDate,
+                },
+              })),
+            });
+          }
+
+          session.emit('data', {
+            type: 'researchComplete',
+          });
+        };
+
         const deepRes = await deepResearchEngine.runDeepResearch(
           input.followUp,
           input.config.llm,
@@ -65,34 +140,129 @@ class SearchAgent {
             systemInstructions: input.config.systemInstructions,
             maxDepth: 2,
             signal: input.signal,
+            onSourcesReady: (sources) => {
+              emitDeepSourcesAndComplete(sources);
+            },
+            onWhitepaperChunk: (fullTextSoFar, delta) => {
+              if (deepTimeToFirstTokenMs === undefined && delta) {
+                deepTimeToFirstTokenMs = Math.round(
+                  performance.now() - deepStartTime,
+                );
+              }
+
+              if (!deepTextBlockId) {
+                const block: TextBlock = {
+                  id: crypto.randomUUID(),
+                  type: 'text',
+                  data: fullTextSoFar,
+                };
+                session.emitBlock(block);
+                deepTextBlockId = block.id;
+                lastDeepStreamUpdateAt = performance.now();
+              } else {
+                const now = performance.now();
+                if (now - lastDeepStreamUpdateAt >= DEEP_STREAM_UPDATE_INTERVAL_MS) {
+                  lastDeepStreamUpdateAt = now;
+                  const block = session.getBlock(deepTextBlockId) as TextBlock | null;
+                  if (block) {
+                    block.data = fullTextSoFar;
+                    session.updateBlock(block.id, [
+                      {
+                        op: 'replace',
+                        path: '/data',
+                        value: fullTextSoFar,
+                      },
+                    ]);
+                  }
+                }
+              }
+            },
+            onWhitepaperReset: () => {
+              lastDeepStreamUpdateAt = 0;
+              if (deepTextBlockId) {
+                const block = session.getBlock(deepTextBlockId) as TextBlock | null;
+                if (block) {
+                  block.data = '';
+                  session.updateBlock(block.id, [
+                    {
+                      op: 'replace',
+                      path: '/data',
+                      value: '',
+                    },
+                  ]);
+                }
+              }
+            },
           },
         );
 
-        session.emit('data', {
-          type: 'researchComplete',
+        emitDeepSourcesAndComplete(deepRes.sources || []);
+
+        const finalWhitepaper = sanitizeCitations(
+          deepRes.whitepaper,
+          deepRes.sources?.length || 0,
+        );
+
+        if (!deepTextBlockId) {
+          const block: TextBlock = {
+            id: crypto.randomUUID(),
+            type: 'text',
+            data: finalWhitepaper,
+          };
+          session.emitBlock(block);
+          deepTextBlockId = block.id;
+        } else {
+          const block = session.getBlock(deepTextBlockId) as TextBlock | null;
+          if (block && block.data !== finalWhitepaper) {
+            block.data = finalWhitepaper;
+            session.updateBlock(block.id, [
+              {
+                op: 'replace',
+                path: '/data',
+                value: finalWhitepaper,
+              },
+            ]);
+          }
+        }
+
+        const totalDurationMs = Math.round(performance.now() - deepStartTime);
+        const promptText = deepRes.promptText || input.followUp;
+        const promptTokens = getTokenCount(promptText);
+        const completionTokens = getTokenCount(finalWhitepaper);
+        const totalTokens = promptTokens + completionTokens;
+
+        await recordLlmMetric({
+          chatId: input.chatId,
+          messageId: input.messageId,
+          providerId: input.config.providerId || 'default',
+          modelKey: input.config.modelKey || 'default',
+          query: input.followUp,
+          step: 'answer',
+          promptText,
+          promptTokens,
+          completionText: finalWhitepaper,
+          completionTokens,
+          totalTokens,
+          durationMs: totalDurationMs,
+          timeToFirstTokenMs: deepTimeToFirstTokenMs,
+          optimizationMode: input.config.mode,
+          status: 'success',
         });
 
-        const block: TextBlock = {
+        session.emitBlock({
           id: crypto.randomUUID(),
-          type: 'text',
-          data: deepRes.whitepaper,
-        };
-        session.emitBlock(block);
+          type: 'metrics',
+          data: {
+            modelKey: input.config.modelKey || 'default',
+            providerId: input.config.providerId || 'default',
+            durationMs: totalDurationMs,
+            promptTokens,
+            completionTokens,
+            totalTokens,
+          },
+        });
 
-        if (deepRes.sources && deepRes.sources.length > 0) {
-          session.emitBlock({
-            id: crypto.randomUUID(),
-            type: 'source',
-            data: deepRes.sources.map((s) => ({
-              content: s.title,
-              metadata: {
-                title: s.title,
-                url: s.url,
-                publishedDate: s.publishedDate,
-              },
-            })),
-          });
-        }
+        session.emit('end', {});
 
         await db
           .update(messages)
@@ -148,6 +318,8 @@ class SearchAgent {
           });
         }
 
+        session.emit('end', {});
+
         await db
           .update(messages)
           .set({
@@ -165,14 +337,126 @@ class SearchAgent {
         return;
       }
 
-      const classification = await classify({
+      // Artifact intent detection & optional clarification gate (only when Artifacts Beta is enabled)
+      const isArtifactsBetaActive = input.artifactsEnabled === true;
+      const existingChatArtifacts = isArtifactsBetaActive
+        ? await listArtifactsForChat(input.chatId)
+        : [];
+      let artifactIntent: ArtifactIntentResult | null = null;
+      let targetArtifact: ChatArtifactRecord | null = null;
+
+      const evaluateArtifacts =
+        isArtifactsBetaActive &&
+        shouldEvaluateArtifactIntent({
+          query: input.followUp,
+          existingArtifacts: existingChatArtifacts,
+          targetArtifactId: input.artifactOptions?.targetArtifactId,
+          explicitMode: input.artifactOptions?.mode,
+          explicitKind: input.artifactOptions?.kind,
+          explicitFormat: input.artifactOptions?.targetFormat,
+          hasClarificationResponse: Boolean(
+            input.artifactOptions?.clarificationResponse,
+          ),
+        });
+
+      if (evaluateArtifacts) {
+        const recentHistoryText = input.chatHistory
+          .slice(-4)
+          .map((m) => `${m.role}: ${(m.content || '').slice(0, 600)}`)
+          .join('\n');
+
+        artifactIntent = await evaluateArtifactIntentAndClarification({
+          query: input.followUp,
+          existingArtifacts: existingChatArtifacts,
+          targetArtifactId: input.artifactOptions?.targetArtifactId,
+          explicitMode: input.artifactOptions?.mode,
+          explicitKind: input.artifactOptions?.kind,
+          explicitFormat: input.artifactOptions?.targetFormat,
+          explicitTone: input.artifactOptions?.tone,
+          clarificationPolicy: input.artifactOptions?.clarificationPolicy,
+          skipClarification: input.artifactOptions?.skipClarification,
+          clarificationResponse: input.artifactOptions?.clarificationResponse,
+          recentHistoryText,
+          llm: input.config.llm,
+          providerId: input.config.providerId,
+          modelKey: input.config.modelKey,
+        });
+
+        if (artifactIntent.intent !== 'none') {
+          if (artifactIntent.targetArtifactId) {
+            targetArtifact =
+              existingChatArtifacts.find(
+                (a) => a.id === artifactIntent!.targetArtifactId,
+              ) || null;
+          }
+
+          if (artifactIntent.needsClarification) {
+            const clarifBlock: ClarificationBlock = {
+              id: crypto.randomUUID(),
+              type: 'clarification',
+              data: {
+                id: crypto.randomUUID(),
+                question: artifactIntent.question,
+                options: artifactIntent.options,
+                status: 'pending',
+                originalQuery: input.followUp,
+                targetArtifactId: artifactIntent.targetArtifactId,
+                targetKind: artifactIntent.kind,
+                targetMode: artifactIntent.mode,
+                targetFormat: artifactIntent.targetFormat,
+              },
+            };
+
+            session.emit('data', { type: 'researchComplete' });
+            session.emitBlock(clarifBlock);
+            session.emit('end', {});
+
+            await db
+              .update(messages)
+              .set({
+                status: 'completed',
+                responseBlocks: session.getAllBlocks(),
+              })
+              .where(
+                and(
+                  eq(messages.chatId, input.chatId),
+                  eq(messages.messageId, input.messageId),
+                ),
+              )
+              .execute();
+
+            return;
+          }
+        }
+      }
+
+      const isArtifactTurn = Boolean(
+        artifactIntent && artifactIntent.intent !== 'none',
+      );
+      const effectiveArtifactSources =
+        isArtifactTurn && input.config.sources.length === 0
+          ? (['web'] as SearchSources[])
+          : input.config.sources;
+
+      let classification = await classify({
         chatHistory: input.chatHistory,
-        enabledSources: input.config.sources,
+        enabledSources: effectiveArtifactSources,
         query: input.followUp,
         llm: input.config.llm,
         providerId: input.config.providerId,
         modelKey: input.config.modelKey,
       });
+
+      if (isArtifactTurn && artifactIntent) {
+        artifactIntent.needsResearch = true;
+        classification = {
+          ...classification,
+          classification: {
+            ...classification.classification,
+            skipSearch: false,
+          },
+        };
+      }
 
       const widgetPromise = WidgetExecutor.executeAll({
         classification,
@@ -197,11 +481,15 @@ class SearchAgent {
 
       if (!classification.classification.skipSearch) {
         const researcher = new Researcher();
+        const effectiveResearchConfig =
+          isArtifactTurn && input.config.sources.length === 0
+            ? { ...input.config, sources: ['web' as const] }
+            : input.config;
         searchPromise = researcher.research(session, {
           chatHistory: input.chatHistory,
           followUp: input.followUp,
           classification: classification,
-          config: input.config,
+          config: effectiveResearchConfig,
           signal: input.signal,
         });
       }
@@ -303,28 +591,40 @@ class SearchAgent {
         })
         .join('\n-------------\n');
 
+      const artifactWriterPrompt =
+        isArtifactTurn && artifactIntent && artifactIntent.intent !== 'none'
+          ? buildArtifactWriterInstructions({
+              intent: artifactIntent.intent,
+              kind: targetArtifact?.kind || artifactIntent.kind,
+              mode: artifactIntent.mode || targetArtifact?.mode || 'general',
+              targetFormat:
+                artifactIntent.targetFormat || targetArtifact?.targetFormat,
+              tone: artifactIntent.tone,
+              documentConfig: input.artifactOptions?.documentConfig,
+              suggestedTitle: artifactIntent.suggestedTitle,
+              language: targetArtifact?.language || artifactIntent.language,
+              targetArtifact,
+              clarificationResponse: input.artifactOptions?.clarificationResponse,
+            })
+          : '';
+
+      const effectiveSystemInstructions = [
+        input.config.systemInstructions !== 'None'
+          ? input.config.systemInstructions
+          : '',
+        artifactWriterPrompt,
+      ]
+        .filter(Boolean)
+        .join('\n\n') || 'None';
+
       const buildWriterPrompt = (ctx: string) => {
         const finalContextWithWidgets = `<search_results note="These are the search results and assistant can cite these">\n${ctx}\n</search_results>\n<widgets_result noteForAssistant="Its output is already showed to the user, assistant can use this information to answer the query but do not CITE this as a souce">\n${widgetContext}\n</widgets_result>`;
         return getWriterPrompt(
           finalContextWithWidgets,
-          input.config.systemInstructions,
+          effectiveSystemInstructions,
           input.config.mode,
           searchResults?.isTokenLimitReached,
         );
-      };
-
-      const sanitizeCitations = (text: string, maxValidIndex: number): string => {
-        if (!text) return text;
-        if (maxValidIndex <= 0) {
-          return text.replace(/\[\d+\]/g, '');
-        }
-        return text.replace(/\[(\d+)\]/g, (match, p1) => {
-          const n = parseInt(p1, 10);
-          if (isNaN(n) || n <= 0 || n > maxValidIndex) {
-            return '';
-          }
-          return match;
-        });
       };
 
       let writerPrompt = buildWriterPrompt(finalContext);
@@ -334,7 +634,65 @@ class SearchAgent {
       let fullResponseText = '';
       let activeResponseBlockId: string | null = null;
 
+      const streamingArtifactId =
+        isArtifactTurn && artifactIntent
+          ? targetArtifact?.id || crypto.randomUUID()
+          : null;
+      const liveBaseSources = searchResults?.searchFindings || [];
+      let lastArtifactEmitMs = 0;
+      let lastEmittedDraftContent = '';
+
+      const emitLiveArtifactSnapshot = (
+        overrides: Partial<ChatArtifactRecord>,
+      ) => {
+        if (!isArtifactTurn || !artifactIntent || !streamingArtifactId) return;
+        const nowIso = new Date().toISOString();
+        const baseTitle = targetArtifact?.title || artifactIntent.suggestedTitle;
+        const baseKind = targetArtifact?.kind || artifactIntent.kind;
+        const baseMode =
+          overrides.mode || artifactIntent.mode || targetArtifact?.mode || 'general';
+        const baseLang =
+          overrides.language !== undefined
+            ? overrides.language
+            : targetArtifact?.language || artifactIntent.language;
+        const nextTitle = overrides.title || baseTitle;
+        const nextKind = overrides.kind || baseKind;
+
+        session.emit('data', {
+          type: 'artifactStreaming',
+          artifact: {
+            id: streamingArtifactId,
+            chatId: input.chatId,
+            userId: input.userId || null,
+            title: nextTitle,
+            slug: slugifyArtifactTitle(nextTitle),
+            kind: nextKind,
+            mode: baseMode,
+            targetFormat:
+              artifactIntent.targetFormat || targetArtifact?.targetFormat || null,
+            language: baseLang || null,
+            mimeType: getMimeTypeForArtifact(nextKind, baseLang),
+            content: overrides.content ?? targetArtifact?.content ?? '',
+            docxStyleConfig:
+              input.artifactOptions?.documentConfig ||
+              targetArtifact?.docxStyleConfig ||
+              {},
+            currentVersion: targetArtifact
+              ? targetArtifact.currentVersion + 1
+              : 1,
+            sourceMessageId: input.messageId,
+            sources: liveBaseSources,
+            createdAt: targetArtifact?.createdAt || nowIso,
+            updatedAt: nowIso,
+          } satisfies ChatArtifactRecord,
+        });
+      };
+
       if (input.signal?.aborted) return;
+
+      if (isArtifactTurn && artifactIntent && streamingArtifactId) {
+        emitLiveArtifactSnapshot({ content: targetArtifact?.content || '' });
+      }
 
       const runWriterStream = async (
         promptToUse: string,
@@ -365,11 +723,15 @@ class SearchAgent {
 
           fullResponseText += chunk.contentChunk;
 
+          const visibleChunkText = isArtifactTurn
+            ? stripArtifactTagForDisplay(fullResponseText)
+            : fullResponseText;
+
           if (!activeResponseBlockId) {
             const block: TextBlock = {
               id: crypto.randomUUID(),
               type: 'text',
-              data: chunk.contentChunk,
+              data: visibleChunkText,
             };
 
             session.emitBlock(block);
@@ -382,13 +744,174 @@ class SearchAgent {
               continue;
             }
 
-            block.data += chunk.contentChunk;
+            block.data = visibleChunkText;
 
             session.updateBlock(block.id, [
               {
                 op: 'replace',
                 path: '/data',
                 value: block.data,
+              },
+            ]);
+          }
+
+          if (isArtifactTurn && artifactIntent && streamingArtifactId) {
+            const nowMs = Date.now();
+            if (nowMs - lastArtifactEmitMs >= 120) {
+              const liveDraft = extractLiveArtifactDraft(fullResponseText, {
+                title: targetArtifact?.title || artifactIntent.suggestedTitle,
+                kind: targetArtifact?.kind || artifactIntent.kind,
+                mode: artifactIntent.mode || targetArtifact?.mode || 'general',
+                language: targetArtifact?.language || artifactIntent.language,
+              });
+              if (
+                liveDraft &&
+                liveDraft.content !== lastEmittedDraftContent
+              ) {
+                lastArtifactEmitMs = nowMs;
+                lastEmittedDraftContent = liveDraft.content;
+                emitLiveArtifactSnapshot({
+                  title: liveDraft.title,
+                  kind: liveDraft.kind,
+                  mode: liveDraft.mode,
+                  language: liveDraft.language,
+                  content: liveDraft.content,
+                });
+              }
+            }
+          }
+        }
+      };
+
+      const finalizeArtifactFromResponse = async (responseText: string) => {
+        if (
+          isArtifactTurn &&
+          artifactIntent &&
+          artifactIntent.intent !== 'none' &&
+          !input.signal?.aborted
+        ) {
+          const parsedArtifact = extractArtifactUpdate(
+            responseText,
+            {
+              title: targetArtifact?.title || artifactIntent.suggestedTitle,
+              kind: targetArtifact?.kind || artifactIntent.kind,
+              mode: artifactIntent.mode || targetArtifact?.mode || 'general',
+              language: targetArtifact?.language || artifactIntent.language,
+            },
+            { allowFallbackDocument: true },
+          );
+
+          if (parsedArtifact) {
+            if (activeResponseBlockId) {
+              const block = session.getBlock(
+                activeResponseBlockId,
+              ) as TextBlock | null;
+              if (block) {
+                block.data = parsedArtifact.chatDisplayText;
+                session.updateBlock(block.id, [
+                  {
+                    op: 'replace',
+                    path: '/data',
+                    value: parsedArtifact.chatDisplayText,
+                  },
+                ]);
+              }
+            }
+
+            const sourcesList = searchResults?.searchFindings || [];
+
+            if (targetArtifact) {
+              const updatedRes = await updateChatArtifactWithVersion({
+                artifactId: targetArtifact.id,
+                title: parsedArtifact.title,
+                kind: parsedArtifact.kind,
+                mode: parsedArtifact.mode,
+                targetFormat:
+                  artifactIntent.targetFormat || targetArtifact.targetFormat,
+                language: parsedArtifact.language,
+                content: parsedArtifact.content,
+                docxStyleConfig:
+                  input.artifactOptions?.documentConfig || undefined,
+                sourceMessageId: input.messageId,
+                sources: sourcesList,
+                prompt: input.followUp,
+                summary: parsedArtifact.summary,
+                author: 'ai',
+              });
+
+              const eventBlock: ArtifactEventBlock = {
+                id: crypto.randomUUID(),
+                type: 'artifact_event',
+                data: {
+                  artifactId: updatedRes.artifact.id,
+                  title: updatedRes.artifact.title,
+                  kind: updatedRes.artifact.kind,
+                  mode: updatedRes.artifact.mode,
+                  targetFormat: updatedRes.artifact.targetFormat,
+                  action: 'updated',
+                  versionNumber: updatedRes.versionNumber,
+                  summary: parsedArtifact.summary,
+                  addedLines: updatedRes.addedLines,
+                  removedLines: updatedRes.removedLines,
+                },
+              };
+              session.emitBlock(eventBlock);
+              session.emit('data', {
+                type: 'artifactUpdated',
+                artifact: updatedRes.artifact,
+              });
+            } else {
+              const createdRes = await createChatArtifact({
+                id: streamingArtifactId || undefined,
+                chatId: input.chatId,
+                userId: input.userId || null,
+                title: parsedArtifact.title,
+                kind: parsedArtifact.kind,
+                mode: parsedArtifact.mode,
+                targetFormat: artifactIntent.targetFormat,
+                language: parsedArtifact.language,
+                content: parsedArtifact.content,
+                docxStyleConfig:
+                  input.artifactOptions?.documentConfig || undefined,
+                sourceMessageId: input.messageId,
+                sources: sourcesList,
+                prompt: input.followUp,
+                summary: parsedArtifact.summary,
+                author: 'ai',
+              });
+
+              const eventBlock: ArtifactEventBlock = {
+                id: crypto.randomUUID(),
+                type: 'artifact_event',
+                data: {
+                  artifactId: createdRes.artifact.id,
+                  title: createdRes.artifact.title,
+                  kind: createdRes.artifact.kind,
+                  mode: createdRes.artifact.mode,
+                  targetFormat: createdRes.artifact.targetFormat,
+                  action: 'created',
+                  versionNumber: createdRes.versionNumber,
+                  summary: parsedArtifact.summary,
+                },
+              };
+              session.emitBlock(eventBlock);
+              session.emit('data', {
+                type: 'artifactUpdated',
+                artifact: createdRes.artifact,
+              });
+            }
+          }
+        } else if (activeResponseBlockId) {
+          const block = session.getBlock(
+            activeResponseBlockId,
+          ) as TextBlock | null;
+          if (block && block.data !== responseText) {
+            block.data = responseText;
+            session.updateBlock(block.id, [
+              {
+                op: 'replace',
+                path: '/data',
+                value: responseText,
               },
             ]);
           }
@@ -400,21 +923,15 @@ class SearchAgent {
 
         // Sanitize citations if any hallucinated source indices were generated
         const maxSourcesCount = searchResults?.searchFindings?.length || 0;
-        const sanitizedResponse = sanitizeCitations(fullResponseText, maxSourcesCount);
-        if (sanitizedResponse !== fullResponseText && activeResponseBlockId) {
-          const block = session.getBlock(activeResponseBlockId) as TextBlock | null;
-          if (block) {
-            block.data = sanitizedResponse;
-            session.updateBlock(block.id, [
-              {
-                op: 'replace',
-                path: '/data',
-                value: sanitizedResponse,
-              },
-            ]);
-          }
+        const sanitizedResponse = sanitizeCitations(
+          fullResponseText,
+          maxSourcesCount,
+        );
+        if (sanitizedResponse !== fullResponseText) {
           fullResponseText = sanitizedResponse;
         }
+
+        await finalizeArtifactFromResponse(fullResponseText);
 
         const totalDurationMs = Math.round(performance.now() - streamStartTime);
         const promptText =
@@ -540,6 +1057,8 @@ class SearchAgent {
               }
               fullResponseText = sanitizedFallback;
             }
+
+            await finalizeArtifactFromResponse(fullResponseText);
 
             const fallbackDurationMs = Math.round(performance.now() - streamStartTime);
             const fallbackPromptTokens = getTokenCount(fallbackPrompt);

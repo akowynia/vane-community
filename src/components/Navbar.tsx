@@ -1,4 +1,4 @@
-import { Clock, Edit, Share, Trash, FileText, FileDown } from 'lucide-react';
+import { Clock, Edit, Share, Trash, FileText, FileDown, Layers, Files } from 'lucide-react';
 import { Message } from './ChatWindow';
 import { useEffect, useState, Fragment } from 'react';
 import { formatTimeDifference } from '@/lib/utils';
@@ -346,7 +346,26 @@ const Navbar = () => {
   const [title, setTitle] = useState<string>('');
   const [timeAgo, setTimeAgo] = useState<string>('');
 
-  const { sections, chatId, resetChat, waypointId, waypointInfo } = useChat();
+  const {
+    sections,
+    chatId,
+    resetChat,
+    waypointId,
+    waypointInfo,
+    loading,
+    openFlashcardsEditor,
+    artifactsBetaEnabled,
+    artifacts,
+    artifactsPanelOpen,
+    setArtifactsPanelOpen,
+  } = useChat();
+
+  const hasUsableFlashcardContent =
+    !loading &&
+    sections.some(
+      (s) =>
+        s.message.status !== 'answering' && s.parsedTextBlocks.length > 0,
+    );
   const { t, locale } = useTranslation();
   const router = useRouter();
 
@@ -426,6 +445,46 @@ const Navbar = () => {
           </div>
 
           <div className="flex items-center gap-1 min-w-0">
+            {artifactsBetaEnabled && (
+              <button
+                type="button"
+                onClick={() => setArtifactsPanelOpen(!artifactsPanelOpen)}
+                title={t('artifacts.panelTitle') || 'Artifacts'}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-200 ${
+                  artifactsPanelOpen
+                    ? 'bg-[#b8864d]/20 text-[#b8864d]'
+                    : 'text-black/75 dark:text-stone-200 hover:bg-light-secondary dark:hover:bg-dark-secondary hover:text-[#b8864d]'
+                }`}
+              >
+                <Files size={15} className="text-[#b8864d]" />
+                <span className="hidden sm:inline whitespace-nowrap">
+                  {t('artifacts.panelTitle') || 'Artifacts'}
+                </span>
+                <span className="hidden md:inline text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider">
+                  {t('common.beta') || 'BETA'}
+                </span>
+                {artifacts.length > 0 && (
+                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#b8864d]/20 text-[#b8864d]">
+                    {artifacts.length}
+                  </span>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!hasUsableFlashcardContent}
+              onClick={() => openFlashcardsEditor()}
+              title={
+                t('flashcards.makeFlashcardsTooltip') ||
+                'Create flashcards from this chat'
+              }
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-black/75 dark:text-stone-200 hover:bg-light-secondary dark:hover:bg-dark-secondary hover:text-[#b8864d] dark:hover:text-[#d4a373] disabled:opacity-40 disabled:pointer-events-none transition-colors duration-200"
+            >
+              <Layers size={15} className="text-[#b8864d]" />
+              <span className="hidden sm:inline whitespace-nowrap">
+                {t('flashcards.makeFlashcardsBtn') || 'Make Flashcards'}
+              </span>
+            </button>
             <Popover className="relative">
               <PopoverButton className="p-2 rounded-lg hover:bg-light-secondary dark:hover:bg-dark-secondary transition-colors duration-200">
                 <Share size={16} className="text-black/60 dark:text-white/60" />

@@ -45,5 +45,6 @@ export interface DeepResearchResult {
   plan: DeepResearchPlan;
   totalSourcesExplored: number;
   durationMs: number;
+  promptText?: string;
 }
 

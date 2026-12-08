@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { useTranslation } from '@/lib/i18n';
+import { sanitizeExternalUrl } from '@/lib/presentation/slideParser';
+import type { VisualBlockData } from '@/lib/presentation/types';
 import {
   Layers,
   Cpu,
@@ -16,26 +18,18 @@ import {
   Globe,
   CheckCircle2,
   ExternalLink,
+  ArrowRight,
+  ChevronRight,
 } from 'lucide-react';
 
-export interface VisualBlockData {
-  type: 'vector_infographic' | 'process_flow' | 'metric_card' | 'public_domain_image' | 'cards';
-  title: string;
-  badge?: string;
-  icon?: string;
-  description?: string;
-  steps?: Array<{ label: string; desc: string }>;
-  cards?: Array<{ title: string; description?: string; impact?: string; icon?: string }>;
-  licenseInfo?: {
-    license: string;
-    author?: string;
-    sourceUrl?: string;
-  };
-}
+export type { VisualBlockData };
 
 interface SlideVisualRendererProps {
   data: VisualBlockData;
   accentColor?: string;
+  isLightTheme?: boolean;
+  onHoverSource?: (index: number | null) => void;
+  onClickSource?: (index: number) => void;
 }
 
 const iconMap: Record<string, any> = {
@@ -55,73 +49,246 @@ const iconMap: Record<string, any> = {
 export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
   data,
   accentColor = '#38bdf8',
+  isLightTheme = false,
+  onHoverSource,
+  onClickSource,
 }) => {
   const { t } = useTranslation();
   const IconComponent = data.icon && iconMap[data.icon] ? iconMap[data.icon] : Sparkles;
 
+  const containerClass = isLightTheme
+    ? 'bg-white/90 border-slate-200 text-slate-900 shadow-sm'
+    : 'bg-black/25 backdrop-blur-md border-white/10 text-stone-100 shadow-lg';
+
+  const subCardClass = isLightTheme
+    ? 'bg-slate-50/90 border-slate-200/90 text-slate-800'
+    : 'bg-white/5 border-white/10 text-stone-100';
+
+  const headingClass = isLightTheme ? 'text-slate-900' : 'text-white';
+  const bodyTextClass = isLightTheme ? 'text-slate-600' : 'text-stone-300';
+  const mutedTextClass = isLightTheme ? 'text-slate-500' : 'text-stone-400';
+  const dividerClass = isLightTheme ? 'border-slate-200' : 'border-white/10';
+  const sourceBadgeClass = isLightTheme
+    ? 'bg-blue-50 border-blue-200 text-blue-700'
+    : 'bg-amber-500/20 border-amber-500/30 text-amber-300';
+
+  const safeLicenseUrl = sanitizeExternalUrl(data.licenseInfo?.sourceUrl);
+
+  const metrics = Array.isArray(data.metrics) ? data.metrics : [];
+  const steps = Array.isArray(data.steps) ? data.steps : [];
+  const cards = Array.isArray(data.cards) ? data.cards : [];
+  const columns = Array.isArray(data.columns) ? data.columns : [];
+
+  const metricColsClass =
+    metrics.length === 1
+      ? 'grid-cols-1'
+      : metrics.length === 2
+        ? 'grid-cols-1 sm:grid-cols-2'
+        : metrics.length === 4
+          ? 'grid-cols-2 sm:grid-cols-4'
+          : 'grid-cols-1 sm:grid-cols-3';
+
+  const cardsColsClass =
+    cards.length === 2
+      ? 'grid-cols-1 sm:grid-cols-2'
+      : cards.length >= 4
+        ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+        : 'grid-cols-1 sm:grid-cols-3';
+
   return (
-    <div className="my-4 p-5 rounded-2xl bg-black/25 backdrop-blur-md border border-white/10 shadow-lg text-stone-100 flex flex-col justify-between">
+    <div className={`my-2 p-4 sm:p-5 rounded-2xl border flex flex-col justify-between ${containerClass}`}>
       {/* Visual Header */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center space-x-2.5">
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <div className="flex items-start space-x-2.5 min-w-0">
           <div
-            className="p-2 rounded-xl border border-white/20 shadow-sm text-white"
-            style={{ backgroundColor: `${accentColor}25` }}
+            className={`p-2 rounded-xl border shadow-sm shrink-0 ${dividerClass}`}
+            style={{ backgroundColor: `${accentColor}20` }}
           >
             <IconComponent className="w-4 h-4" style={{ color: accentColor }} />
           </div>
-          <div>
-            <h4 className="text-sm font-bold text-white tracking-wide">{data.title}</h4>
+          <div className="min-w-0">
+            <h4 className={`text-xs sm:text-sm font-bold tracking-wide truncate ${headingClass}`}>
+              {data.title}
+            </h4>
             {data.description && (
-              <p className="text-xs text-stone-300 mt-0.5 leading-relaxed">{data.description}</p>
+              <p className={`text-xs mt-0.5 leading-relaxed ${bodyTextClass}`}>
+                {data.description}
+              </p>
             )}
           </div>
         </div>
 
         {data.badge && (
-          <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-[10px] font-semibold text-stone-300">
+          <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-semibold shrink-0 ${subCardClass} ${mutedTextClass}`}>
             {data.badge}
           </span>
         )}
       </div>
 
-      {/* Process Flow Steps if provided */}
-      {Array.isArray(data.steps) && data.steps.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-3">
-          {data.steps.map((step, idx) => (
+      {/* KPI / Metric Grid */}
+      {metrics.length > 0 && (
+        <div className={`grid ${metricColsClass} gap-3 my-1.5`}>
+          {metrics.map((metric, idx) => (
             <div
               key={idx}
-              className="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-col justify-between relative overflow-hidden"
+              className={`p-3.5 rounded-xl border flex flex-col justify-between transition ${subCardClass}`}
             >
-              <div className="flex items-center space-x-2 mb-1.5">
-                <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-bold font-mono flex items-center justify-center">
-                  {idx + 1}
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className={`text-[11px] font-semibold uppercase tracking-wide truncate ${mutedTextClass}`}>
+                  {metric.label}
                 </span>
-                <span className="text-xs font-bold text-white line-clamp-1">{step.label}</span>
+                {metric.sourceIndex && (
+                  <button
+                    type="button"
+                    onMouseEnter={() => onHoverSource && onHoverSource(metric.sourceIndex!)}
+                    onMouseLeave={() => onHoverSource && onHoverSource(null)}
+                    onClick={() => onClickSource && onClickSource(metric.sourceIndex!)}
+                    className={`px-1.5 py-0.2 rounded border text-[9px] font-mono font-bold shrink-0 ${sourceBadgeClass}`}
+                  >
+                    [{metric.sourceIndex}]
+                  </button>
+                )}
               </div>
-              <p className="text-[11px] text-stone-400 leading-snug">{step.desc}</p>
+
+              <div className="flex items-baseline flex-wrap gap-2 my-0.5">
+                <span
+                  className="text-xl sm:text-2xl font-extrabold font-mono tracking-tight"
+                  style={{ color: accentColor }}
+                >
+                  {metric.value}
+                </span>
+                {metric.delta && (
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500">
+                    {metric.delta}
+                  </span>
+                )}
+              </div>
+
+              {metric.detail && (
+                <p className={`text-[11px] leading-snug mt-1 ${bodyTextClass}`}>
+                  {metric.detail}
+                </p>
+              )}
             </div>
           ))}
         </div>
       )}
 
-      {/* Concept & Comparison Cards if provided */}
-      {Array.isArray(data.cards) && data.cards.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-3">
-          {data.cards.map((card, idx) => (
+      {/* Process Flow Steps */}
+      {steps.length > 0 && (
+        <div
+          className={`grid gap-2.5 my-1.5 ${
+            steps.length <= 3
+              ? 'grid-cols-1 sm:grid-cols-3'
+              : steps.length === 4
+                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+                : 'grid-cols-1 sm:grid-cols-3 lg:grid-cols-5'
+          }`}
+        >
+          {steps.map((step, idx) => (
             <div
               key={idx}
-              className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex flex-col justify-between hover:border-amber-500/30 transition shadow-sm"
+              className={`p-3 rounded-xl border flex flex-col justify-between relative ${subCardClass}`}
             >
               <div>
-                <h5 className="text-xs font-bold text-white mb-1 tracking-wide">{card.title}</h5>
+                <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                  <div className="flex items-center space-x-2 min-w-0">
+                    <span
+                      className="w-5 h-5 rounded-full text-[10px] font-bold font-mono flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: `${accentColor}25`,
+                        color: accentColor,
+                      }}
+                    >
+                      {idx + 1}
+                    </span>
+                    <span className={`text-xs font-bold truncate ${headingClass}`}>
+                      {step.label}
+                    </span>
+                  </div>
+                  {idx < steps.length - 1 && (
+                    <ChevronRight className={`w-3.5 h-3.5 hidden sm:block shrink-0 ${mutedTextClass}`} />
+                  )}
+                </div>
+                <p className={`text-[11px] leading-snug ${bodyTextClass}`}>{step.desc}</p>
+              </div>
+              {step.meta && (
+                <span className={`mt-2 text-[10px] font-mono font-semibold ${mutedTextClass}`}>
+                  {step.meta}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Two-Column Comparison */}
+      {columns.length >= 2 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 my-1.5">
+          {columns.slice(0, 2).map((col, idx) => (
+            <div
+              key={idx}
+              className={`p-3.5 rounded-xl border flex flex-col justify-between ${subCardClass}`}
+              style={{
+                borderTopWidth: '3px',
+                borderTopColor: idx === 0 ? accentColor : '#f59e0b',
+              }}
+            >
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h5 className={`text-xs sm:text-sm font-bold truncate ${headingClass}`}>
+                  {col.title}
+                </h5>
+                {col.badge && (
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0"
+                    style={{
+                      backgroundColor: `${idx === 0 ? accentColor : '#f59e0b'}20`,
+                      color: idx === 0 ? accentColor : '#f59e0b',
+                    }}
+                  >
+                    {col.badge}
+                  </span>
+                )}
+              </div>
+              <ul className={`space-y-1.5 text-xs ${bodyTextClass}`}>
+                {col.items.map((item, iIdx) => (
+                  <li key={iIdx} className="flex items-start space-x-2">
+                    <ArrowRight
+                      className="w-3 h-3 shrink-0 mt-1"
+                      style={{ color: idx === 0 ? accentColor : '#f59e0b' }}
+                    />
+                    <span className="leading-snug">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Concept & Comparison Cards */}
+      {cards.length > 0 && (
+        <div className={`grid ${cardsColsClass} gap-3 my-1.5`}>
+          {cards.map((card, idx) => (
+            <div
+              key={idx}
+              className={`p-3.5 rounded-xl border flex flex-col justify-between transition shadow-sm ${subCardClass}`}
+            >
+              <div>
+                <h5 className={`text-xs font-bold mb-1 tracking-wide ${headingClass}`}>
+                  {card.title}
+                </h5>
                 {card.description && (
-                  <p className="text-[11px] text-stone-300 leading-relaxed">{card.description}</p>
+                  <p className={`text-[11px] leading-relaxed ${bodyTextClass}`}>
+                    {card.description}
+                  </p>
                 )}
               </div>
               {card.impact && (
-                <div className="mt-2.5 pt-1.5 border-t border-white/10 flex items-center space-x-1">
-                  <span className="text-[10px] font-mono font-semibold text-amber-400">{card.impact}</span>
+                <div className={`mt-2.5 pt-1.5 border-t ${dividerClass} flex items-center space-x-1`}>
+                  <span className="text-[10px] font-mono font-semibold" style={{ color: accentColor }}>
+                    {card.impact}
+                  </span>
                 </div>
               )}
             </div>
@@ -131,9 +298,9 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
 
       {/* License / Legal Attribution Footer */}
       {data.licenseInfo && (
-        <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[10px] text-stone-400">
+        <div className={`mt-3 pt-2.5 border-t ${dividerClass} flex items-center justify-between text-[10px] ${mutedTextClass}`}>
           <span className="flex items-center space-x-1">
-            <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+            <CheckCircle2 className="w-3 h-3 text-emerald-500" />
             <span>
               {(t('presentation.licenseFreeLabel') || 'License: {license} (Royalty-free)').replace(
                 '{license}',
@@ -141,12 +308,13 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
               )}
             </span>
           </span>
-          {data.licenseInfo.sourceUrl && (
+          {safeLicenseUrl && (
             <a
-              href={data.licenseInfo.sourceUrl}
+              href={safeLicenseUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center space-x-1 text-amber-400 hover:underline"
+              className="flex items-center space-x-1 hover:underline"
+              style={{ color: accentColor }}
             >
               <span>{t('presentation.sourceLinkLabel') || 'Source'}</span>
               <ExternalLink className="w-2.5 h-2.5" />

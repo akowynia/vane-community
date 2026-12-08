@@ -35,18 +35,32 @@ export const PUT = async (
     }
 
     if (tpl.isBuiltin) {
-      return Response.json({ message: 'Built-in templates cannot be modified.' }, { status: 403 });
+      return Response.json(
+        { message: 'Built-in templates cannot be modified.' },
+        { status: 403 },
+      );
     }
 
-    if (instanceMode === 'multi' && user && user.role !== 'admin' && tpl.userId !== user.id) {
-      return Response.json({ message: 'You do not have permission to edit this template.' }, { status: 403 });
+    if (instanceMode === 'multi') {
+      if (!user) {
+        return Response.json({ message: 'Login required.' }, { status: 401 });
+      }
+      if (user.role !== 'admin' && tpl.userId !== user.id) {
+        return Response.json(
+          { message: 'You do not have permission to edit this template.' },
+          { status: 403 },
+        );
+      }
     }
 
     const body = await req.json();
     const parsed = updateTemplateSchema.safeParse(body);
 
     if (!parsed.success) {
-      return Response.json({ message: 'Invalid data', errors: parsed.error.issues }, { status: 400 });
+      return Response.json(
+        { message: 'Invalid data', errors: parsed.error.issues },
+        { status: 400 },
+      );
     }
 
     const now = new Date().toISOString();
@@ -54,9 +68,13 @@ export const PUT = async (
       .update(scratchpadTemplates)
       .set({
         name: parsed.data.name !== undefined ? parsed.data.name : tpl.name,
-        description: parsed.data.description !== undefined ? parsed.data.description : tpl.description,
+        description:
+          parsed.data.description !== undefined
+            ? parsed.data.description
+            : tpl.description,
         icon: parsed.data.icon !== undefined ? parsed.data.icon : tpl.icon,
-        content: parsed.data.content !== undefined ? parsed.data.content : tpl.content,
+        content:
+          parsed.data.content !== undefined ? parsed.data.content : tpl.content,
         systemInstructions:
           parsed.data.systemInstructions !== undefined
             ? parsed.data.systemInstructions
@@ -65,7 +83,10 @@ export const PUT = async (
       })
       .where(eq(scratchpadTemplates.id, id));
 
-    return Response.json({ success: true, message: 'Template updated successfully.' });
+    return Response.json({
+      success: true,
+      message: 'Template updated successfully.',
+    });
   } catch (err: any) {
     console.error('Error updating template:', err);
     return Response.json(
@@ -94,16 +115,30 @@ export const DELETE = async (
     }
 
     if (tpl.isBuiltin) {
-      return Response.json({ message: 'Built-in templates cannot be deleted.' }, { status: 403 });
+      return Response.json(
+        { message: 'Built-in templates cannot be deleted.' },
+        { status: 403 },
+      );
     }
 
-    if (instanceMode === 'multi' && user && user.role !== 'admin' && tpl.userId !== user.id) {
-      return Response.json({ message: 'You do not have permission to delete this template.' }, { status: 403 });
+    if (instanceMode === 'multi') {
+      if (!user) {
+        return Response.json({ message: 'Login required.' }, { status: 401 });
+      }
+      if (user.role !== 'admin' && tpl.userId !== user.id) {
+        return Response.json(
+          { message: 'You do not have permission to delete this template.' },
+          { status: 403 },
+        );
+      }
     }
 
     await db.delete(scratchpadTemplates).where(eq(scratchpadTemplates.id, id));
 
-    return Response.json({ success: true, message: 'Template deleted successfully.' });
+    return Response.json({
+      success: true,
+      message: 'Template deleted successfully.',
+    });
   } catch (err: any) {
     console.error('Error deleting template:', err);
     return Response.json(

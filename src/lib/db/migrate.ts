@@ -156,6 +156,41 @@ db.exec(`
     selected_text TEXT,
     created_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS discover_preferences (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL UNIQUE,
+    country TEXT NOT NULL DEFAULT 'GLOBAL',
+    default_topic TEXT NOT NULL DEFAULT 'all',
+    disabled_source_ids TEXT DEFAULT '[]',
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS discover_custom_sources (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    url TEXT NOT NULL,
+    source_type TEXT NOT NULL DEFAULT 'rss',
+    country TEXT NOT NULL DEFAULT 'GLOBAL',
+    topic TEXT NOT NULL DEFAULT 'tech',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS discover_custom_searches (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    label TEXT NOT NULL,
+    queries TEXT DEFAULT '[]',
+    country TEXT NOT NULL DEFAULT 'GLOBAL',
+    results TEXT DEFAULT '[]',
+    last_searched_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
 `);
 
 

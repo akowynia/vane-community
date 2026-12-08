@@ -26,6 +26,11 @@ export const getEnablePresentations = () =>
 export const getEnablePresentonBeta = () =>
   getClientConfig('enablePresentonBeta', 'true') === 'true';
 
+export const getEnableArtifactsBeta = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return getClientConfig('enableArtifactsBeta', 'false') === 'true';
+};
+
 export const getMeasurementUnit = () => {
   const value =
     getClientConfig('measureUnit') ??
@@ -48,4 +53,19 @@ export const getPdfExportStyle = (): PdfExportStyle => {
 
 export const getPdfShowBranding = (): boolean => {
   return getClientConfig('pdfShowBranding', 'true') === 'true';
+};
+
+export type ModelSelectorStyle = 'dropdown' | 'modal';
+
+export const getModelSelectorStyle = (): ModelSelectorStyle => {
+  if (typeof window === 'undefined') return 'dropdown';
+  const val = getClientConfig('modelSelectorStyle', 'dropdown');
+  return val === 'modal' ? 'modal' : 'dropdown';
+};
+
+export const setModelSelectorStyle = (style: ModelSelectorStyle): void => {
+  if (typeof window === 'undefined') return;
+  const sanitized: ModelSelectorStyle = style === 'modal' ? 'modal' : 'dropdown';
+  localStorage.setItem('modelSelectorStyle', sanitized);
+  window.dispatchEvent(new Event('client-config-changed'));
 };

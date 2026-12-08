@@ -10,9 +10,12 @@ import WaypointSelector from './MessageInputActions/WaypointSelector';
 import { useTranslation } from '@/lib/i18n';
 import BatchSearchTrigger from './BatchSearch/BatchSearchTrigger';
 import BatchSearchModal from './BatchSearch/BatchSearchModal';
+import ArtifactModeSelector, {
+  ActiveArtifactModePill,
+} from './Artifacts/ArtifactModeSelector';
 
 const EmptyChatMessageInput = () => {
-  const { sendMessage } = useChat();
+  const { sendMessage, artifactsBetaEnabled } = useChat();
   const { t } = useTranslation();
 
   /* const [copilotEnabled, setCopilotEnabled] = useState(false); */
@@ -61,6 +64,7 @@ const EmptyChatMessageInput = () => {
       className="w-full"
     >
       <div className="flex flex-col bg-light-secondary/90 dark:bg-[#181513]/90 backdrop-blur-md px-4 pt-4 pb-3 rounded-2xl w-full border border-light-200 dark:border-[#2e2720] shadow-xl shadow-black/25 transition-all duration-200 focus-within:border-light-300 dark:focus-within:border-[#b8864d]/60 dark:focus-within:ring-1 dark:focus-within:ring-[#b8864d]/30">
+        {artifactsBetaEnabled && <ActiveArtifactModePill />}
         <div className="flex flex-row items-start space-x-2.5">
           <Search className="w-5 h-5 mt-1 text-black/40 dark:text-stone-400 shrink-0" />
           <TextareaAutosize
@@ -75,6 +79,9 @@ const EmptyChatMessageInput = () => {
         <div className="flex flex-row items-center justify-between mt-3 pt-2 border-t border-light-200/50 dark:border-[#28221b]/70">
           <div className="flex flex-row items-center space-x-1.5">
             <Optimization />
+            {artifactsBetaEnabled && (
+              <ArtifactModeSelector position="bottom" align="left" />
+            )}
             <BatchSearchTrigger position="bottom" />
           </div>
           <div className="flex flex-row items-center space-x-2">

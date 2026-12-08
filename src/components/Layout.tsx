@@ -12,11 +12,14 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
   // Wider container for dashboards / multi-card pages
   const isWideDashboard = pathname
     ? pathname === '/scratchpad' ||
+      pathname.startsWith('/artifacts') ||
       pathname.startsWith('/waypoints') ||
       pathname.startsWith('/discover') ||
       pathname.startsWith('/library') ||
       pathname.startsWith('/statistics')
     : false;
+
+  const isChatRoute = pathname === '/' || (pathname ? pathname.startsWith('/c/') : false);
 
   if (isScratchpadEditor) {
     return (
@@ -30,6 +33,14 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     return (
       <main className="lg:pl-[72px] bg-light-primary dark:bg-dark-primary min-h-screen">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">{children}</div>
+      </main>
+    );
+  }
+
+  if (isChatRoute) {
+    return (
+      <main className="lg:pl-[72px] bg-light-primary dark:bg-dark-primary min-h-screen">
+        <div className="max-w-[1520px] lg:mx-auto mx-4 xl:px-4">{children}</div>
       </main>
     );
   }

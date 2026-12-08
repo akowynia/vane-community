@@ -11,6 +11,33 @@ import { recordMcpLog } from '@/lib/mcp/logger';
  * GET /api/mcp - MCP Server discovery and manifest
  */
 export const GET = async (req: Request) => {
+  const instanceMode = configManager.getConfig('instanceMode', 'single');
+  if (instanceMode === 'multi') {
+    let isAuthorized = false;
+    const rawKey = extractRawApiKey(req);
+    if (rawKey) {
+      const keyValidation = await validateApiKey(rawKey);
+      if (keyValidation.success) {
+        isAuthorized = true;
+      }
+    }
+    if (!isAuthorized) {
+      const user = await resolveRequestUser(req as NextRequest);
+      if (user) {
+        isAuthorized = true;
+      }
+    }
+    if (!isAuthorized) {
+      return Response.json(
+        {
+          message:
+            'Authentication required. Provide a valid Bearer API key or active session.',
+        },
+        { status: 401 },
+      );
+    }
+  }
+
   return Response.json(
     {
       server: MCP_SERVER_INFO,

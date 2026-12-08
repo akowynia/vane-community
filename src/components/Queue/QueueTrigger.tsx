@@ -15,12 +15,21 @@ export const QueueTrigger = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedProviderId, setSelectedProviderId] = useState<string | undefined>(undefined);
   const [queues, setQueues] = useState<ProviderQueueState[]>([]);
-
+  const [canViewQueue, setCanViewQueue] = useState(false);
 
   useEffect(() => {
     let eventSource: EventSource | null = null;
+    let isDisposed = false;
+
+    const closeSSE = () => {
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+    };
 
     const connectSSE = () => {
+      closeSSE();
       eventSource = new EventSource('/api/queue/stream');
 
       eventSource.onmessage = (event) => {
@@ -35,7 +44,7 @@ export const QueueTrigger = () => {
       };
 
       eventSource.onerror = () => {
-        eventSource?.close();
+        closeSSE();
       };
     };
 
@@ -50,8 +59,42 @@ export const QueueTrigger = () => {
         .catch(() => {});
     };
 
-    fetchQueues();
-    connectSSE();
+    const syncAuthAndConnect = async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          if (!isDisposed) {
+            setCanViewQueue(false);
+            setQueues([]);
+            setIsOpen(false);
+            closeSSE();
+          }
+          return;
+        }
+        const data = await res.json();
+        const allowed =
+          data.instanceMode === 'single' || Boolean(data.user);
+        if (isDisposed) return;
+
+        setCanViewQueue(allowed);
+        if (allowed) {
+          fetchQueues();
+          connectSSE();
+        } else {
+          setQueues([]);
+          setIsOpen(false);
+          closeSSE();
+        }
+      } catch {
+        if (!isDisposed) {
+          setCanViewQueue(false);
+          setQueues([]);
+          closeSSE();
+        }
+      }
+    };
+
+    syncAuthAndConnect();
 
     const handleOpenDrawer = (e: Event) => {
       const customEvent = e as CustomEvent<{ providerId?: string }>;
@@ -61,13 +104,24 @@ export const QueueTrigger = () => {
       setIsOpen(true);
     };
 
+    const handleAuthChanged = () => {
+      syncAuthAndConnect();
+    };
+
     window.addEventListener('open-queue-drawer', handleOpenDrawer);
+    window.addEventListener('auth-changed', handleAuthChanged);
 
     return () => {
-      eventSource?.close();
+      isDisposed = true;
+      closeSSE();
       window.removeEventListener('open-queue-drawer', handleOpenDrawer);
+      window.removeEventListener('auth-changed', handleAuthChanged);
     };
   }, []);
+
+  if (!canViewQueue) {
+    return null;
+  }
 
   const totalActive = queues.filter((q) => q.activeTask !== null).length;
   const totalPending = queues.reduce((sum, q) => sum + q.totalQueued, 0);

@@ -4,6 +4,7 @@ import { providers } from '@/lib/models/providers';
 import { createProviderInstance } from '@/lib/models/base/provider';
 import { validateProviderBaseURL } from '@/lib/security/ssrf';
 import { ConfigModelProvider } from '@/lib/config/types';
+import { requireAdmin } from '@/lib/security/rbac';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -34,9 +35,32 @@ function sanitizeErrorMessage(err: any): string {
   return msg;
 }
 
+const normalizeBaseUrl = (url: unknown): string => {
+  if (typeof url !== 'string') return '';
+  return url.trim().replace(/\/+$/, '').toLowerCase();
+};
+
+const isSecretConfigKey = (key: string): boolean => {
+  const lower = key.toLowerCase();
+  return (
+    lower.includes('key') ||
+    lower.includes('token') ||
+    lower.includes('secret') ||
+    lower.includes('password') ||
+    lower.includes('auth')
+  );
+};
+
 export const POST = async (req: NextRequest) => {
   const startTime = Date.now();
   try {
+    if (configManager.isSetupComplete()) {
+      const adminCheck = await requireAdmin(req);
+      if (adminCheck instanceof NextResponse) {
+        return adminCheck;
+      }
+    }
+
     const body = await req.json().catch(() => ({}));
     const { providerId, type, config } = body || {};
 
@@ -52,8 +76,16 @@ export const POST = async (req: NextRequest) => {
       if (existing) {
         providerType = providerType || existing.type;
         providerName = existing.name || providerName;
-        // Merge config preserving existing unmasked secrets
+        const existingBaseUrl = normalizeBaseUrl(existing.config?.baseURL);
+        const incomingBaseUrl = normalizeBaseUrl(effectiveConfig.baseURL);
+        const baseUrlChanged =
+          Boolean(incomingBaseUrl) && incomingBaseUrl !== existingBaseUrl;
+
+        // Merge config preserving existing unmasked secrets only if baseURL did not change
         for (const key of Object.keys(existing.config || {})) {
+          if (baseUrlChanged && isSecretConfigKey(key)) {
+            continue;
+          }
           const incomingVal = effectiveConfig[key];
           if (
             incomingVal === undefined ||

@@ -44,9 +44,7 @@ function parseIPv4CIDR(cidr: string): IPRange {
       : ((BIG_ONE << BigInt(prefix)) - BIG_ONE) << BigInt(32 - prefix);
   const start = ipBig & mask;
   const hostMask =
-    prefix === 0
-      ? BIG_IPV4_MAX
-      : (BIG_ONE << BigInt(32 - prefix)) - BIG_ONE;
+    prefix === 0 ? BIG_IPV4_MAX : (BIG_ONE << BigInt(32 - prefix)) - BIG_ONE;
   const end = start | hostMask;
   return { start, end };
 }
@@ -303,7 +301,9 @@ export async function validateUrlForSSRF(
   // Always block cloud metadata endpoints
   if (
     CLOUD_METADATA_HOSTNAMES.has(hostname.toLowerCase().trim()) ||
-    CLOUD_METADATA_SUFFIXES.some((suffix) => hostname.toLowerCase().trim().endsWith(suffix))
+    CLOUD_METADATA_SUFFIXES.some((suffix) =>
+      hostname.toLowerCase().trim().endsWith(suffix),
+    )
   ) {
     return {
       valid: false,
@@ -320,9 +320,10 @@ export async function validateUrlForSSRF(
   }
 
   // If hostname is directly an IP literal (IPv4 or [IPv6])
-  const ipLiteral = hostname.startsWith('[') && hostname.endsWith(']')
-    ? hostname.slice(1, -1)
-    : hostname;
+  const ipLiteral =
+    hostname.startsWith('[') && hostname.endsWith(']')
+      ? hostname.slice(1, -1)
+      : hostname;
 
   if (net.isIP(ipLiteral)) {
     if (isCloudMetadataIP(ipLiteral)) {
@@ -419,7 +420,10 @@ export function isCloudMetadataIP(ip: string): boolean {
   if (normalized.startsWith('169.254.') || normalized === '100.100.100.200') {
     return true;
   }
-  if (normalized.startsWith('fe80:') || normalized.startsWith('::ffff:169.254.')) {
+  if (
+    normalized.startsWith('fe80:') ||
+    normalized.startsWith('::ffff:169.254.')
+  ) {
     return true;
   }
   return false;
@@ -464,7 +468,10 @@ export async function validateSearxngURL(
 
   const hostname = parsed.hostname.toLowerCase().trim();
   if (!hostname) {
-    return { valid: false, reason: 'SearXNG URL must contain a valid hostname.' };
+    return {
+      valid: false,
+      reason: 'SearXNG URL must contain a valid hostname.',
+    };
   }
 
   // Block cloud metadata hostnames
@@ -612,3 +619,109 @@ export async function validateProviderBaseURL(
   return validateUrlForSSRF(urlString);
 }
 
+/**
+ * Dedicated error thrown when a request or redirect violates SSRF policy.
+ */
+export class SsrfBlockedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SsrfBlockedError';
+  }
+}
+
+const REDIRECT_STATUS_CODES = new Set([301, 302, 303, 307, 308]);
+
+/**
+ * Perform fetch() with manual redirect handling and SSRF re-validation on every hop.
+ */
+export async function safeFetchWithSsrfRedirects(
+  initialUrl: string,
+  init: RequestInit = {},
+  options?: { allowLocal?: boolean; maxRedirects?: number },
+): Promise<{ response: Response; finalUrl: string }> {
+  const maxRedirects = options?.maxRedirects ?? 5;
+  let currentUrl = initialUrl;
+  let currentInit: RequestInit = { ...init, redirect: 'manual' };
+
+  const initialCheck = await validateUrlForSSRF(currentUrl, {
+    allowLocal: options?.allowLocal,
+  });
+  if (!initialCheck.valid) {
+    throw new SsrfBlockedError(initialCheck.reason || 'SSRF policy violation');
+  }
+
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const res = await fetch(currentUrl, {
+      ...currentInit,
+      redirect: 'manual',
+    });
+
+    if (!REDIRECT_STATUS_CODES.has(res.status)) {
+      return { response: res, finalUrl: currentUrl };
+    }
+
+    const location = res.headers.get('location');
+    await res.body?.cancel().catch(() => {});
+
+    if (!location) {
+      return { response: res, finalUrl: currentUrl };
+    }
+
+    if (hop === maxRedirects) {
+      throw new Error(`Too many redirects (max ${maxRedirects})`);
+    }
+
+    let nextUrl: string;
+    try {
+      nextUrl = new URL(location, currentUrl).toString();
+    } catch {
+      throw new SsrfBlockedError('Invalid redirect Location URL');
+    }
+
+    const redirectCheck = await validateUrlForSSRF(nextUrl, {
+      allowLocal: options?.allowLocal,
+    });
+    if (!redirectCheck.valid) {
+      throw new SsrfBlockedError(
+        redirectCheck.reason || 'Redirect target blocked by SSRF policy',
+      );
+    }
+
+    const currentOrigin = new URL(currentUrl).origin;
+    const nextOrigin = new URL(nextUrl).origin;
+    const nextHeaders = new Headers(currentInit.headers);
+    if (currentOrigin !== nextOrigin) {
+      nextHeaders.delete('authorization');
+      nextHeaders.delete('cookie');
+      nextHeaders.delete('x-api-key');
+      nextHeaders.delete('x-vane-signature');
+    }
+
+    const currentMethod = (currentInit.method || 'GET').toUpperCase();
+    const shouldDowngradeToGet =
+      res.status === 303 ||
+      ((res.status === 301 || res.status === 302) &&
+        currentMethod !== 'GET' &&
+        currentMethod !== 'HEAD');
+
+    if (shouldDowngradeToGet) {
+      nextHeaders.delete('content-type');
+      nextHeaders.delete('content-length');
+      currentInit = {
+        ...currentInit,
+        method: 'GET',
+        body: undefined,
+        headers: nextHeaders,
+      };
+    } else {
+      currentInit = {
+        ...currentInit,
+        headers: nextHeaders,
+      };
+    }
+
+    currentUrl = nextUrl;
+  }
+
+  throw new Error('Redirect handling exhausted');
+}

@@ -18,6 +18,8 @@ node_modules
 
 # Ignore all files in the dist directory (build output)
 dist
+dist-desktop
+.desktop-stage
 
 # Ignore all files in the build directory (build output)
 build

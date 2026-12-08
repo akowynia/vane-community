@@ -53,6 +53,8 @@ interface BatchSearchContextType {
   closeModal: () => void;
   isFloatingHidden: boolean;
   setIsFloatingHidden: (hidden: boolean) => void;
+  canAccessBatchSearch: boolean;
+  authLoaded: boolean;
 
   // Configurations
   defaultSources: string[];
@@ -163,6 +165,9 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
 
   // Providers state
   const [providers, setProviders] = useState<MinimalProvider[]>([]);
+  const [authLoaded, setAuthLoaded] = useState(false);
+  const [canAccessBatchSearch, setCanAccessBatchSearch] = useState(false);
+  const [storageScopeKey, setStorageScopeKey] = useState<string | null>(null);
 
   // Track initial load from persisted browser storage
   const isHydratedRef = useRef(false);
@@ -173,8 +178,68 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
     isPausedRef.current = isPaused;
   }, [isPaused]);
 
-  // Load providers from API
+  const syncAuthState = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me');
+      if (!res.ok) {
+        setCanAccessBatchSearch(false);
+        setStorageScopeKey(null);
+        setAuthLoaded(true);
+        return;
+      }
+      const data = await res.json();
+      const allowed =
+        data.instanceMode === 'single' ||
+        Boolean(data.user && data.user.role !== 'guest');
+      const nextScope = !allowed
+        ? null
+        : data.instanceMode === 'single'
+          ? 'single'
+          : data.user.id;
+
+      setCanAccessBatchSearch(allowed);
+      setStorageScopeKey(nextScope);
+      setAuthLoaded(true);
+
+      if (!allowed) {
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+          abortControllerRef.current = null;
+        }
+        isHydratedRef.current = false;
+        setIsSearching(false);
+        setIsPaused(false);
+        setCurrentRunningIndex(null);
+        setIsModalOpen(false);
+        setItems([]);
+        setRawCsvText('');
+        setProviders([]);
+      }
+    } catch {
+      setCanAccessBatchSearch(false);
+      setStorageScopeKey(null);
+      setAuthLoaded(true);
+    }
+  }, []);
+
   useEffect(() => {
+    void syncAuthState();
+    const handleAuthChanged = () => {
+      void syncAuthState();
+    };
+    window.addEventListener('auth-changed', handleAuthChanged);
+    return () => {
+      window.removeEventListener('auth-changed', handleAuthChanged);
+    };
+  }, [syncAuthState]);
+
+  // Load providers from API only when authorized
+  useEffect(() => {
+    if (!canAccessBatchSearch) {
+      setProviders([]);
+      return;
+    }
+
     const fetchProviders = async () => {
       try {
         const res = await fetch('/api/providers');
@@ -197,19 +262,24 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         // Fallback gracefully
       }
     };
-    fetchProviders();
-  }, [defaultModelKey]);
+    void fetchProviders();
+  }, [canAccessBatchSearch, defaultModelKey]);
 
-  // Restore session from IndexedDB (with legacy localStorage fallback) on client mount
+  // Restore session from scoped IndexedDB only when authorized
   useEffect(() => {
+    if (!canAccessBatchSearch || !storageScopeKey) {
+      isHydratedRef.current = false;
+      return;
+    }
+
     let cancelled = false;
 
     const restoreSession = async () => {
       try {
-        const parsed = await loadPersistedBatchSession();
-        if (cancelled || !parsed) return;
+        const parsed = await loadPersistedBatchSession(storageScopeKey);
+        if (cancelled) return;
 
-        if (Array.isArray(parsed.items) && parsed.items.length > 0) {
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
           setItems(parsed.items);
           if (parsed.activeTab) setActiveTab(parsed.activeTab);
           if (parsed.rawCsvText) setRawCsvText(parsed.rawCsvText);
@@ -225,6 +295,9 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
             setIncludeSources(parsed.includeSources);
           if (typeof parsed.isFloatingHidden === 'boolean')
             setIsFloatingHidden(parsed.isFloatingHidden);
+        } else {
+          setItems([]);
+          setRawCsvText('');
         }
       } catch {
         // Ignore storage read errors
@@ -235,16 +308,18 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
       }
     };
 
-    restoreSession();
+    void restoreSession();
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [canAccessBatchSearch, storageScopeKey]);
 
-  // Persist session to IndexedDB (and compact fallback) on changes
+  // Persist session to scoped IndexedDB on changes
   useEffect(() => {
-    if (!isHydratedRef.current) return;
+    if (!canAccessBatchSearch || !storageScopeKey || !isHydratedRef.current) {
+      return;
+    }
 
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
@@ -269,7 +344,7 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
     };
 
     saveTimerRef.current = setTimeout(() => {
-      void savePersistedBatchSession(payload).then((result) => {
+      void savePersistedBatchSession(payload, storageScopeKey).then((result) => {
         if (!result.saved && !hasWarnedStorageErrorRef.current) {
           hasWarnedStorageErrorRef.current = true;
           toast.error(
@@ -286,6 +361,8 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
       }
     };
   }, [
+    canAccessBatchSearch,
+    storageScopeKey,
     items,
     activeTab,
     rawCsvText,
@@ -314,8 +391,9 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
   }, [providers]);
 
   const openModal = useCallback(() => {
+    if (!canAccessBatchSearch) return;
     setIsModalOpen(true);
-  }, []);
+  }, [canAccessBatchSearch]);
 
   const closeModal = useCallback(() => {
     setIsModalOpen(false);
@@ -324,13 +402,14 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
   // Listen to open-batch-search event
   useEffect(() => {
     const handleOpen = () => {
+      if (!canAccessBatchSearch) return;
       setIsModalOpen(true);
     };
     window.addEventListener('open-batch-search', handleOpen);
     return () => {
       window.removeEventListener('open-batch-search', handleOpen);
     };
-  }, []);
+  }, [canAccessBatchSearch]);
 
   // Parse CSV with intelligent merge to preserve completed results and only restore missing queries
   const handleParseAndSetItems = useCallback(
@@ -408,12 +487,12 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
                 added: addedCount,
                 preserved: preservedCount,
               }) ||
-                `Zaimportowano: dodano ${addedCount} brakujących pytań, zachowano ${preservedCount} wykonanych wyników.`,
+                `Imported: added ${addedCount} missing queries, preserved ${preservedCount} completed results.`,
             );
           } else {
             toast.info(
               t('batchSearch.allQueriesAlreadyPresentToast') ||
-                `Wszystkie pytania (${preservedCount}) są już w kolejce. Zachowano dotychczasowe wyniki.`,
+                `All queries (${preservedCount}) are already in the queue. Existing results preserved.`,
             );
           }
 
@@ -610,10 +689,10 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
     setIsFloatingHidden(false);
     setItems([]);
     setRawCsvText('');
-    void clearPersistedBatchSession();
+    void clearPersistedBatchSession(storageScopeKey || undefined);
     setActiveTab('upload');
     toast.info(t('batchSearch.clearAll') || 'Cleared batch search.');
-  }, [t]);
+  }, [storageScopeKey, t]);
 
   // Single query runner
   const executeQuery = async (
@@ -1224,13 +1303,13 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         openModal();
         toast.success(
           t('library.loadedIntoStudio') ||
-            'Załadowano badanie wsadowe do Studia!',
+            'Loaded batch research into Studio!',
         );
         return true;
       } else {
         toast.error(
           t('batchSearch.noResultsYet') ||
-            'Nie znaleziono pytań w wybranym dokumencie.',
+            'No queries found in the selected document.',
         );
         return false;
       }
@@ -1256,6 +1335,8 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         closeModal,
         isFloatingHidden,
         setIsFloatingHidden,
+        canAccessBatchSearch,
+        authLoaded,
         defaultSources,
         setDefaultSources,
         defaultOptimization,

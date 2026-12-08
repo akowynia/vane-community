@@ -137,13 +137,18 @@ function openBatchDb(): Promise<IDBDatabase> {
   });
 }
 
-async function readFromIndexedDb(): Promise<PersistedBatchSession | null> {
+const getIdbKey = (scopeKey: string): string =>
+  scopeKey === 'single' ? IDB_SESSION_KEY : `session_${scopeKey}`;
+
+async function readFromIndexedDb(
+  scopeKey = 'single',
+): Promise<PersistedBatchSession | null> {
   const db = await openBatchDb();
   try {
     return await new Promise<PersistedBatchSession | null>((resolve, reject) => {
       const tx = db.transaction(IDB_STORE_NAME, 'readonly');
       const store = tx.objectStore(IDB_STORE_NAME);
-      const req = store.get(IDB_SESSION_KEY);
+      const req = store.get(getIdbKey(scopeKey));
       req.onsuccess = () => resolve((req.result as PersistedBatchSession) || null);
       req.onerror = () => reject(req.error || new Error('Failed to read from IndexedDB'));
     });
@@ -152,13 +157,16 @@ async function readFromIndexedDb(): Promise<PersistedBatchSession | null> {
   }
 }
 
-async function writeToIndexedDb(payload: PersistedBatchSession): Promise<void> {
+async function writeToIndexedDb(
+  payload: PersistedBatchSession,
+  scopeKey = 'single',
+): Promise<void> {
   const db = await openBatchDb();
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
       const store = tx.objectStore(IDB_STORE_NAME);
-      store.put(payload, IDB_SESSION_KEY);
+      store.put(payload, getIdbKey(scopeKey));
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error || new Error('Failed to write to IndexedDB'));
       tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
@@ -168,13 +176,17 @@ async function writeToIndexedDb(payload: PersistedBatchSession): Promise<void> {
   }
 }
 
-async function deleteFromIndexedDb(): Promise<void> {
+async function deleteFromIndexedDb(scopeKey?: string): Promise<void> {
   const db = await openBatchDb();
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
       const store = tx.objectStore(IDB_STORE_NAME);
-      store.delete(IDB_SESSION_KEY);
+      if (scopeKey) {
+        store.delete(getIdbKey(scopeKey));
+      } else {
+        store.clear();
+      }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error || new Error('Failed to clear IndexedDB'));
       tx.onabort = () => reject(tx.error || new Error('IndexedDB delete aborted'));
@@ -198,13 +210,15 @@ function readFromLegacyLocalStorage(): PersistedBatchSession | null {
 }
 
 /**
- * Loads persisted batch search session from IndexedDB, falling back to legacy localStorage.
+ * Loads persisted batch search session from IndexedDB, falling back to legacy localStorage in single-user scope.
  */
-export async function loadPersistedBatchSession(): Promise<PersistedBatchSession | null> {
+export async function loadPersistedBatchSession(
+  scopeKey = 'single',
+): Promise<PersistedBatchSession | null> {
   if (typeof window === 'undefined') return null;
 
   try {
-    const idbData = await readFromIndexedDb();
+    const idbData = await readFromIndexedDb(scopeKey);
     if (idbData && Array.isArray(idbData.items) && idbData.items.length > 0) {
       return {
         ...idbData,
@@ -212,25 +226,28 @@ export async function loadPersistedBatchSession(): Promise<PersistedBatchSession
       };
     }
   } catch {
-    // Fall back to localStorage if IndexedDB is unavailable
+    // Fall back to localStorage only in single-user scope
   }
 
-  const legacyData = readFromLegacyLocalStorage();
-  if (legacyData && Array.isArray(legacyData.items) && legacyData.items.length > 0) {
-    return {
-      ...legacyData,
-      items: sanitizePersistedItems(legacyData.items),
-    };
+  if (scopeKey === 'single') {
+    const legacyData = readFromLegacyLocalStorage();
+    if (legacyData && Array.isArray(legacyData.items) && legacyData.items.length > 0) {
+      return {
+        ...legacyData,
+        items: sanitizePersistedItems(legacyData.items),
+      };
+    }
   }
 
   return null;
 }
 
 /**
- * Persists the batch search session to IndexedDB (large quota) and updates or cleans legacy localStorage.
+ * Persists the batch search session to IndexedDB (scoped per user) and updates legacy localStorage in single-user scope.
  */
 export async function savePersistedBatchSession(
   session: PersistedBatchSession,
+  scopeKey = 'single',
 ): Promise<{ saved: boolean; error?: string }> {
   if (typeof window === 'undefined') return { saved: true };
 
@@ -243,10 +260,20 @@ export async function savePersistedBatchSession(
   let lastError: string | undefined;
 
   try {
-    await writeToIndexedDb(compactSession);
+    await writeToIndexedDb(compactSession, scopeKey);
     idbSaved = true;
   } catch (err: any) {
     lastError = err?.message || 'IndexedDB write failed';
+  }
+
+  if (scopeKey !== 'single') {
+    if (idbSaved) {
+      return { saved: true };
+    }
+    return {
+      saved: false,
+      error: lastError || 'Browser storage write failed',
+    };
   }
 
   try {
@@ -271,8 +298,9 @@ export async function savePersistedBatchSession(
 
 /**
  * Clears persisted batch session from both IndexedDB and legacy localStorage.
+ * When scopeKey is omitted, all stored IndexedDB batch sessions are cleared.
  */
-export async function clearPersistedBatchSession(): Promise<void> {
+export async function clearPersistedBatchSession(scopeKey?: string): Promise<void> {
   if (typeof window === 'undefined') return;
 
   try {
@@ -282,7 +310,7 @@ export async function clearPersistedBatchSession(): Promise<void> {
   }
 
   try {
-    await deleteFromIndexedDb();
+    await deleteFromIndexedDb(scopeKey);
   } catch {
     // Ignore IndexedDB cleanup errors
   }
