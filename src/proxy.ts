@@ -173,6 +173,29 @@ export async function proxy(request: NextRequest) {
     if (!isLocal) {
       // Remote request in single-user mode
       if (!runtimeConfig.exposeToNetwork) {
+        const isUnlockEndpoint =
+          pathname === '/api/auth/network-unlock' && request.method === 'POST';
+        const isBrowserPageGet =
+          !isApiRoute &&
+          pathname !== '/mcp' &&
+          !pathname.startsWith('/mcp/') &&
+          (request.method === 'GET' || request.method === 'HEAD') &&
+          !request.headers.get('next-action');
+
+        if (isUnlockEndpoint) {
+          return withSecurityHeaders(NextResponse.next(), true);
+        }
+
+        if (isBrowserPageGet) {
+          if (pathname !== '/') {
+            const url = request.nextUrl.clone();
+            url.pathname = '/';
+            url.search = '';
+            return withSecurityHeaders(NextResponse.redirect(url), false);
+          }
+          return withSecurityHeaders(NextResponse.next(), false);
+        }
+
         return NextResponse.json(
           {
             error: 'Network Access Disabled',

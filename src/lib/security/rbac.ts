@@ -6,6 +6,12 @@ import db from '@/lib/db';
 import { users, modelStats } from '@/lib/db/schema';
 import { eq, gte, and, sql } from 'drizzle-orm';
 import configManager from '@/lib/config';
+import {
+  getExpectedApiKey,
+  getTrustedClientIp,
+  isApiKeyAuthorized,
+  isLoopbackIp,
+} from './clientIp';
 
 export interface ModelLimitConfig {
   tokenLimit5h?: number | null;
@@ -89,6 +95,41 @@ export function clampTokenLimit(
   return validOwner ?? validKey;
 }
 
+function extractSessionToken(req: NextRequest | Request): string | undefined {
+  if ('cookies' in req && typeof (req as any).cookies?.get === 'function') {
+    const cookieVal = (req as any).cookies.get('vane_session')?.value;
+    if (cookieVal) return cookieVal;
+  } else if (req.headers && typeof req.headers.get === 'function') {
+    const cookieHeader = req.headers.get('cookie') || '';
+    const match = cookieHeader.match(/(?:^|;\s*)vane_session=([^;]+)/);
+    if (match) {
+      try {
+        return decodeURIComponent(match[1]);
+      } catch {
+        return undefined;
+      }
+    }
+  }
+
+  if (req.headers && typeof req.headers.get === 'function') {
+    const authHeader = req.headers.get('authorization');
+    if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
+      return authHeader.slice(7).trim();
+    }
+  }
+
+  return undefined;
+}
+
+function isLocalLoopbackRequest(req: NextRequest | Request): boolean {
+  const trustedProxies = configManager.getConfig('network.trustedProxies', []);
+  const clientInfo = getTrustedClientIp(
+    req,
+    Array.isArray(trustedProxies) ? trustedProxies : [],
+  );
+  return !clientInfo.isTrustedProxy && isLoopbackIp(clientInfo.ip);
+}
+
 /**
  * Resolve authenticated user from request cookie, bearer token, API Key, or single-user virtual admin
  */
@@ -136,9 +177,10 @@ export async function resolveRequestUser(
     return null;
   }
 
-  // In Single-User mode, the local caller acts as administrator
+  // In Single-User mode, local loopback requests act as administrator, while
+  // non-loopback requests require an active admin session or valid global API key.
   if (instanceMode === 'single') {
-    return {
+    const virtualSingleAdmin: AuthUser = {
       id: 'admin',
       username: 'admin',
       displayName: 'Administrator',
@@ -153,27 +195,34 @@ export async function resolveRequestUser(
       maxTokensPerRequest: null,
       qualityModeTokenLimit: globalQualityLimit,
     };
+
+    const expectedKey = getExpectedApiKey();
+    if (expectedKey && isApiKeyAuthorized(req, expectedKey)) {
+      return virtualSingleAdmin;
+    }
+
+    if (isLocalLoopbackRequest(req)) {
+      return virtualSingleAdmin;
+    }
+
+    const sessionToken = extractSessionToken(req);
+    if (sessionToken) {
+      const payload = await verifySessionToken(sessionToken);
+      if (payload && payload.userId === 'admin' && payload.role === 'admin') {
+        const hasAdminPassword = Boolean(
+          configManager.getConfig('auth.adminPasswordHash'),
+        );
+        if (hasAdminPassword || Boolean(expectedKey)) {
+          return virtualSingleAdmin;
+        }
+      }
+    }
+
+    return null;
   }
 
-  // Multi-User mode: check session cookie first
-  let token: string | undefined;
-  if ('cookies' in req && typeof (req as any).cookies?.get === 'function') {
-    token = (req as any).cookies.get('vane_session')?.value;
-  } else if (req.headers && typeof req.headers.get === 'function') {
-    const cookieHeader = req.headers.get('cookie') || '';
-    const match = cookieHeader.match(/vane_session=([^;]+)/);
-    if (match) {
-      token = decodeURIComponent(match[1]);
-    }
-  }
-
-  // If not found in cookie, check Authorization header
-  if (!token && req.headers && typeof req.headers.get === 'function') {
-    const authHeader = req.headers.get('authorization');
-    if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
-      token = authHeader.slice(7).trim();
-    }
-  }
+  // Multi-User mode: check session cookie or Bearer token
+  const token = extractSessionToken(req);
 
   if (token) {
     const payload = await verifySessionToken(token);
@@ -298,20 +347,6 @@ export async function resolveRequestUser(
 export async function requireAdmin(
   req: NextRequest,
 ): Promise<{ user: AuthUser } | NextResponse> {
-  const instanceMode = configManager.getConfig('instanceMode', 'single');
-
-  // Single-user mode has inherent admin rights locally
-  if (instanceMode === 'single') {
-    return {
-      user: {
-        id: 'admin',
-        username: 'admin',
-        displayName: 'Administrator',
-        role: 'admin',
-      },
-    };
-  }
-
   const user = await resolveRequestUser(req);
   if (!user || user.role !== 'admin') {
     return NextResponse.json(
