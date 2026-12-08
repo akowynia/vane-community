@@ -16,7 +16,11 @@ import {
   Files,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useSelectedLayoutSegments, useRouter, usePathname } from 'next/navigation';
+import {
+  useSelectedLayoutSegments,
+  useRouter,
+  usePathname,
+} from 'next/navigation';
 import React, { useState, useEffect, type ReactNode } from 'react';
 import Layout from './Layout';
 import SettingsButton from './Settings/SettingsButton';
@@ -31,7 +35,11 @@ import { toast } from 'sonner';
 import QueueTrigger from './Queue/QueueTrigger';
 
 const VerticalIconContainer = ({ children }: { children: ReactNode }) => {
-  return <div className="flex flex-col items-center w-full space-y-2">{children}</div>;
+  return (
+    <div className="flex flex-col items-center w-full space-y-2">
+      {children}
+    </div>
+  );
 };
 
 const Sidebar = ({
@@ -52,7 +60,9 @@ const Sidebar = ({
     'users' | 'models' | 'limits' | 'security'
   >('users');
   const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
+    'single',
+  );
   const [authLoaded, setAuthLoaded] = useState(false);
   const [authRequired, setAuthRequired] = useState(initialAuthRequired);
   const [artifactsBetaEnabled, setArtifactsBetaEnabled] = useState(false);
@@ -92,7 +102,10 @@ const Sidebar = ({
     window.addEventListener('open-settings', handleOpenSettings);
     window.addEventListener('open-login-dialog', handleOpenLogin);
     return () => {
-      window.removeEventListener('open-access-control', handleOpenAccessControl);
+      window.removeEventListener(
+        'open-access-control',
+        handleOpenAccessControl,
+      );
       window.removeEventListener('open-settings', handleOpenSettings);
       window.removeEventListener('open-login-dialog', handleOpenLogin);
     };
@@ -107,7 +120,11 @@ const Sidebar = ({
         const userObj = data.user || null;
         setCurrentUser(userObj);
         setInstanceMode(mode);
-        setAuthRequired(mode === 'multi' && !userObj);
+        setAuthRequired(
+          (mode === 'multi' ||
+            (mode === 'single' && Boolean(data.exposeToNetwork))) &&
+            !userObj,
+        );
       } else {
         setCurrentUser(null);
       }
@@ -138,9 +155,13 @@ const Sidebar = ({
   const isGuestUser =
     authLoaded && instanceMode === 'multi' && currentUser?.role === 'guest';
   const isAuthenticatedAccount =
-    isSoloMode || Boolean(currentUser && currentUser.role !== 'guest');
-  const isAdmin = currentUser?.role === 'admin' || (isSoloMode && !currentUser);
-  const canViewQueue = authLoaded && !authRequired && (isSoloMode || Boolean(currentUser));
+    (isSoloMode && !authRequired) ||
+    Boolean(currentUser && currentUser.role !== 'guest');
+  const isAdmin =
+    currentUser?.role === 'admin' ||
+    (isSoloMode && !authRequired && !currentUser);
+  const canViewQueue =
+    authLoaded && !authRequired && (isSoloMode || Boolean(currentUser));
   const isHomeActive = segments.length === 0 || segments.includes('c');
 
   useEffect(() => {
@@ -270,7 +291,10 @@ const Sidebar = ({
                     : 'bg-gradient-to-b from-[#b8864d]/25 to-[#b8864d]/10 hover:from-[#b8864d]/35 hover:to-[#b8864d]/20 border border-[#b8864d]/40 hover:border-[#b8864d]/70 text-black dark:text-[#f3d5ab]',
                 )}
               >
-                <Plus size={19} className="group-hover:scale-110 transition-transform duration-200 text-[#b8864d]" />
+                <Plus
+                  size={19}
+                  className="group-hover:scale-110 transition-transform duration-200 text-[#b8864d]"
+                />
                 <span className="text-[9px] font-medium tracking-tight mt-1 text-center leading-tight">
                   {t('navigation.newQuery') ||
                     t('chat.startNewChat') ||
@@ -317,9 +341,7 @@ const Sidebar = ({
 
                 {/* Settings Item in rail */}
                 {isAdmin ? (
-                  <SettingsButton
-                    className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
-                  >
+                  <SettingsButton className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200">
                     <Settings
                       size={20}
                       className="group-hover:scale-110 group-hover:rotate-45 transition-transform duration-200"
@@ -372,7 +394,9 @@ const Sidebar = ({
                 {canViewQueue && (
                   <button
                     type="button"
-                    onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
+                    onClick={() =>
+                      window.dispatchEvent(new CustomEvent('open-queue-drawer'))
+                    }
                     title={t('queue.title') || 'Model Task Queue'}
                     className="group relative flex flex-col items-center justify-center cursor-pointer w-full py-2 px-1 rounded-xl text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200/60 dark:hover:bg-[#161310] transition duration-200"
                   >
@@ -448,17 +472,23 @@ const Sidebar = ({
                   {link.badge}
                 </span>
               )}
-              <p className="text-[10px] font-medium leading-tight truncate">{link.label}</p>
+              <p className="text-[10px] font-medium leading-tight truncate">
+                {link.label}
+              </p>
             </Link>
           ))}
 
           {canViewQueue && (
             <button
-              onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent('open-queue-drawer'))
+              }
               className="relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px] text-black/60 dark:text-stone-400"
             >
               <Layers size={20} />
-              <p className="text-[10px] font-medium leading-tight truncate">{t('queue.tabQueue') || 'Queue'}</p>
+              <p className="text-[10px] font-medium leading-tight truncate">
+                {t('queue.tabQueue') || 'Queue'}
+              </p>
             </button>
           )}
 
@@ -468,7 +498,9 @@ const Sidebar = ({
               className="relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px] text-black/60 dark:text-stone-400"
             >
               <ShieldCheck size={20} className="text-[#b8864d]" />
-              <p className="text-[10px] font-medium leading-tight truncate">{t('accessControl.navAccess') || 'Access'}</p>
+              <p className="text-[10px] font-medium leading-tight truncate">
+                {t('accessControl.navAccess') || 'Access'}
+              </p>
             </button>
           )}
         </div>
