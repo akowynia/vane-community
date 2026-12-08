@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.1]
+
+### Security & Fixes
+
+- **Single-User Network Recovery Gate (`NetworkLockGate` & `NETWORK_UNLOCK_TOKEN`)**: Added a browser recovery unlock flow for existing Single-User instances upgraded to v1.3.0+ when accessed over non-loopback paths (such as Docker bridge NAT, reverse proxies, or LAN) while network exposure is disabled. Instead of locking out the UI with a raw `403` JSON payload, the root layout now renders an isolated unlock gate backed by a one-time 128-bit `NETWORK_UNLOCK_TOKEN` (logged at startup with `0600` persistence) or `API_KEY`, rate-limited verification, and mandatory administrator password setup when no password or global `API_KEY` is configured, while keeping API and MCP endpoints strictly locked until unlocked.
+- **Single-User Remote Session Consistency**: Updated RBAC guards and client auth initialization so non-loopback requests in Single-User mode with network exposure enabled require a valid administrator session cookie, global `API_KEY`, or administrator API key instead of receiving virtual local administrator privileges.
+- **12-Language Localization**: Added localized `networkLock` recovery UI strings across all 12 supported languages.
+
 ## [1.3.0]
 
 ### Security & Hardening
