@@ -45,7 +45,7 @@ While existing modes (Speed, Balanced, Quality) operate in single-pass retrieval
 flowchart TD
     A["User Research Query"] --> B["Research Planner Agent"]
     B --> C["Hypothesis & Outline Generation"]
-    
+
     subgraph "Recursive Investigation Engine"
         C --> D["Query Decomposition & Dispatcher"]
         D --> E["Meta-Search & Academic Retrieval"]
@@ -54,10 +54,10 @@ flowchart TD
         G --> H["Gap Analysis & Contradiction Evaluator"]
         H -->|"Unresolved Gaps & Next Depth Level"| D
     end
-    
+
     H -->|"Research Complete / Budget Reached"| I["Synthesis & Fact-Checking Engine"]
     I --> J["Comprehensive Whitepaper Report"]
-    
+
     J --> K["Document Canvas / Scratchpad"]
     J --> L["AI Presentation Generator"]
 ```
@@ -83,7 +83,7 @@ flowchart TD
 
 4. **Synthesis & Writing Agent**:
    - Merges findings from all completed research branches.
-   - Organizes content into logical headings, summaries, comparative tables, and callouts.
+   - Organizes content into logical headings, summaries, comparative tables, Mermaid diagrams, and GitHub-style callouts.
    - Formats citations with full source attribution.
 
 ---
@@ -100,4 +100,3 @@ flowchart TD
 ## 6. Multi-language Localization
 
 All user-facing elements—including research stage indicators, status badges, telemetry counters, configuration fields, and action buttons—are fully localized across all 12 supported platform languages (`en`, `pl`, `de`, `es`, `fr`, `it`, `pt`, `ru`, `uk`, `zh`, `ja`, `ko`).
-

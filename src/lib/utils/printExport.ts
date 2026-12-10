@@ -4,6 +4,8 @@
  * typography hierarchy, and professional @media print stylesheets.
  */
 
+import { cleanMermaidChart } from '@/lib/utils/mermaid';
+
 export interface PrintSourceItem {
   id?: string | number;
   metadata?: {
@@ -177,7 +179,9 @@ export const convertMarkdownToPrintHtml = async (
   const { includeSources = true, sources, sourcesHeadingText } = options;
 
   // Step 1: Strip thinking tags <think>...</think>, <thought>...</thought>, <thinking>...</thinking>
-  let text = markdownText.replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '').trim();
+  let text = markdownText
+    .replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '')
+    .trim();
 
   // Step 2: Extract and placeholder all <citation ...>NUM</citation> tags
   // Attributes may appear in any order: href, title, source-index, snippet, date, etc.
@@ -230,8 +234,9 @@ export const convertMarkdownToPrintHtml = async (
     let blockHtml = '';
 
     if (lang === 'mermaid') {
+      const normalizedMermaid = cleanMermaidChart(code);
       let renderedSvg = '';
-      if (typeof window !== 'undefined' && code) {
+      if (typeof window !== 'undefined' && normalizedMermaid) {
         const renderId = `print-mermaid-${idx}-${Date.now()}`;
         try {
           const mermaidModule = await import('mermaid');
@@ -243,9 +248,14 @@ export const convertMarkdownToPrintHtml = async (
             fontFamily: 'inherit',
             suppressErrorRendering: true,
           });
-          const isValid = await mermaid.parse(code, { suppressErrors: true });
+          const isValid = await mermaid.parse(normalizedMermaid, {
+            suppressErrors: true,
+          });
           if (isValid) {
-            const renderResult = await mermaid.render(renderId, code);
+            const renderResult = await mermaid.render(
+              renderId,
+              normalizedMermaid,
+            );
             if (
               renderResult.svg &&
               !renderResult.svg.includes('Syntax error in text')
@@ -259,7 +269,9 @@ export const convertMarkdownToPrintHtml = async (
         } finally {
           try {
             document
-              .querySelectorAll(`#error-svg, #d${renderId}, [id^="dprint-mermaid"]`)
+              .querySelectorAll(
+                `#error-svg, #d${renderId}, [id^="dprint-mermaid"]`,
+              )
               .forEach((el) => {
                 if (el.parentElement === document.body) el.remove();
               });
@@ -550,9 +562,7 @@ export const convertMarkdownToPrintHtml = async (
     closeList();
     closeBlockquote();
     closeTable();
-    htmlParts.push(
-      `<p>${formatInlineMarkdown(trimmed, includeSources)}</p>`,
-    );
+    htmlParts.push(`<p>${formatInlineMarkdown(trimmed, includeSources)}</p>`);
   }
 
   closeList();
@@ -590,10 +600,7 @@ export const convertMarkdownToPrintHtml = async (
         `Source [${idx + 1}]`;
       const domain = formatDomain(url);
       const snippet =
-        src?.pageContent ||
-        src?.content ||
-        src?.metadata?.snippet ||
-        '';
+        src?.pageContent || src?.content || src?.metadata?.snippet || '';
       const pubDate = src?.metadata?.publishedDate || '';
 
       biblioHtml += `

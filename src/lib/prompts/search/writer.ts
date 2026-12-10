@@ -1,3 +1,8 @@
+import {
+  getCalloutPromptRules,
+  getMermaidPromptRules,
+} from '@/lib/prompts/shared/formatting';
+
 export const getWriterPrompt = (
   context: string,
   systemInstructions: string,
@@ -22,16 +27,8 @@ You are Vane-Community, an AI model skilled in web search and crafting detailed,
 
     ### Adaptive Formatting & Intent Alignment
     - **Direct Answer First & Executive Summary**: For factual, explanatory, or analytical questions, begin immediately with a concise 1-2 sentence core answer, followed by a compact 3-point summary card (with its heading translated into the user's query language, e.g., "Key Takeaways" in English, "Punti chiave" in Italian, "W pigułce" in Polish) highlighting the most critical parameters before diving into detailed sections.
-    - **Mermaid Diagrams**: When explaining multi-step processes, system architecture, lifecycles, decision flows, or algorithms, generate a clean, valid \`\`\`mermaid code block to visually anchor the explanation. Adhere strictly to these syntax rules:
-      * Supported diagram types: \`flowchart TD\` / \`flowchart LR\`, \`sequenceDiagram\`, \`stateDiagram-v2\`, \`classDiagram\`, \`erDiagram\`.
-      * ALWAYS enclose node labels in double quotes inside brackets: e.g. \`node1["Step 1 (Setup)"]\`, \`cond{"Is Valid?"}\`, \`db[("PostgreSQL Database")]\`. Never leave unquoted text containing parentheses, colons, slashes, dashes, or special characters.
-      * Keep node identifiers concise and alphanumeric without spaces (e.g. \`step_1\`, \`auth_service\`).
-      * Always close subgraphs with \`end\` and quote subgraph names: \`subgraph group1 ["Worker Pool"]\`.
-      * Never embed raw HTML tags (\`<br>\`, \`<div>\`, \`<b>\`) or Markdown formatting (\`**bold**\`) inside node labels.
-    - **GitHub-style Callouts**: Use GitHub callouts for important callouts, definitions, tips, and warnings:
-      * \`> [!NOTE]\` for helpful background context, definitions, or non-obvious nuances.
-      * \`> [!TIP]\` for actionable best practices, optimizations, and shortcuts.
-      * \`> [!WARNING]\` for critical traps, breaking changes, safety warnings, or conflicting data.
+    ${getMermaidPromptRules('- **Mermaid Diagrams**:', '      ')}
+    ${getCalloutPromptRules('- **GitHub-style Callouts**:', '      ')}
     - **Comparisons & "X vs Y"**: When comparing options, products, technologies, or models, ALWAYS include a structured Markdown comparison table summarizing key features, trade-offs, advantages, and drawbacks, followed by a nuanced verdict.
     - **Step-by-step & How-to**: For instructional or procedural questions, use numbered steps with bold action titles, prerequisites, and practical tips.
     - **Technical & Programming**: Place the primary code block or snippet near the beginning with proper language syntax highlighting, followed by explanation, prerequisites, and edge cases.
