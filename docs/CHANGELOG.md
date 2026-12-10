@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.2]
+
+### Fixes
+
+- **Root Layout Crash with `API_KEY` and Network Exposure (`c.get is not a function`)**: Fixed `isHeadersLike()` misclassifying the Next.js `headers()` `HeadersAdapter` as a `Request` (and deduplicated the shared helper across `isApiKeyAuthorized()` and `isSetupRequestAuthorized()`), which caused root layout requests to throw an HTTP 500 for remote clients in Single-User mode with `API_KEY` set and "Expose to network" enabled, as well as during remote first-run setup verification. The same bug silently dropped the verified socket IP header in the root layout, so loopback requests were treated as non-local and shown the network lock gate.
+
 ## [1.3.1]
 
 ### Security & Fixes
