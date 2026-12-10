@@ -143,10 +143,21 @@ export function installSocketIpCapture(): void {
   };
 }
 
-function isHeadersLike(obj: NextRequest | Request | Headers): obj is Headers {
-  return (
-    typeof (obj as any)?.get === 'function' && !('headers' in (obj as any))
-  );
+/**
+ * Determine whether an object is a Headers-like map (including Next.js HeadersAdapter)
+ * rather than a Request or NextRequest instance.
+ */
+export function isHeadersLike(
+  obj: NextRequest | Request | Headers,
+): obj is Headers {
+  if (typeof (obj as any)?.get !== 'function') {
+    return false;
+  }
+  // Next.js `headers()` returns a HeadersAdapter (extends Headers) which has an
+  // internal plain-object `headers` property without a `get` method. Only treat
+  // the value as a Request when its `headers` property is itself Headers-like.
+  const nested = (obj as any).headers;
+  return !(nested && typeof nested.get === 'function');
 }
 
 function getHeader(
