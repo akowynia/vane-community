@@ -6,37 +6,65 @@ import {
   resolveRequestUser,
   getUserUsageAndLimitsSummary,
 } from '@/lib/security/rbac';
+import {
+  getExpectedApiKey,
+  getTrustedClientIp,
+  isLoopbackIp,
+  isSingleUserAuthRequired,
+} from '@/lib/security/clientIp';
 import configManager from '@/lib/config';
 
 export const GET = async (req: NextRequest) => {
   try {
     const user = await resolveRequestUser(req);
-    const instanceMode = configManager.getConfig('instanceMode', 'single');
-    const exposeToNetwork = configManager.getConfig(
-      'network.exposeToNetwork',
-      false,
+    const instanceMode =
+      configManager.getConfig('instanceMode', 'single') === 'multi'
+        ? 'multi'
+        : 'single';
+    const exposeToNetwork = Boolean(
+      configManager.getConfig('network.exposeToNetwork', false),
     );
     const hasAdminPassword = Boolean(
       configManager.getConfig('auth.adminPasswordHash'),
     );
+    const hasEnvApiKey = Boolean(getExpectedApiKey());
+    const trustedProxies = configManager.getConfig(
+      'network.trustedProxies',
+      [],
+    );
+    const clientInfo = getTrustedClientIp(
+      req,
+      Array.isArray(trustedProxies) ? trustedProxies : [],
+    );
+    const isLocal = !clientInfo.isTrustedProxy && isLoopbackIp(clientInfo.ip);
+
+    const authRequired =
+      !user &&
+      (instanceMode === 'multi' ||
+        isSingleUserAuthRequired({
+          isLocal,
+          exposeToNetwork,
+          hasAdminPassword,
+          hasEnvApiKey,
+        }));
 
     if (!user) {
       return NextResponse.json(
         {
           authenticated: false,
           instanceMode,
+          exposeToNetwork,
+          hasAdminPassword,
+          hasEnvApiKey,
+          authRequired,
           user: null,
         },
         { status: 200 },
       );
     }
 
-    const {
-      effectiveLimits,
-      effectiveModelLimits,
-      modelUsage,
-      tokenStats,
-    } = await getUserUsageAndLimitsSummary(user);
+    const { effectiveLimits, effectiveModelLimits, modelUsage, tokenStats } =
+      await getUserUsageAndLimitsSummary(user);
 
     return NextResponse.json(
       {
@@ -44,6 +72,8 @@ export const GET = async (req: NextRequest) => {
         instanceMode,
         exposeToNetwork,
         hasAdminPassword,
+        hasEnvApiKey,
+        authRequired,
         user: {
           id: user.id,
           username: user.username,

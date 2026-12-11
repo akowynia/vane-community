@@ -12,7 +12,6 @@ import {
 } from '../security/ssrf';
 import vault from '../security/vault';
 import { hashPassword } from '../security/password';
-import { clearNetworkUnlockToken } from '../security/networkUnlockToken';
 
 export const MASKED_SECRET = '••••••••';
 
@@ -1309,9 +1308,6 @@ class ConfigManager {
     if (!this.currentConfig.network) this.currentConfig.network = {};
     this.currentConfig.network.exposeToNetwork = Boolean(expose);
     this.saveConfig();
-    if (expose) {
-      clearNetworkUnlockToken();
-    }
   }
 
   public setInstanceMode(mode: 'single' | 'multi') {

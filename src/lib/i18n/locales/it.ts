@@ -797,6 +797,12 @@ export const it: Translations = {
     loginRequiredTitle: 'Accesso richiesto',
     loginRequiredDesc:
       'Accedi per visualizzare i modelli AI e i provider disponibili e iniziare a chattare.',
+    apiKey: 'Chiave API',
+    apiKeyPlaceholder: 'Inserisci la chiave API',
+    signInWithPassword: 'Password',
+    signInWithApiKey: 'Chiave API',
+    apiKeyRequired: 'Inserisci una chiave API',
+    invalidApiKey: 'Chiave API non valida',
   },
   waypoints: {
     notFoundToast: 'Spazio non trovato.',

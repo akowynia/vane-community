@@ -793,6 +793,12 @@ export const uk: Translations = {
     loginRequiredTitle: 'Потрібен вхід',
     loginRequiredDesc:
       'Увійдіть, щоб переглядати доступні моделі ШІ та провайдерів і розпочати чат.',
+    apiKey: 'API-ключ',
+    apiKeyPlaceholder: 'Введіть API-ключ',
+    signInWithPassword: 'Пароль',
+    signInWithApiKey: 'API-ключ',
+    apiKeyRequired: 'Введіть API-ключ',
+    invalidApiKey: 'Недійсний API-ключ',
   },
   waypoints: {
     notFoundToast: 'Простір не знайдено.',

@@ -785,6 +785,12 @@ export const en: Translations = {
     loginRequiredTitle: 'Sign In Required',
     loginRequiredDesc:
       'Please sign in to view available AI models, providers, and start chatting.',
+    apiKey: 'API Key',
+    apiKeyPlaceholder: 'Enter API key',
+    signInWithPassword: 'Password',
+    signInWithApiKey: 'API Key',
+    apiKeyRequired: 'Enter an API key',
+    invalidApiKey: 'Invalid API key',
   },
   waypoints: {
     notFoundToast: 'Space not found.',

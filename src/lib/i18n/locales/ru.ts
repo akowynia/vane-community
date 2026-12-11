@@ -798,6 +798,12 @@ export const ru: Translations = {
     loginRequiredTitle: 'Требуется вход',
     loginRequiredDesc:
       'Войдите в систему, чтобы просматривать доступные модели ИИ, провайдеров и начать чат.',
+    apiKey: 'API-ключ',
+    apiKeyPlaceholder: 'Введите API-ключ',
+    signInWithPassword: 'Пароль',
+    signInWithApiKey: 'API-ключ',
+    apiKeyRequired: 'Введите API-ключ',
+    invalidApiKey: 'Неверный API-ключ',
   },
   waypoints: {
     notFoundToast: 'Пространство не найдено.',

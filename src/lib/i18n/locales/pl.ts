@@ -799,6 +799,12 @@ export const pl: Translations = {
     loginRequiredTitle: 'Wymagane logowanie',
     loginRequiredDesc:
       'Zaloguj się, aby zobaczyć dostępne modele AI, dostawców i rozpocząć rozmowę.',
+    apiKey: 'Klucz API',
+    apiKeyPlaceholder: 'Wpisz klucz API',
+    signInWithPassword: 'Hasło',
+    signInWithApiKey: 'Klucz API',
+    apiKeyRequired: 'Wpisz klucz API',
+    invalidApiKey: 'Nieprawidłowy klucz API',
   },
   waypoints: {
     notFoundToast: 'Przestrzeń nie została znaleziona.',

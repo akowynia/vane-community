@@ -9,21 +9,14 @@ This document describes the security architecture of the Vane (Vane-Community) a
 ### Architectural Solution
 
 1. **API Endpoint Protection and Timing-Attack Resistance**:
-   - The Next.js middleware intercepts every request to `/api/*`.
-   - It reads the `API_KEY`, `AUTH_SECRET`, and `VANE_API_KEY` environment variables.
-   - Key verification uses the `constantTimeCompare` function (a constant-time comparison based on bitwise XOR `^`), which eliminates susceptibility to cryptanalytic timing attacks (side-channel timing attacks).
-   - When a key is configured in the environment, every API request must carry a valid token via one of:
-     - the `Authorization: Bearer <key>` header
-     - the `x-api-key: <key>` header
-     - the `vane_api_key` session cookie
-   - Missing valid credentials results in an immediate `401 Unauthorized` response.
+   - The Next.js middleware (`src/proxy.ts`) intercepts requests to `/api/*` and `/mcp`.
+   - It resolves any global key from `API_KEY`, `AUTH_SECRET`, or `VANE_API_KEY` and verifies secrets using `constantTimeCompare` (`crypto.timingSafeEqual`), preventing timing side-channel attacks.
+   - When a global `API_KEY` is configured, requests to `/api/*` and `/mcp` must carry a valid `Authorization: Bearer <key>`, `x-api-key: <key>`, `vane_api_key` cookie, database `vane_sk_...` key, or an authenticated `vane_session` cookie.
+   - Browser users can sign in directly through `/api/auth/login` using either their configured password or the global `API_KEY` (via `AuthGateScreen` or `LoginDialog`), receiving an `HttpOnly` `vane_session` cookie.
 
-2. **Write Lock in Open Mode**:
-   - When the application is started without a configured `API_KEY` variable (the default local startup):
-     - On the first request, a `console.warn` warning is emitted in the server logs, reminding the administrator to secure the instance.
-     - The administrative and configuration endpoints (`/api/config*`, `/api/providers*`) **block every mutating request (`POST`, `PUT`, `PATCH`, `DELETE`) with a `403 Forbidden` status**.
-     - Reads (`GET`) and local chat/search queries remain active.
-     - Defining an `API_KEY` in the `.env` file or the environment is required to unlock configuration changes and adding model providers.
+2. **Multi-User RBAC & Mode Enforcement**:
+   - In `multi` user mode, unauthenticated requests to `/api/*` (except `/api/auth/*`) are rejected with `401 Unauthorized` unless guest access is explicitly enabled, and admin routes (`/api/config*`, `/api/users*`, `/api/statistics*`, `/api/diagnostics*`, and mutating `/api/providers*` requests) strictly require `role === 'admin'`.
+   - In `single` user mode without a global `API_KEY` or `exposeToNetwork` + admin password, local and Docker/LAN setups work without write-lock errors.
 
 3. **Cross-Site Request Forgery (CSRF) Prevention (`isSafeOrigin`)**:
    - Requests that mutate application state (`POST`, `PUT`, `PATCH`, `DELETE`) coming from web browsers are checked for consistency between the `Origin`/`Referer` headers and the `Host` header.
@@ -175,17 +168,15 @@ A report alleging a possible Remote Code Execution (RCE) vulnerability via dange
 
 ---
 
-## 7. Single-User Network Boundary & Recovery Unlock Gate
+## 7. Single-User Network Policy & Browser Authentication
 
 ### Why Loopback Detection Uses Verified TCP Socket IPs
 
-- Proxy middleware determines whether an incoming connection is local solely from the verified TCP socket peer address (`127.0.0.1`, `::1`, or `::ffff:127.0.0.1`), ignoring spoofable `Host` headers and honoring forwarded headers only when the direct socket peer matches an explicitly configured trusted proxy.
-- When an instance runs behind a Docker bridge NAT or reverse proxy, connections from the host machine arrive from a non-loopback address (such as a Docker bridge gateway).
+- Proxy middleware and RBAC determine whether an incoming connection originates from local loopback solely from the verified TCP socket peer address (`127.0.0.1`, `::1`, or `::ffff:127.0.0.1`), ignoring spoofable `Host` headers and honoring forwarded headers only when the direct socket peer matches an explicitly configured trusted proxy.
 
-### Safe Transition Recovery Flow (`NetworkLockGate` & `NETWORK_UNLOCK_TOKEN`)
+### Streamlined Single-User Access Model
 
-1. **Strict API Lockdown**: When `instanceMode` is `single`, `network.exposeToNetwork` is `false`, and a request arrives from a non-loopback peer, all API endpoints (except the rate-limited unlock endpoint), MCP endpoints, and mutating requests remain blocked with `403 Network Access Disabled`.
-2. **One-Time Bootstrap Recovery Token**: For existing installations upgraded with `setupComplete: true`, a 128-bit CSPRNG `NETWORK_UNLOCK_TOKEN` is persisted with `0600` permissions and logged once to server output (or supplied via `NETWORK_UNLOCK_TOKEN` / `API_KEY`).
-3. **Browser Recovery UI**: Instead of returning a dead-end `403` JSON payload on page loads, the root layout renders an isolated `NetworkLockGate` screen without mounting application routes or configuration data.
-4. **Atomic Unlock & Password Enforcement**: Submitting a valid `NETWORK_UNLOCK_TOKEN` or `API_KEY` (rate-limited per verified client IP and verified via constant-time comparison) enables `network.exposeToNetwork`, enforces setting an administrator password (minimum 8 characters) if neither a password hash nor a global `API_KEY` exists, deletes the one-time token file, and issues an `HttpOnly` administrator session cookie.
-5. **Remote Single-User Session Enforcement**: Once network exposure is enabled, non-loopback callers in Single-User mode are never granted virtual local administrator privileges automatically; both middleware and RBAC guards require a valid administrator session cookie, global `API_KEY`, or administrator database API key.
+1. **Docker & LAN Friendly Defaults**: In Single-User mode without a global `API_KEY` and without `network.exposeToNetwork` + an admin password enabled, requests work seamlessly over `localhost`, Docker bridge NAT, and local network bindings without blocking browser or API/MCP access.
+2. **Global `API_KEY` Protection**: Whenever `API_KEY` (or `AUTH_SECRET` / `VANE_API_KEY`) is configured in the environment, all `/api/*`, `/mcp`, and Web UI interactions require authentication.
+3. **Optional Network Exposure Password**: Enabling `network.exposeToNetwork` with an administrator password requires remote (non-loopback) callers to sign in before accessing APIs, MCP endpoints, or the Web UI.
+4. **Browser Login with Password or `API_KEY`**: Both `AuthGateScreen` and `LoginDialog` support signing in via `POST /api/auth/login` using either an administrator password or the configured global `API_KEY`, issuing an `HttpOnly` `vane_session` cookie.

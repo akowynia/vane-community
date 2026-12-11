@@ -792,6 +792,12 @@ export const pt: Translations = {
     loginRequiredTitle: 'Autenticação necessária',
     loginRequiredDesc:
       'Faça login para visualizar os modelos de IA e provedores disponíveis e começar a conversar.',
+    apiKey: 'Chave API',
+    apiKeyPlaceholder: 'Digite a chave API',
+    signInWithPassword: 'Senha',
+    signInWithApiKey: 'Chave API',
+    apiKeyRequired: 'Digite uma chave API',
+    invalidApiKey: 'Chave API inválida',
   },
   waypoints: {
     notFoundToast: 'Espaço não encontrado.',
