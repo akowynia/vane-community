@@ -4,6 +4,10 @@ import BaseLLM from '@/lib/models/base/llm';
 import SessionManager from '@/lib/session';
 import { Chunk, ResearchBlock, ResearchBlockSubStep } from '@/lib/types';
 import { getTokenCount } from '@/lib/utils/splitText';
+import {
+  getCalloutPromptRules,
+  getMermaidPromptRules,
+} from '@/lib/prompts/shared/formatting';
 import crypto from 'crypto';
 import {
   DeepResearchPlan,
@@ -57,7 +61,10 @@ const isSafeHttpUrl = (rawUrl: unknown): rawUrl is string => {
 
 export const stripThinkingTags = (text: string): string =>
   (text || '')
-    .replace(/<(?:think|thought|thinking)>[\s\S]*?<\/(?:think|thought|thinking)>/gi, '')
+    .replace(
+      /<(?:think|thought|thinking)>[\s\S]*?<\/(?:think|thought|thinking)>/gi,
+      '',
+    )
     .replace(/<(?:think|thought|thinking)>[\s\S]*$/gi, '')
     .trim();
 
@@ -136,7 +143,9 @@ export class DeepResearchEngine {
     step: ResearchBlockSubStep,
   ) {
     if (!researchBlockId) return;
-    const block = session.getBlock(researchBlockId) as ResearchBlock | undefined;
+    const block = session.getBlock(researchBlockId) as
+      | ResearchBlock
+      | undefined;
     if (!block || block.type !== 'research') return;
     block.data.subSteps.push(step);
     session.updateBlock(researchBlockId, [
@@ -205,25 +214,35 @@ Return STRICT JSON in the following format:
       return {
         query,
         executiveFocus:
-          typeof parsed.executiveFocus === 'string' && parsed.executiveFocus.trim()
+          typeof parsed.executiveFocus === 'string' &&
+          parsed.executiveFocus.trim()
             ? parsed.executiveFocus.trim()
             : query,
         hypotheses: rawHypotheses.map((h: any, idx: number) => {
           const validQueries = Array.isArray(h?.queries)
             ? h.queries
-                .filter((q: unknown): q is string => typeof q === 'string' && q.trim().length > 0)
+                .filter(
+                  (q: unknown): q is string =>
+                    typeof q === 'string' && q.trim().length > 0,
+                )
                 .map((q: string) => q.trim().slice(0, MAX_QUERY_LENGTH))
                 .slice(0, MAX_QUERIES_PER_HYPOTHESIS)
             : [];
 
           return {
-            id: typeof h?.id === 'string' && h.id.trim() ? h.id.trim() : `h${idx + 1}`,
+            id:
+              typeof h?.id === 'string' && h.id.trim()
+                ? h.id.trim()
+                : `h${idx + 1}`,
             topic:
               typeof h?.topic === 'string' && h.topic.trim()
                 ? h.topic.trim()
                 : `Investigation Branch ${idx + 1}`,
             angle: typeof h?.angle === 'string' ? h.angle.trim() : '',
-            queries: validQueries.length > 0 ? validQueries : [query.slice(0, MAX_QUERY_LENGTH)],
+            queries:
+              validQueries.length > 0
+                ? validQueries
+                : [query.slice(0, MAX_QUERY_LENGTH)],
             findingsCount: 0,
             status: 'pending' as const,
           };
@@ -242,7 +261,8 @@ Return STRICT JSON in the following format:
           {
             id: 'h1',
             topic: 'Overview and Core Foundations',
-            angle: 'Foundational concepts, current state, and fundamental principles',
+            angle:
+              'Foundational concepts, current state, and fundamental principles',
             queries: [query, `${query} overview`],
             findingsCount: 0,
             status: 'pending',
@@ -250,7 +270,8 @@ Return STRICT JSON in the following format:
           {
             id: 'h2',
             topic: 'Technical Analysis and Comparison',
-            angle: 'Architecture, methodologies, trade-offs, and empirical benchmarks',
+            angle:
+              'Architecture, methodologies, trade-offs, and empirical benchmarks',
             queries: [`${query} analysis`, `${query} comparison`],
             findingsCount: 0,
             status: 'pending',
@@ -258,7 +279,8 @@ Return STRICT JSON in the following format:
           {
             id: 'h3',
             topic: 'Future Outlook and Practical Applications',
-            angle: 'Emerging trends, challenges, and actionable implementations',
+            angle:
+              'Emerging trends, challenges, and actionable implementations',
             queries: [`${query} trends`, `${query} challenges`],
             findingsCount: 0,
             status: 'pending',
@@ -401,7 +423,10 @@ Return STRICT JSON in the following format:
           if (isAbortError(searchErr, options.signal)) {
             throw createAbortError();
           }
-          console.warn(`[DeepResearch] Search error on query "${q}":`, searchErr);
+          console.warn(
+            `[DeepResearch] Search error on query "${q}":`,
+            searchErr,
+          );
         }
       }
 
@@ -414,7 +439,11 @@ Return STRICT JSON in the following format:
       }
 
       // Hop 2: Gap Analysis & Refinement Query (if depth >= 2)
-      if (maxDepth >= 2 && branchFindings.length > 0 && !options.signal?.aborted) {
+      if (
+        maxDepth >= 2 &&
+        branchFindings.length > 0 &&
+        !options.signal?.aborted
+      ) {
         this.emitProgress(session, {
           stage: 'analyzing_gaps',
           currentDepth: 2,
@@ -468,7 +497,8 @@ Return ONLY the refined query string, nothing else.`;
 
             for (const item of (hop2Res.results || []).slice(0, 3)) {
               throwIfAborted(options.signal);
-              if (!isSafeHttpUrl(item.url) || visitedUrls.has(item.url)) continue;
+              if (!isSafeHttpUrl(item.url) || visitedUrls.has(item.url))
+                continue;
               visitedUrls.add(item.url);
 
               const searchEngine =
@@ -563,7 +593,11 @@ Return ONLY the refined query string, nothing else.`;
       const chunks: string[] = [];
       let usedTokens = 0;
 
-      for (let idx = 0; idx < Math.min(items.length, MAX_WHITEPAPER_FINDINGS); idx++) {
+      for (
+        let idx = 0;
+        idx < Math.min(items.length, MAX_WHITEPAPER_FINDINGS);
+        idx++
+      ) {
         const f = items[idx];
         const entry = `[${idx + 1}] Title: ${f.title}\nURL: ${f.url}\nExcerpt:\n${(f.content || '').substring(0, maxCharsPerItem)}`;
         const entryTokens = getTokenCount(entry);
@@ -602,7 +636,9 @@ Instructions:
           ? 'Cite sources accurately using bracket notation [1], [2] matching the indexes in the Evidence Base above. Never invent source numbers that do not exist.'
           : 'No external sources were retrieved; clearly disclose this limitation and do NOT fabricate numeric citations.'
       }
-4. Provide rigorous, objective, and deeply informative analysis without artificial filler.`;
+4. Provide rigorous, objective, and deeply informative analysis without artificial filler.
+${getMermaidPromptRules('5. **Visual Diagrams (Mermaid)**:', '   ')}
+${getCalloutPromptRules('6. **Callouts**:', '   ')}`;
 
       const systemMsg =
         systemInstructions && systemInstructions !== 'None'
@@ -715,7 +751,11 @@ Instructions:
       };
     };
 
-    const primaryEvidence = buildEvidenceBlock(findings, 1200, maxEvidenceTokens);
+    const primaryEvidence = buildEvidenceBlock(
+      findings,
+      1200,
+      maxEvidenceTokens,
+    );
     const { systemMsg, synthesisPrompt } = buildPrompts(primaryEvidence);
     let streamResult: SynthesisStreamResult;
 
@@ -784,6 +824,7 @@ Rules:
 - Do NOT repeat, summarize, or rewrite anything already written.
 - Resume immediately from the last character/sentence below and complete all remaining sections, including ## References if not yet written.
 - Only cite source indices that were already established in the evidence base.
+- If the excerpt ended inside an unclosed fenced code or \`\`\`mermaid block, continue the syntax directly and close it with \`\`\` without opening a duplicate fence; use \`\`\`mermaid blocks rather than ASCII-art diagrams for any new diagrams.
 
 Last excerpt of the report so far:
 """
@@ -944,7 +985,10 @@ ${tailContext}
     };
   }
 
-  private emitProgress(session: SessionManager, progress: DeepResearchProgress) {
+  private emitProgress(
+    session: SessionManager,
+    progress: DeepResearchProgress,
+  ) {
     session.emit('data', {
       type: 'deepResearchProgress',
       data: progress,

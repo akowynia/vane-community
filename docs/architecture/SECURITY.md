@@ -7,22 +7,16 @@ This document describes the security architecture of the Vane (Vane-Community) a
 ## 1. Authentication Middleware and API Protection (`src/proxy.ts`, formerly `src/middleware.ts`)
 
 ### Architectural Solution
-1. **API Endpoint Protection and Timing-Attack Resistance**:
-   - The Next.js middleware intercepts every request to `/api/*`.
-   - It reads the `API_KEY`, `AUTH_SECRET`, and `VANE_API_KEY` environment variables.
-   - Key verification uses the `constantTimeCompare` function (a constant-time comparison based on bitwise XOR `^`), which eliminates susceptibility to cryptanalytic timing attacks (side-channel timing attacks).
-   - When a key is configured in the environment, every API request must carry a valid token via one of:
-     - the `Authorization: Bearer <key>` header
-     - the `x-api-key: <key>` header
-     - the `vane_api_key` session cookie
-   - Missing valid credentials results in an immediate `401 Unauthorized` response.
 
-2. **Write Lock in Open Mode**:
-   - When the application is started without a configured `API_KEY` variable (the default local startup):
-     - On the first request, a `console.warn` warning is emitted in the server logs, reminding the administrator to secure the instance.
-     - The administrative and configuration endpoints (`/api/config*`, `/api/providers*`) **block every mutating request (`POST`, `PUT`, `PATCH`, `DELETE`) with a `403 Forbidden` status**.
-     - Reads (`GET`) and local chat/search queries remain active.
-     - Defining an `API_KEY` in the `.env` file or the environment is required to unlock configuration changes and adding model providers.
+1. **API Endpoint Protection and Timing-Attack Resistance**:
+   - The Next.js middleware (`src/proxy.ts`) intercepts requests to `/api/*` and `/mcp`.
+   - It resolves any global key from `API_KEY`, `AUTH_SECRET`, or `VANE_API_KEY` and verifies secrets using `constantTimeCompare` (`crypto.timingSafeEqual`), preventing timing side-channel attacks.
+   - When a global `API_KEY` is configured, requests to `/api/*` and `/mcp` must carry a valid `Authorization: Bearer <key>`, `x-api-key: <key>`, `vane_api_key` cookie, database `vane_sk_...` key, or an authenticated `vane_session` cookie.
+   - Browser users can sign in directly through `/api/auth/login` using either their configured password or the global `API_KEY` (via `AuthGateScreen` or `LoginDialog`), receiving an `HttpOnly` `vane_session` cookie.
+
+2. **Multi-User RBAC & Mode Enforcement**:
+   - In `multi` user mode, unauthenticated requests to `/api/*` (except `/api/auth/*`) are rejected with `401 Unauthorized` unless guest access is explicitly enabled, and admin routes (`/api/config*`, `/api/users*`, `/api/statistics*`, `/api/diagnostics*`, and mutating `/api/providers*` requests) strictly require `role === 'admin'`.
+   - In `single` user mode without a global `API_KEY` or `exposeToNetwork` + admin password, local and Docker/LAN setups work without write-lock errors.
 
 3. **Cross-Site Request Forgery (CSRF) Prevention (`isSafeOrigin`)**:
    - Requests that mutate application state (`POST`, `PUT`, `PATCH`, `DELETE`) coming from web browsers are checked for consistency between the `Origin`/`Referer` headers and the `Host` header.
@@ -41,9 +35,11 @@ This document describes the security architecture of the Vane (Vane-Community) a
 ## 2. Protecting API Keys and Confidential Data
 
 ### Architectural Problem (before the fix)
+
 In earlier versions, the AI model provider configuration (OpenAI, Anthropic, Gemini, Groq, Lemonade, etc.) was sent to the client's browser in full, via the `GET /api/config` endpoint and the `POST /api/providers` and `PATCH /api/providers/[id]` responses. If an instance was deployed publicly on the internet, any visitor could extract live API keys.
 
 ### Architectural Solution Applied
+
 1. **Server-Side Proxy Model**:
    - Every request to an AI model (both LLM and embedding calls) is executed exclusively on the Node.js server side (`/api/chat`, `/api/search`, `/api/suggestions`, `/api/images`, `/api/videos`).
    - The client's browser only sends the provider identifier (`providerId`) and the model key (`key`), never raw credentials.
@@ -60,7 +56,9 @@ In earlier versions, the AI model provider configuration (OpenAI, Anthropic, Gem
 ## 3. Protection Against Server-Side Request Forgery (SSRF)
 
 ### Attack Vectors
+
 The application communicates with external and local services (Web Search & Scraper, the `scrape_url` agent tool, AI model backends, SearXNG instances). Without proper protection, an attacker could:
+
 - Use prompt injection or a crafted user query in `/api/search` / `/api/chat` to trick the LLM into invoking the `scrape_url` tool against internal endpoints (e.g. `http://127.0.0.1:3001/api/discover`).
 - Gain access to cloud metadata services (e.g. `http://169.254.169.254/latest/meta-data/` on AWS/GCP/Azure, `http://100.100.100.200/` on Alibaba Cloud) and exfiltrate IAM/instance role tokens.
 - Scan and query the server's local network / Docker containers / Kubernetes clusters (`127.0.0.1`, `localhost`, `host.docker.internal`, `kubernetes.default`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`).
@@ -104,9 +102,11 @@ The application communicates with external and local services (Web Search & Scra
 ## 4. Validation and Protection of the `/api/config` Endpoint and the SearXNG Instance
 
 ### The Second-Order SSRF Vulnerability
+
 In the original architecture, the `POST /api/config` endpoint allowed the `search.searxngURL` parameter to be changed to a cloud metadata service address (e.g. `http://169.254.169.254`) or to internal server ports. Calls to dependent endpoints (e.g. `GET /api/discover`, the image/video search agents, `src/lib/searxng.ts`) would then query that stored address, resulting in a second-order SSRF.
 
 ### Remediation Mechanisms Implemented
+
 1. **Asynchronous `validateSearxngURL` Validation in `ConfigManager.updateConfig`**:
    - Only the `http:` and `https:` protocols are allowed.
    - Credentials embedded in the URL (`user:pass@host`) are rejected.
@@ -132,11 +132,13 @@ In the original architecture, the `POST /api/config` endpoint allowed the `searc
 ## 5. Protecting Provider Registration and Eliminating Error Leakage
 
 ### The Vulnerability
+
 1. When registering a new model provider (`POST /api/providers`), supplying the address of an internal service (e.g. `http://127.0.0.1:3000`) triggered an attempt to fetch its model list via `fetch`.
 2. When the internal service responded with an HTML page (`<!DOCTYPE ...`), the `res.json()` call threw a `SyntaxError` whose message contained a fragment of the received HTML document.
 3. That error ended up in `chatModels: [{ key: 'error', name: err.message }]` and was returned in the API response, letting an attacker read fragments of pages from the internal network (a partially-readable SSRF).
 
 ### Architectural Solution Applied
+
 1. **Error Message Sanitization in `ModelRegistry` (`src/lib/models/registry.ts`)**:
    - The `sanitizeErrorMessage(err)` method analyzes and filters every error returned from the provider layer.
    - Any error containing HTML markup, JSON parser errors (`SyntaxError`, `Unexpected token`, `<!DOCTYPE`), or an overly long message is replaced with a safe, generic message: `"Failed to connect to model provider: received invalid non-JSON response"`.
@@ -153,7 +155,9 @@ In the original architecture, the `POST /api/config` endpoint allowed the `searc
 ## 6. Analysis and Exclusion of RCE / Shell Command Execution Vulnerabilities
 
 ### Code Audit Outcome
+
 A report alleging a possible Remote Code Execution (RCE) vulnerability via dangerous calls to `child_process.exec`, `execSync`, or `spawn` was thoroughly audited across the entire repository and commit history:
+
 1. **No `child_process` module in use**: the `child_process` module, along with `eval`, `new Function`, and `vm.runInContext`, **has never been and is not used anywhere in the Vane backend**.
 2. **Pure JavaScript parsing**:
    - Document processing (`pdf-parse`, `officeparser`, `mammoth`, `jspdf`) is handled entirely within the JavaScript environment, with no binary processes spawned at the operating-system level.
@@ -161,3 +165,18 @@ A report alleging a possible Remote Code Execution (RCE) vulnerability via dange
 3. **`mathjs` library security**:
    - The application uses `mathjs@15.2.0`, a version in which every historical sandbox-escape / prototype-pollution vulnerability has been eliminated. AST evaluation runs in an isolated parser with no access to the `process`, `require`, or `global` objects.
    - In the `src/lib/agents/search/widgets/calculationWidget.ts` module, the `mathEval` call is further protected with a `try ... catch` block, making the application resilient to any syntax errors or anomalies in queries.
+
+---
+
+## 7. Single-User Network Policy & Browser Authentication
+
+### Why Loopback Detection Uses Verified TCP Socket IPs
+
+- Proxy middleware and RBAC determine whether an incoming connection originates from local loopback solely from the verified TCP socket peer address (`127.0.0.1`, `::1`, or `::ffff:127.0.0.1`), ignoring spoofable `Host` headers and honoring forwarded headers only when the direct socket peer matches an explicitly configured trusted proxy.
+
+### Streamlined Single-User Access Model
+
+1. **Docker & LAN Friendly Defaults**: In Single-User mode without a global `API_KEY` and without `network.exposeToNetwork` + an admin password enabled, requests work seamlessly over `localhost`, Docker bridge NAT, and local network bindings without blocking browser or API/MCP access.
+2. **Global `API_KEY` Protection**: Whenever `API_KEY` (or `AUTH_SECRET` / `VANE_API_KEY`) is configured in the environment, all `/api/*`, `/mcp`, and Web UI interactions require authentication.
+3. **Optional Network Exposure Password**: Enabling `network.exposeToNetwork` with an administrator password requires remote (non-loopback) callers to sign in before accessing APIs, MCP endpoints, or the Web UI.
+4. **Browser Login with Password or `API_KEY`**: Both `AuthGateScreen` and `LoginDialog` support signing in via `POST /api/auth/login` using either an administrator password or the configured global `API_KEY`, issuing an `HttpOnly` `vane_session` cookie.

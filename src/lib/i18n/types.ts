@@ -564,6 +564,18 @@ export interface Translations {
     setupVerifyVerifying?: string;
     setupVerifyInvalid?: string;
   };
+  networkLock?: {
+    title: string;
+    description: string;
+    tokenLabel: string;
+    tokenPlaceholder: string;
+    adminPasswordLabel: string;
+    submit: string;
+    unlocking: string;
+    unlockSuccess: string;
+    unlockError: string;
+    invalidToken: string;
+  };
   accessControl?: {
     usernameLengthError?: string;
     usernameInvalidCharsError?: string;
@@ -713,6 +725,12 @@ export interface Translations {
     roleLabel?: string;
     loginRequiredTitle?: string;
     loginRequiredDesc?: string;
+    apiKey?: string;
+    apiKeyPlaceholder?: string;
+    signInWithPassword?: string;
+    signInWithApiKey?: string;
+    apiKeyRequired?: string;
+    invalidApiKey?: string;
   };
   waypoints?: {
     notFoundToast?: string;

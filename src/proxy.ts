@@ -8,6 +8,7 @@ import {
   getTrustedClientIp,
   isApiKeyAuthorized,
   isLoopbackIp,
+  isSingleUserAuthRequired,
 } from './lib/security/clientIp';
 import { isSetupRequestAuthorized } from './lib/security/setupToken';
 import { lookupApiKeyMetadata } from './lib/security/apiKeys';
@@ -31,6 +32,7 @@ function getRuntimeConfig(): {
   setupComplete: boolean;
   instanceMode: 'single' | 'multi';
   exposeToNetwork: boolean;
+  hasAdminPassword: boolean;
   allowGuestAccess: boolean;
   trustedProxies: string[];
 } {
@@ -44,6 +46,7 @@ function getRuntimeConfig(): {
         setupComplete: Boolean(parsed.setupComplete),
         instanceMode: parsed.instanceMode || 'single',
         exposeToNetwork: Boolean(parsed.network?.exposeToNetwork),
+        hasAdminPassword: Boolean(parsed.auth?.adminPasswordHash),
         allowGuestAccess: Boolean(parsed.guestSettings?.allowGuestAccess),
         trustedProxies: Array.isArray(parsed.network?.trustedProxies)
           ? parsed.network.trustedProxies
@@ -57,6 +60,7 @@ function getRuntimeConfig(): {
     setupComplete: false,
     instanceMode: 'single',
     exposeToNetwork: false,
+    hasAdminPassword: false,
     allowGuestAccess: false,
     trustedProxies: [],
   };
@@ -220,46 +224,41 @@ export async function proxy(request: NextRequest) {
 
   const hasValidApiKey = hasValidGlobalApiKey || apiKeyMeta.valid;
 
-  // 3. SINGLE-USER MODE: Network Exposure Enforcement (verified socket IP only)
+  // 3. SINGLE-USER MODE: Enforce authentication only when required by policy
   if (runtimeConfig.instanceMode === 'single') {
-    if (!isLocal) {
-      // Remote request in single-user mode
-      if (!runtimeConfig.exposeToNetwork) {
-        return NextResponse.json(
-          {
-            error: 'Network Access Disabled',
-            message:
-              'Access from external network devices is disabled. Enable "Expose instance to network" in settings to allow connections.',
-          },
-          {
-            status: 403,
-            headers: getApiResponseHeaders(isDesktopMode),
-          },
-        );
-      }
+    const authRequired = isSingleUserAuthRequired({
+      isLocal,
+      exposeToNetwork: runtimeConfig.exposeToNetwork,
+      hasAdminPassword: runtimeConfig.hasAdminPassword,
+      hasEnvApiKey: Boolean(expectedKey),
+    });
 
-      // If exposed to network, remote requests require valid authentication (API Key or Admin session)
+    if (authRequired) {
       const isAuthenticated =
         hasValidGlobalApiKey ||
         (apiKeyMeta.valid && apiKeyMeta.role === 'admin') ||
         sessionUserRole === 'admin';
-      if (!isAuthenticated && isApiRoute) {
-        // Allow login/logout/me so remote administrators can authenticate with a configured password
-        if (!pathname.startsWith('/api/auth/')) {
-          return NextResponse.json(
-            {
-              error: 'Unauthorized',
-              message:
-                'Network access requires authorization. Provide an API key or log in as an administrator.',
-            },
-            {
-              status: 401,
-              headers: getApiResponseHeaders(isDesktopMode, {
-                'WWW-Authenticate': 'Bearer',
-              }),
-            },
-          );
-        }
+      const isProtectedEndpoint =
+        isApiRoute || pathname === '/mcp' || pathname.startsWith('/mcp/');
+
+      if (
+        !isAuthenticated &&
+        isProtectedEndpoint &&
+        !pathname.startsWith('/api/auth/')
+      ) {
+        return NextResponse.json(
+          {
+            error: 'Unauthorized',
+            message:
+              'Authentication required. Provide an API key or log in as an administrator.',
+          },
+          {
+            status: 401,
+            headers: getApiResponseHeaders(isDesktopMode, {
+              'WWW-Authenticate': 'Bearer',
+            }),
+          },
+        );
       }
     }
   }

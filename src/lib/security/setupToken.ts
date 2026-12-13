@@ -7,6 +7,7 @@ import {
   getExpectedApiKey,
   getTrustedClientIp,
   isApiKeyAuthorized,
+  isHeadersLike,
   isLoopbackIp,
 } from './clientIp';
 
@@ -155,13 +156,6 @@ export function clearSetupToken(): void {
   } catch {
     // Best-effort cleanup
   }
-}
-
-function isHeadersLike(obj: NextRequest | Request | Headers): obj is Headers {
-  return (
-    typeof (obj as any)?.get === 'function' &&
-    typeof (obj as any)?.headers?.get !== 'function'
-  );
 }
 
 function extractSetupCookie(

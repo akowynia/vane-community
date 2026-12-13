@@ -10,6 +10,13 @@ import ThemeProvider from '@/components/theme/Provider';
 import configManager from '@/lib/config';
 import { verifySessionToken } from '@/lib/security/token';
 import { isSetupRequestAuthorized } from '@/lib/security/setupToken';
+import {
+  getExpectedApiKey,
+  getTrustedClientIp,
+  isApiKeyAuthorized,
+  isLoopbackIp,
+  isSingleUserAuthRequired,
+} from '@/lib/security/clientIp';
 import SetupWizard from '@/components/Setup/SetupWizard';
 import { ChatProvider } from '@/lib/hooks/useChat';
 import { I18nProvider } from '@/lib/i18n';
@@ -28,10 +35,19 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const setupComplete = configManager.isSetupComplete();
-  const configSections = configManager.getUIConfigSections();
+  const instanceMode: 'single' | 'multi' =
+    configManager.getConfig('instanceMode', 'single') === 'multi'
+      ? 'multi'
+      : 'single';
+  const hasAdminPassword = Boolean(
+    configManager.getConfig('auth.adminPasswordHash'),
+  );
+  const expectedKey = getExpectedApiKey();
+  const hasEnvApiKey = Boolean(expectedKey);
 
   let initialSetupAuthorized = true;
   let initialAuthRequired = false;
+
   if (!setupComplete) {
     const reqHeaders = await headers();
     const trustedProxies = configManager.getConfig(
@@ -43,12 +59,49 @@ export default async function RootLayout({
       Array.isArray(trustedProxies) ? trustedProxies : [],
     );
   } else {
-    const instanceMode = configManager.getConfig('instanceMode', 'single');
+    const exposeToNetwork = configManager.getConfig(
+      'network.exposeToNetwork',
+      false,
+    );
     const allowGuestAccess = configManager.getConfig(
       'guestSettings.allowGuestAccess',
       false,
     );
-    if (instanceMode === 'multi' && !allowGuestAccess) {
+
+    if (instanceMode === 'single') {
+      const reqHeaders = await headers();
+      const trustedProxies = configManager.getConfig(
+        'network.trustedProxies',
+        [],
+      );
+      const clientInfo = getTrustedClientIp(
+        reqHeaders,
+        Array.isArray(trustedProxies) ? trustedProxies : [],
+      );
+      const isLocal = !clientInfo.isTrustedProxy && isLoopbackIp(clientInfo.ip);
+
+      const authRequired = isSingleUserAuthRequired({
+        isLocal,
+        exposeToNetwork: Boolean(exposeToNetwork),
+        hasAdminPassword,
+        hasEnvApiKey,
+      });
+
+      if (authRequired) {
+        const cookieStore = await cookies();
+        const token = cookieStore.get('vane_session')?.value;
+        const payload = token ? await verifySessionToken(token) : null;
+        const hasAuthorizedApiKey = expectedKey
+          ? isApiKeyAuthorized(reqHeaders, expectedKey)
+          : false;
+        if (
+          (!payload?.userId || payload.role !== 'admin') &&
+          !hasAuthorizedApiKey
+        ) {
+          initialAuthRequired = true;
+        }
+      }
+    } else if (instanceMode === 'multi' && !allowGuestAccess) {
       const cookieStore = await cookies();
       const token = cookieStore.get('vane_session')?.value;
       const payload = token ? await verifySessionToken(token) : null;
@@ -101,21 +154,26 @@ export default async function RootLayout({
       >
         <ThemeProvider>
           <I18nProvider>
-            {setupComplete ? (
+            {!setupComplete ? (
+              <SetupWizard
+                configSections={configManager.getUIConfigSections()}
+                initialSetupAuthorized={initialSetupAuthorized}
+              />
+            ) : (
               <ChatProvider>
                 <BatchSearchProvider>
-                  <Sidebar initialAuthRequired={initialAuthRequired}>
+                  <Sidebar
+                    initialAuthRequired={initialAuthRequired}
+                    initialInstanceMode={instanceMode}
+                    initialHasAdminPassword={hasAdminPassword}
+                    initialHasEnvApiKey={hasEnvApiKey}
+                  >
                     {children}
                   </Sidebar>
                   <BatchFloatingStatus />
                   <BatchSearchModal />
                 </BatchSearchProvider>
               </ChatProvider>
-            ) : (
-              <SetupWizard
-                configSections={configSections}
-                initialSetupAuthorized={initialSetupAuthorized}
-              />
             )}
             <Toaster
               toastOptions={{

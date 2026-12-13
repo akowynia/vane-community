@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.3.3]
+
+### Fixes & Improvements
+
+- **Single-User Network Access & `API_KEY` UI Login (#11)**: Simplified Single-User network access by removing `NetworkLockGate` and `NETWORK_UNLOCK_TOKEN` lockouts so default local, LAN, and Docker bridge NAT deployments work seamlessly unless a global `API_KEY` or network exposure with an administrator password is configured. Added direct `API_KEY` sign-in support in `AuthGateScreen` and `LoginDialog` via `/api/auth/login`, updated `/api/auth/me` to report `authRequired`, `exposeToNetwork`, `hasAdminPassword`, and `hasEnvApiKey` prior to login, added a mobile bottom-bar login button in `Sidebar`, and hardened `resolveHeaders()` / `isHeadersLike()` against non-standard `Headers` adapters.
+- **Mermaid Diagram Sanitization & Prompt Standardization**: Unified Mermaid diagram normalization (`cleanMermaidChart` and `detectMermaidDiagramType`) across interactive chat rendering and print/PDF exports, scoped flowchart auto-quoting rules so `sequenceDiagram` and other diagram types are preserved intact, and standardized shared Mermaid and callout prompt instructions across Search and Deep Research pipelines.
+
+## [1.3.2]
+
+### Fixes
+
+- **Root Layout Crash with `API_KEY` and Network Exposure (`c.get is not a function`)**: Fixed `isHeadersLike()` misclassifying the Next.js `headers()` `HeadersAdapter` as a `Request` (and deduplicated the shared helper across `isApiKeyAuthorized()` and `isSetupRequestAuthorized()`), which caused root layout requests to throw an HTTP 500 for remote clients in Single-User mode with `API_KEY` set and "Expose to network" enabled, as well as during remote first-run setup verification. The same bug silently dropped the verified socket IP header in the root layout, so loopback requests were treated as non-local and shown the network lock gate.
+
+## [1.3.1]
+
+### Security & Fixes
+
+- **Single-User Network Recovery Gate (`NetworkLockGate` & `NETWORK_UNLOCK_TOKEN`)**: Added a browser recovery unlock flow for existing Single-User instances upgraded to v1.3.0+ when accessed over non-loopback paths (such as Docker bridge NAT, reverse proxies, or LAN) while network exposure is disabled. Instead of locking out the UI with a raw `403` JSON payload, the root layout now renders an isolated unlock gate backed by a one-time 128-bit `NETWORK_UNLOCK_TOKEN` (logged at startup with `0600` persistence) or `API_KEY`, rate-limited verification, and mandatory administrator password setup when no password or global `API_KEY` is configured, while keeping API and MCP endpoints strictly locked until unlocked.
+- **Single-User Remote Session Consistency**: Updated RBAC guards and client auth initialization so non-loopback requests in Single-User mode with network exposure enabled require a valid administrator session cookie, global `API_KEY`, or administrator API key instead of receiving virtual local administrator privileges.
+- **12-Language Localization**: Added localized `networkLock` recovery UI strings across all 12 supported languages.
+
 ## [1.3.0]
 
 ### Security & Hardening

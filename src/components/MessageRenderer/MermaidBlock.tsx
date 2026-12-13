@@ -5,6 +5,7 @@ import { useTheme } from 'next-themes';
 import { Check, Copy, AlertCircle, RefreshCw, Eye, Code } from 'lucide-react';
 import { isThemeDark } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
+import { cleanMermaidChart } from '@/lib/utils/mermaid';
 
 interface MermaidBlockProps {
   chart: string;
@@ -33,7 +34,9 @@ const cleanupStrayMermaidElements = (renderId?: string) => {
 
       // Safe cleanup of any lingering direct children strictly matching this renderId
       document.body
-        .querySelectorAll(`:scope > [id^="d${renderId}"], :scope > [id^="${renderId}"]`)
+        .querySelectorAll(
+          `:scope > [id^="d${renderId}"], :scope > [id^="${renderId}"]`,
+        )
         .forEach((el) => {
           if (el.parentElement === document.body) {
             el.remove();
@@ -61,109 +64,7 @@ const MermaidBlock: React.FC<MermaidBlockProps> = ({ chart }) => {
   const [activeTab, setActiveTab] = useState<'preview' | 'code'>('preview');
   const [retryNonce, setRetryNonce] = useState<number>(0);
 
-  const cleanChart = useMemo(() => {
-    let cleaned = (chart || '').trim();
-    if (cleaned.startsWith('```mermaid')) {
-      cleaned = cleaned.replace(/^```mermaid\s*\n?/, '').replace(/\n?```$/, '');
-    } else if (cleaned.startsWith('```')) {
-      cleaned = cleaned.replace(/^```\w*\s*\n?/, '').replace(/\n?```$/, '');
-    }
-    cleaned = cleaned.trim();
-
-    // Auto-repair common LLM Mermaid syntax issues
-    // 1. Replace non-breaking spaces and hyphens with standard characters
-    cleaned = cleaned.replace(/\u00A0/g, ' ').replace(/\u2011/g, '-');
-
-    // 2. Quote unquoted subgraph titles: subgraph ID[Title] -> subgraph ID["Title"]
-    cleaned = cleaned.replace(
-      /(subgraph\s+[a-zA-Z0-9_-]+)\[([^"\]\r\n]+)\]/g,
-      (match, id, label) => {
-        const trimmed = label.trim();
-        return trimmed.startsWith('"') && trimmed.endsWith('"')
-          ? match
-          : `${id}["${trimmed.replace(/"/g, "'")}"]`;
-      },
-    );
-
-    // 3. Subroutine shapes [[...]] containing special characters
-    cleaned = cleaned.replace(
-      /(\b[a-zA-Z0-9_-]+)\[\[([^"\[\]\r\n]*[\(\)\/\\:–—\?,&%@][^"\[\]\r\n]*)\]\]/g,
-      (match, id, label) => {
-        const trimmed = label.trim();
-        return trimmed.startsWith('"') && trimmed.endsWith('"')
-          ? match
-          : `${id}[["${trimmed.replace(/"/g, "'")}"]]`;
-      },
-    );
-
-    // 4. Stadium shapes ([...]) containing special characters
-    cleaned = cleaned.replace(
-      /(\b[a-zA-Z0-9_-]+)\(\[([^"\[\]\(\)\r\n]*[\/\\:–—\?,&%@][^"\[\]\(\)\r\n]*)\]\)/g,
-      (match, id, label) => {
-        const trimmed = label.trim();
-        return trimmed.startsWith('"') && trimmed.endsWith('"')
-          ? match
-          : `${id}(["${trimmed.replace(/"/g, "'")}"])`;
-      },
-    );
-
-    // 5. Cylinder shapes [(...)] containing special characters
-    cleaned = cleaned.replace(
-      /(\b[a-zA-Z0-9_-]+)\[\(([^"\[\]\(\)\r\n]*[\/\\:–—\?,&%@][^"\[\]\(\)\r\n]*)\)\]/g,
-      (match, id, label) => {
-        const trimmed = label.trim();
-        return trimmed.startsWith('"') && trimmed.endsWith('"')
-          ? match
-          : `${id}[("${trimmed.replace(/"/g, "'")}")]`;
-      },
-    );
-
-    // 6. Circle shapes ((...)) containing special characters
-    cleaned = cleaned.replace(
-      /(\b[a-zA-Z0-9_-]+)\(\(([^"\(\)\r\n]*[\/\\:–—\?,&%@][^"\(\)\r\n]*)\)\)/g,
-      (match, id, label) => {
-        const trimmed = label.trim();
-        return trimmed.startsWith('"') && trimmed.endsWith('"')
-          ? match
-          : `${id}(("${trimmed.replace(/"/g, "'")}"))`;
-      },
-    );
-
-    // 7. Node labels in [...] containing parentheses, colons, slashes, backslashes, dashes, question marks, commas
-    cleaned = cleaned.replace(
-      /(\b[a-zA-Z0-9_-]+)\[([^"\[\]\r\n]*[\(\)\/\\:–—\?,&%@][^"\[\]\r\n]*)\]/g,
-      (match, id, label) => {
-        const trimmed = label.trim();
-        return trimmed.startsWith('"') && trimmed.endsWith('"')
-          ? match
-          : `${id}["${trimmed.replace(/"/g, "'")}"]`;
-      },
-    );
-
-    // 8. Node labels in {...} containing special characters
-    cleaned = cleaned.replace(
-      /(\b[a-zA-Z0-9_-]+)\{([^"\{\}\r\n]*[\(\)\/\\:–—\?,&%@][^"\{\}\r\n]*)\}/g,
-      (match, id, label) => {
-        const trimmed = label.trim();
-        return trimmed.startsWith('"') && trimmed.endsWith('"')
-          ? match
-          : `${id}{"${trimmed.replace(/"/g, "'")}"}`;
-      },
-    );
-
-    // 9. Edge labels containing special characters: -->|label with info| -> -->|"label with info"|
-    cleaned = cleaned.replace(
-      /(-->|---\>|==>|-.->|\.->)\|([^"\|\r\n]*[\(\)\/\\:–—\?,&%@][^"\|\r\n]*)\|/g,
-      (match, arrow, label) => {
-        const trimmed = label.trim();
-        return trimmed.startsWith('"') && trimmed.endsWith('"')
-          ? match
-          : `${arrow}|"${trimmed.replace(/"/g, "'")}"|`;
-      },
-    );
-
-    return cleaned;
-  }, [chart]);
+  const cleanChart = useMemo(() => cleanMermaidChart(chart), [chart]);
 
   useEffect(() => {
     let isMounted = true;
@@ -208,7 +109,10 @@ const MermaidBlock: React.FC<MermaidBlockProps> = ({ chart }) => {
         if (!isValid) {
           if (isMounted) {
             cleanupStrayMermaidElements(currentRenderId);
-            setError(t('diagram.syntaxError') || 'Diagram syntax is incomplete or invalid');
+            setError(
+              t('diagram.syntaxError') ||
+                'Diagram syntax is incomplete or invalid',
+            );
             setIsLoading(false);
           }
           return;
@@ -242,7 +146,11 @@ const MermaidBlock: React.FC<MermaidBlockProps> = ({ chart }) => {
       } catch (err: any) {
         console.warn('[MermaidBlock] Failed to render mermaid chart:', err);
         if (isMounted) {
-          setError(err?.message || (t('diagram.renderError') || 'Failed to render Mermaid diagram'));
+          setError(
+            err?.message ||
+              t('diagram.renderError') ||
+              'Failed to render Mermaid diagram',
+          );
           setIsLoading(false);
         }
       } finally {
@@ -343,7 +251,9 @@ const MermaidBlock: React.FC<MermaidBlockProps> = ({ chart }) => {
             {copied ? (
               <>
                 <Check size={13} className="text-emerald-500" />
-                <span className="text-emerald-500">{t('diagram.copied') || 'Copied!'}</span>
+                <span className="text-emerald-500">
+                  {t('diagram.copied') || 'Copied!'}
+                </span>
               </>
             ) : (
               <>

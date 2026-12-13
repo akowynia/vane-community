@@ -1,9 +1,9 @@
 'use client';
 
 import { Dialog, DialogPanel } from '@headlessui/react';
-import { LogIn, LogOut, User, Lock, X } from 'lucide-react';
+import { KeyRound, LogIn, LogOut, User, Lock, X } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/lib/i18n';
 import { clearPersistedBatchSession } from '@/lib/batch-search/storage';
@@ -11,8 +11,16 @@ import { clearPersistedBatchSession } from '@/lib/batch-search/storage';
 interface LoginDialogProps {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
-  currentUser: { id: string; username: string; role: string; displayName?: string | null } | null;
+  currentUser: {
+    id: string;
+    username: string;
+    role: string;
+    displayName?: string | null;
+  } | null;
   onAuthChange: () => void;
+  hasAdminPassword?: boolean;
+  hasEnvApiKey?: boolean;
+  instanceMode?: 'single' | 'multi';
 }
 
 export const LoginDialog = ({
@@ -20,16 +28,41 @@ export const LoginDialog = ({
   setIsOpen,
   currentUser,
   onAuthChange,
+  hasAdminPassword = true,
+  hasEnvApiKey = false,
+  instanceMode = 'single',
 }: LoginDialogProps) => {
   const { t } = useTranslation();
+  const canUsePassword = instanceMode === 'multi' || Boolean(hasAdminPassword);
+  const canUseApiKey = Boolean(hasEnvApiKey);
+
+  const [authMethod, setAuthMethod] = useState<'password' | 'apiKey'>(
+    !canUsePassword && canUseApiKey ? 'apiKey' : 'password',
+  );
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [apiKey, setApiKey] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!canUsePassword && canUseApiKey) {
+      setAuthMethod('apiKey');
+    } else if (canUsePassword && !canUseApiKey) {
+      setAuthMethod('password');
+    }
+  }, [canUsePassword, canUseApiKey]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim() || !password.trim()) {
-      toast.error(t('auth.invalidCredentials') || 'Enter a username and password');
+    if (authMethod === 'apiKey') {
+      if (!apiKey.trim()) {
+        toast.error(t('auth.apiKeyRequired') || 'Enter an API key');
+        return;
+      }
+    } else if (!username.trim() || !password.trim()) {
+      toast.error(
+        t('auth.invalidCredentials') || 'Enter a username and password',
+      );
       return;
     }
 
@@ -38,17 +71,27 @@ export const LoginDialog = ({
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.trim(), password }),
+        body: JSON.stringify(
+          authMethod === 'apiKey'
+            ? { apiKey: apiKey.trim() }
+            : { username: username.trim(), password },
+        ),
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || t('auth.invalidCredentials') || 'Login error');
+        const data = await res.json().catch(() => ({}));
+        throw new Error(
+          data.message ||
+            (authMethod === 'apiKey'
+              ? t('auth.invalidApiKey') || 'Invalid API key'
+              : t('auth.invalidCredentials') || 'Login error'),
+        );
       }
 
       toast.success(t('auth.loginSuccess') || 'Logged in successfully');
       setUsername('');
       setPassword('');
+      setApiKey('');
       setIsOpen(false);
       onAuthChange();
       window.dispatchEvent(new CustomEvent('auth-changed'));
@@ -82,7 +125,11 @@ export const LoginDialog = ({
   };
 
   return (
-    <Dialog open={isOpen} onClose={() => setIsOpen(false)} className="relative z-50">
+    <Dialog
+      open={isOpen}
+      onClose={() => setIsOpen(false)}
+      className="relative z-50"
+    >
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -116,7 +163,10 @@ export const LoginDialog = ({
                     {currentUser.username}
                   </p>
                   <p className="text-[11px] text-stone-400">
-                    {t('auth.roleLabel') || 'Role'}: <span className="text-[#b8864d] font-medium">{currentUser.role}</span>
+                    {t('auth.roleLabel') || 'Role'}:{' '}
+                    <span className="text-[#b8864d] font-medium">
+                      {currentUser.role}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -132,35 +182,101 @@ export const LoginDialog = ({
             </div>
           ) : (
             <form onSubmit={handleLogin} className="space-y-3.5">
-              <div>
-                <label className="text-xs text-stone-400">{t('auth.username')}</label>
-                <div className="relative mt-1">
-                  <User size={14} className="absolute left-3 top-2.5 text-stone-500" />
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder={t('auth.usernamePlaceholder') || 'Enter username'}
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
-                    required
-                  />
+              {canUsePassword && canUseApiKey && (
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-light-secondary dark:bg-[#0c0a08] border border-light-200 dark:border-[#2b241c]">
+                  <button
+                    type="button"
+                    onClick={() => setAuthMethod('password')}
+                    className={`py-1.5 px-2.5 rounded-lg text-xs font-medium transition ${
+                      authMethod === 'password'
+                        ? 'bg-[#b8864d] text-white shadow-sm'
+                        : 'text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-200'
+                    }`}
+                  >
+                    {t('auth.signInWithPassword') || 'Password'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAuthMethod('apiKey')}
+                    className={`py-1.5 px-2.5 rounded-lg text-xs font-medium transition ${
+                      authMethod === 'apiKey'
+                        ? 'bg-[#b8864d] text-white shadow-sm'
+                        : 'text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-200'
+                    }`}
+                  >
+                    {t('auth.signInWithApiKey') || 'API Key'}
+                  </button>
                 </div>
-              </div>
+              )}
 
-              <div>
-                <label className="text-xs text-stone-400">{t('auth.password')}</label>
-                <div className="relative mt-1">
-                  <Lock size={14} className="absolute left-3 top-2.5 text-stone-500" />
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
-                    required
-                  />
+              {authMethod === 'apiKey' ? (
+                <div>
+                  <label className="text-xs text-stone-400">
+                    {t('auth.apiKey') || 'API Key'}
+                  </label>
+                  <div className="relative mt-1">
+                    <KeyRound
+                      size={14}
+                      className="absolute left-3 top-2.5 text-stone-500"
+                    />
+                    <input
+                      type="password"
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                      placeholder={
+                        t('auth.apiKeyPlaceholder') || 'Enter API key'
+                      }
+                      autoComplete="off"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <>
+                  <div>
+                    <label className="text-xs text-stone-400">
+                      {t('auth.username')}
+                    </label>
+                    <div className="relative mt-1">
+                      <User
+                        size={14}
+                        className="absolute left-3 top-2.5 text-stone-500"
+                      />
+                      <input
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder={
+                          t('auth.usernamePlaceholder') || 'Enter username'
+                        }
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs text-stone-400">
+                      {t('auth.password')}
+                    </label>
+                    <div className="relative mt-1">
+                      <Lock
+                        size={14}
+                        className="absolute left-3 top-2.5 text-stone-500"
+                      />
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                        required
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
 
               <button
                 type="submit"
