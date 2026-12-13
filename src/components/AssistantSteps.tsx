@@ -34,7 +34,9 @@ const getStepIcon = (step: ResearchBlockSubStep) => {
   } else if (step.type === 'reading') {
     return <BookSearch className="w-4 h-4" />;
   } else if (step.type === 'search_warning') {
-    return <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400" />;
+    return (
+      <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+    );
   }
 
   return null;
@@ -46,7 +48,9 @@ const getStepTitle = (
   t: (key: string, params?: Record<string, any>) => string,
 ): string => {
   if (step.type === 'reasoning') {
-    return isStreaming && !step.reasoning ? t('chat.thinking') : t('chat.thinking');
+    return isStreaming && !step.reasoning
+      ? t('chat.thinking')
+      : t('chat.thinking');
   } else if (step.type === 'searching') {
     const queries = Array.isArray(step.searching) ? step.searching : [];
     return t('chat.searchingQueries', {
@@ -56,16 +60,19 @@ const getStepTitle = (
   } else if (step.type === 'search_results') {
     return t('chat.foundResults', {
       count: step.reading.length,
-      results: step.reading.length === 1 ? t('common.result') : t('common.results'),
+      results:
+        step.reading.length === 1 ? t('common.result') : t('common.results'),
     });
   } else if (step.type === 'reading') {
     const baseTitle = t('chat.readingSources', {
       count: step.reading.length,
-      sources: step.reading.length === 1 ? t('common.source') : t('common.sources'),
+      sources:
+        step.reading.length === 1 ? t('common.source') : t('common.sources'),
     });
 
     const mcpItem = step.reading.find(
-      (r) => r.metadata?.scraperEngine && r.metadata.scraperEngine.includes('(MCP)'),
+      (r) =>
+        r.metadata?.scraperEngine && r.metadata.scraperEngine.includes('(MCP)'),
     );
     const resolvedItem =
       mcpItem ||
@@ -85,7 +92,10 @@ const getStepTitle = (
   } else if (step.type === 'upload_search_results') {
     return t('chat.readingDocuments', {
       count: step.results.length,
-      documents: step.results.length === 1 ? t('common.document') : t('common.documents'),
+      documents:
+        step.results.length === 1
+          ? t('common.document')
+          : t('common.documents'),
     });
   } else if (step.type === 'search_warning') {
     const enginesStr =
@@ -217,7 +227,9 @@ const AssistantSteps = ({
                                   type="button"
                                   onClick={() =>
                                     setOpenWhyWarningId(
-                                      openWhyWarningId === step.id ? null : step.id,
+                                      openWhyWarningId === step.id
+                                        ? null
+                                        : step.id,
                                     )
                                   }
                                   className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 hover:text-amber-800 dark:text-amber-300 dark:hover:text-amber-200 transition"
@@ -284,7 +296,9 @@ const AssistantSteps = ({
                                   type="button"
                                   onClick={() =>
                                     setOpenWhyWarningId(
-                                      openWhyWarningId === step.id ? null : step.id,
+                                      openWhyWarningId === step.id
+                                        ? null
+                                        : step.id,
                                     )
                                   }
                                   className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 hover:text-amber-800 dark:text-amber-300 dark:hover:text-amber-200 transition"
@@ -317,6 +331,12 @@ const AssistantSteps = ({
                                 </button>
                               </div>
 
+                              {step.message && (
+                                <p className="text-[11px] text-amber-800 dark:text-amber-200/90 leading-relaxed">
+                                  {step.message}
+                                </p>
+                              )}
+
                               {openWhyWarningId === step.id && (
                                 <motion.div
                                   initial={{ opacity: 0, y: -4 }}
@@ -324,7 +344,8 @@ const AssistantSteps = ({
                                   className="p-2.5 rounded-lg bg-amber-500/10 dark:bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed space-y-1"
                                 >
                                   <p>
-                                    {t('chat.antiBotExplanation') ||
+                                    {step.message ||
+                                      t('chat.antiBotExplanation') ||
                                       'External search engines (DuckDuckGo, Brave, Yahoo) enforce strict bot protection (Cloudflare Turnstile, CAPTCHA, HTTP 429). Headless server requests without browser environments or API keys are rejected. You can disable failing engines in Settings or provide an official Brave API key.'}
                                   </p>
                                 </motion.div>
@@ -381,17 +402,30 @@ const AssistantSteps = ({
                           <div className="flex flex-wrap gap-1.5 mt-1.5">
                             {step.reading.slice(0, 4).map((result, idx) => {
                               const url = result?.metadata?.url || '';
-                              const title = result?.metadata?.title || 'Untitled';
-                              const scraperEngine = result?.metadata?.scraperEngine;
-                              const searchEngine = result?.metadata?.searchEngine;
+                              const title =
+                                result?.metadata?.title || 'Untitled';
+                              const scraperEngine =
+                                result?.metadata?.scraperEngine;
+                              const searchEngine =
+                                result?.metadata?.searchEngine;
                               const mcpFallback = result?.metadata?.mcpFallback;
-                              const isMcp = scraperEngine && scraperEngine.includes('(MCP)');
-                              const isFirecrawl = scraperEngine && scraperEngine.includes('Firecrawl');
-                              const isCrawl4Ai = scraperEngine && scraperEngine.includes('Crawl4AI');
+                              const isMcp =
+                                scraperEngine &&
+                                scraperEngine.includes('(MCP)');
+                              const isFirecrawl =
+                                scraperEngine &&
+                                scraperEngine.includes('Firecrawl');
+                              const isCrawl4Ai =
+                                scraperEngine &&
+                                scraperEngine.includes('Crawl4AI');
 
                               let domain = '';
                               try {
-                                if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+                                if (
+                                  url &&
+                                  (url.startsWith('http://') ||
+                                    url.startsWith('https://'))
+                                ) {
                                   domain = new URL(url).hostname;
                                 }
                               } catch {
@@ -427,15 +461,24 @@ const AssistantSteps = ({
                                           : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
                                       }`}
                                     >
-                                      {isFirecrawl ? <Flame size={10} /> : <Zap size={10} />}
+                                      {isFirecrawl ? (
+                                        <Flame size={10} />
+                                      ) : (
+                                        <Zap size={10} />
+                                      )}
                                       {isFirecrawl ? 'Firecrawl' : 'Crawl4AI'}
                                     </span>
                                   ) : mcpFallback ? (
                                     <span
-                                      title={result?.metadata?.mcpError ? `${mcpFallback}: ${result.metadata.mcpError}` : `${mcpFallback} fallback to built-in`}
+                                      title={
+                                        result?.metadata?.mcpError
+                                          ? `${mcpFallback}: ${result.metadata.mcpError}`
+                                          : `${mcpFallback} fallback to built-in`
+                                      }
                                       className="inline-flex items-center gap-0.5 px-1 py-0.2 text-[9px] font-medium rounded shrink-0 bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"
                                     >
-                                      ⚠️ {mcpFallback.replace(' (MCP)', '')} fallback
+                                      ⚠️ {mcpFallback.replace(' (MCP)', '')}{' '}
+                                      fallback
                                     </span>
                                   ) : searchEngine ? (
                                     <span className="px-1 py-0.2 text-[9px] font-mono text-black/50 dark:text-white/50 shrink-0">

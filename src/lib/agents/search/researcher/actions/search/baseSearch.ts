@@ -143,6 +143,7 @@ const emitSearchWarnings = (
   totalResultsCount: number,
   researchBlock: ResearchBlock,
   session: InstanceType<typeof SessionManager>,
+  connectionErrors: string[] = [],
 ) => {
   const uniqueCaptchaEngines = Array.from(
     new Set(
@@ -200,7 +201,16 @@ const emitSearchWarnings = (
     });
   }
 
-  if (totalResultsCount === 0 && collectedUnresponsive.length === 0) {
+  if (connectionErrors.length > 0 && totalResultsCount === 0) {
+    hasWarnings = true;
+    researchBlock.data.subSteps.push({
+      id: crypto.randomUUID(),
+      type: 'search_warning',
+      warningType: 'error',
+      engines: ['SearXNG'],
+      message: connectionErrors[0],
+    });
+  } else if (totalResultsCount === 0 && collectedUnresponsive.length === 0) {
     hasWarnings = true;
     researchBlock.data.subSteps.push({
       id: crypto.randomUUID(),
@@ -257,6 +267,7 @@ export const executeSearch = async (input: {
 
     const results: Chunk[] = [];
     const collectedUnresponsive: SearxngUnresponsiveEngine[] = [];
+    const connectionErrors: string[] = [];
 
     const search = async (q: string) => {
       try {
@@ -323,18 +334,20 @@ export const executeSearch = async (input: {
             const rankScore = 1 / (60 + (idx + 1));
             const authorityMultiplier = getDomainAuthorityMultiplier(r.url);
             const hybridScore =
-              (rankScore * 30 + Math.max(0, vectorSim) * 0.5) * authorityMultiplier;
+              (rankScore * 30 + Math.max(0, vectorSim) * 0.5) *
+              authorityMultiplier;
 
             return {
               content,
               metadata: {
                 title: r.title,
                 url: r.url,
-                publishedDate:
-                  r.publishedDate || r.pubdate || r.published_date,
+                publishedDate: r.publishedDate || r.pubdate || r.published_date,
                 searchEngine:
                   (r as any).engine ||
-                  (Array.isArray((r as any).engines) ? (r as any).engines[0] : undefined),
+                  (Array.isArray((r as any).engines)
+                    ? (r as any).engines[0]
+                    : undefined),
                 scraperEngine: 'Search Snippet',
                 similarity: hybridScore,
                 vectorSimilarity: vectorSim,
@@ -364,11 +377,12 @@ export const executeSearch = async (input: {
               metadata: {
                 title: r.title,
                 url: r.url,
-                publishedDate:
-                  r.publishedDate || r.pubdate || r.published_date,
+                publishedDate: r.publishedDate || r.pubdate || r.published_date,
                 searchEngine:
                   (r as any).engine ||
-                  (Array.isArray((r as any).engines) ? (r as any).engines[0] : undefined),
+                  (Array.isArray((r as any).engines)
+                    ? (r as any).engines[0]
+                    : undefined),
                 scraperEngine: 'Search Snippet',
                 similarity: 1 * authorityMultiplier,
                 embedding: [],
@@ -417,6 +431,14 @@ export const executeSearch = async (input: {
           }
         }
       } catch (searchErr: any) {
+        const msg = String(
+          searchErr?.message || searchErr || 'SearXNG connection failed',
+        )
+          .replace(/<[^>]*>/g, '')
+          .slice(0, 220);
+        if (msg && !connectionErrors.includes(msg)) {
+          connectionErrors.push(msg);
+        }
         console.error(
           `[baseSearch] Search execution failed for query "${q}":`,
           searchErr?.message || searchErr,
@@ -431,6 +453,7 @@ export const executeSearch = async (input: {
       results.length,
       researchBlock,
       input.session,
+      connectionErrors,
     );
 
     results.sort((a, b) => b.metadata.similarity - a.metadata.similarity);
@@ -549,8 +572,13 @@ export const executeSearch = async (input: {
             }
             if (scraped) {
               item.metadata.extractor = scraped.extractor;
-              item.metadata.scraperEngine = getScraperEngineLabel(scraped.extractor);
-              if (scraped.attemptedMcp && !scraped.extractor?.startsWith('mcp_')) {
+              item.metadata.scraperEngine = getScraperEngineLabel(
+                scraped.extractor,
+              );
+              if (
+                scraped.attemptedMcp &&
+                !scraped.extractor?.startsWith('mcp_')
+              ) {
                 item.metadata.mcpFallback = scraped.attemptedMcp;
                 item.metadata.mcpError = scraped.mcpError;
               }
@@ -583,6 +611,7 @@ export const executeSearch = async (input: {
 
     const searchResults: Chunk[] = [];
     const collectedUnresponsive: SearxngUnresponsiveEngine[] = [];
+    const connectionErrors: string[] = [];
 
     const isAntiBotOrBlocked = (title?: string, content?: string): boolean => {
       const text = `${title || ''} ${content || ''}`.toLowerCase();
@@ -662,18 +691,20 @@ export const executeSearch = async (input: {
             const rankScore = 1 / (60 + (idx + 1));
             const authorityMultiplier = getDomainAuthorityMultiplier(r.url);
             const hybridScore =
-              (rankScore * 30 + Math.max(0, vectorSim) * 0.5) * authorityMultiplier;
+              (rankScore * 30 + Math.max(0, vectorSim) * 0.5) *
+              authorityMultiplier;
 
             return {
               content,
               metadata: {
                 title: r.title,
                 url: r.url,
-                publishedDate:
-                  r.publishedDate || r.pubdate || r.published_date,
+                publishedDate: r.publishedDate || r.pubdate || r.published_date,
                 searchEngine:
                   (r as any).engine ||
-                  (Array.isArray((r as any).engines) ? (r as any).engines[0] : undefined),
+                  (Array.isArray((r as any).engines)
+                    ? (r as any).engines[0]
+                    : undefined),
                 similarity: hybridScore,
                 vectorSimilarity: vectorSim,
                 embedding: chunkEmbedding,
@@ -707,7 +738,9 @@ export const executeSearch = async (input: {
                     r.publishedDate || r.pubdate || r.published_date,
                   searchEngine:
                     (r as any).engine ||
-                    (Array.isArray((r as any).engines) ? (r as any).engines[0] : undefined),
+                    (Array.isArray((r as any).engines)
+                      ? (r as any).engines[0]
+                      : undefined),
                   similarity: 1 * authorityMultiplier,
                   embedding: [],
                 },
@@ -755,6 +788,14 @@ export const executeSearch = async (input: {
           }
         }
       } catch (searchErr: any) {
+        const msg = String(
+          searchErr?.message || searchErr || 'SearXNG connection failed',
+        )
+          .replace(/<[^>]*>/g, '')
+          .slice(0, 220);
+        if (msg && !connectionErrors.includes(msg)) {
+          connectionErrors.push(msg);
+        }
         console.error(
           `[baseSearch] Quality mode search execution failed for query "${q}":`,
           searchErr?.message || searchErr,
@@ -769,6 +810,7 @@ export const executeSearch = async (input: {
       searchResults.length,
       researchBlock,
       input.session,
+      connectionErrors,
     );
 
     // Sort results by vector relevance before passing them to the LLM Picker
@@ -853,7 +895,9 @@ export const executeSearch = async (input: {
         );
       }
 
-      const pickerResponse = await input.llm.generateObject<typeof pickerSchema>({
+      const pickerResponse = await input.llm.generateObject<
+        typeof pickerSchema
+      >({
         schema: pickerSchema,
         messages: [
           {
@@ -868,19 +912,30 @@ export const executeSearch = async (input: {
       });
 
       if (input.tokenTracker && pickerResponse) {
-        input.tokenTracker.addTokens(getTokenCount(JSON.stringify(pickerResponse)));
+        input.tokenTracker.addTokens(
+          getTokenCount(JSON.stringify(pickerResponse)),
+        );
       }
 
       pickedIndices = Array.isArray(pickerResponse?.picked_indices)
         ? pickerResponse.picked_indices.slice(0, 3)
         : [];
     } catch (pickerErr) {
-      console.warn('[baseSearch] Picker LLM call failed, falling back to top search results:', pickerErr);
-      pickedIndices = [0, 1, 2].slice(0, Math.min(3, deduplicatedSearchResults.length));
+      console.warn(
+        '[baseSearch] Picker LLM call failed, falling back to top search results:',
+        pickerErr,
+      );
+      pickedIndices = [0, 1, 2].slice(
+        0,
+        Math.min(3, deduplicatedSearchResults.length),
+      );
     }
 
     if (pickedIndices.length === 0 && deduplicatedSearchResults.length > 0) {
-      pickedIndices = [0, 1, 2].slice(0, Math.min(3, deduplicatedSearchResults.length));
+      pickedIndices = [0, 1, 2].slice(
+        0,
+        Math.min(3, deduplicatedSearchResults.length),
+      );
     }
 
     const pickedResults = pickedIndices
@@ -902,7 +957,8 @@ export const executeSearch = async (input: {
         !alreadyExtractedURLs.some(
           (url) =>
             url === r.metadata.url ||
-            (normalizeUrl(url) && normalizeUrl(url) === normalizeUrl(r.metadata.url)),
+            (normalizeUrl(url) &&
+              normalizeUrl(url) === normalizeUrl(r.metadata.url)),
         ),
     );
 
@@ -990,8 +1046,13 @@ export const executeSearch = async (input: {
         }
 
         result.metadata.extractor = scrapedData.extractor;
-        result.metadata.scraperEngine = getScraperEngineLabel(scrapedData.extractor);
-        if (scrapedData.attemptedMcp && !scrapedData.extractor?.startsWith('mcp_')) {
+        result.metadata.scraperEngine = getScraperEngineLabel(
+          scrapedData.extractor,
+        );
+        if (
+          scrapedData.attemptedMcp &&
+          !scrapedData.extractor?.startsWith('mcp_')
+        ) {
           result.metadata.mcpFallback = scrapedData.attemptedMcp;
           result.metadata.mcpError = scrapedData.mcpError;
         }
@@ -1047,7 +1108,8 @@ export const executeSearch = async (input: {
               );
             }
 
-            accumulatedContent += (extractorOutput?.extracted_facts || '') + '\n';
+            accumulatedContent +=
+              (extractorOutput?.extracted_facts || '') + '\n';
           } catch (err) {
             console.log('Error extracting information from chunk', err);
           }
@@ -1062,7 +1124,8 @@ export const executeSearch = async (input: {
               extractor: scrapedData.extractor,
               scraperEngine: getScraperEngineLabel(scrapedData.extractor),
               mcpFallback:
-                scrapedData.attemptedMcp && !scrapedData.extractor?.startsWith('mcp_')
+                scrapedData.attemptedMcp &&
+                !scrapedData.extractor?.startsWith('mcp_')
                   ? scrapedData.attemptedMcp
                   : undefined,
               mcpError: scrapedData.mcpError,
