@@ -147,6 +147,8 @@ class ConfigManager {
     'config.json',
   );
   configVersion = 1;
+  private lastConfigMtimeMs = 0;
+  private syncInProgress = false;
   currentConfig: Config = {
     version: this.configVersion,
     setupComplete: false,
@@ -446,8 +448,70 @@ class ConfigManager {
 
     try {
       fs.writeFileSync(this.configPath, JSON.stringify(diskConfig, null, 2));
+      try {
+        this.lastConfigMtimeMs = fs.statSync(this.configPath).mtimeMs;
+      } catch {
+        // Ignore stat error after write
+      }
     } catch (writeErr) {
       console.error(`Failed to save config to ${this.configPath}:`, writeErr);
+    }
+  }
+
+  private applyLoadedConfig(loaded: Config): Config {
+    const migrated = this.migrateConfig(loaded);
+
+    if (Array.isArray(migrated.modelProviders)) {
+      migrated.modelProviders.forEach((p) => {
+        if (p.config) {
+          for (const [k, v] of Object.entries(p.config)) {
+            if (typeof v === 'string' && vault.isEncrypted(v)) {
+              p.config[k] = vault.decrypt(v);
+            }
+          }
+        }
+        if (!p.hash && p.config) {
+          p.hash = hashObj(p.config);
+        }
+        if (!Array.isArray(p.chatModels)) {
+          p.chatModels = [];
+        }
+        if (!Array.isArray(p.embeddingModels)) {
+          p.embeddingModels = [];
+        }
+      });
+    } else {
+      migrated.modelProviders = [];
+    }
+
+    return migrated;
+  }
+
+  private syncFromDiskIfChanged() {
+    if (
+      process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD ||
+      this.syncInProgress
+    ) {
+      return;
+    }
+
+    try {
+      if (!fs.existsSync(this.configPath)) {
+        return;
+      }
+      const stats = fs.statSync(this.configPath);
+      if (stats.mtimeMs <= this.lastConfigMtimeMs) {
+        return;
+      }
+
+      this.syncInProgress = true;
+      const parsed = JSON.parse(fs.readFileSync(this.configPath, 'utf-8'));
+      this.currentConfig = this.applyLoadedConfig(parsed);
+      this.lastConfigMtimeMs = stats.mtimeMs;
+    } catch {
+      // Keep current in-memory configuration if disk read/parse fails transiently
+    } finally {
+      this.syncInProgress = false;
     }
   }
 
@@ -611,6 +675,7 @@ class ConfigManager {
           this.configPath,
           JSON.stringify(this.currentConfig, null, 2),
         );
+        this.lastConfigMtimeMs = fs.statSync(this.configPath).mtimeMs;
       } catch (writeErr) {
         console.error(
           `Failed to write initial config file at ${this.configPath}:`,
@@ -619,9 +684,13 @@ class ConfigManager {
       }
     } else {
       try {
-        this.currentConfig = JSON.parse(
-          fs.readFileSync(this.configPath, 'utf-8'),
-        );
+        const loaded = JSON.parse(fs.readFileSync(this.configPath, 'utf-8'));
+        this.currentConfig = this.applyLoadedConfig(loaded);
+        try {
+          this.lastConfigMtimeMs = fs.statSync(this.configPath).mtimeMs;
+        } catch {
+          // Ignore stat error
+        }
       } catch (err) {
         if (err instanceof SyntaxError) {
           const backupPath = `${this.configPath}.corrupted-${Date.now()}.bak`;
@@ -650,35 +719,15 @@ class ConfigManager {
           console.log('Unknown error reading config file:', err);
         }
       }
-
-      this.currentConfig = this.migrateConfig(this.currentConfig);
-
-      if (Array.isArray(this.currentConfig.modelProviders)) {
-        this.currentConfig.modelProviders.forEach((p) => {
-          if (p.config) {
-            for (const [k, v] of Object.entries(p.config)) {
-              if (typeof v === 'string' && vault.isEncrypted(v)) {
-                p.config[k] = vault.decrypt(v);
-              }
-            }
-          }
-          if (!p.hash && p.config) {
-            p.hash = hashObj(p.config);
-          }
-          if (!Array.isArray(p.chatModels)) {
-            p.chatModels = [];
-          }
-          if (!Array.isArray(p.embeddingModels)) {
-            p.embeddingModels = [];
-          }
-        });
-      } else {
-        this.currentConfig.modelProviders = [];
-      }
     }
   }
 
   private migrateConfig(config: Config): Config {
+    if (!config.search || typeof config.search !== 'object') {
+      config.search = { searxngURL: '' };
+    } else if (typeof config.search.searxngURL !== 'string') {
+      config.search.searxngURL = '';
+    }
     if (!config.beta) {
       config.beta = {
         enablePresentations: false,
@@ -857,6 +906,7 @@ class ConfigManager {
    * Return a sanitized copy of the full configuration safe to send to the client
    */
   public getSanitizedConfig(): Config {
+    this.syncFromDiskIfChanged();
     const clone: Config = JSON.parse(JSON.stringify(this.currentConfig));
 
     clone.modelProviders = clone.modelProviders.map((p) =>
@@ -867,6 +917,7 @@ class ConfigManager {
   }
 
   public getConfig(key: string, defaultValue?: any): any {
+    this.syncFromDiskIfChanged();
     const nested = key.split('.');
     let obj: any = this.currentConfig;
 
@@ -953,7 +1004,7 @@ class ConfigManager {
       if (typeof val !== 'string') {
         throw new Error('SearXNG URL must be a string.');
       }
-      const trimmed = val.trim();
+      const trimmed = val.trim().replace(/\/+$/, '');
       if (trimmed !== '') {
         const validation = await validateSearxngURL(trimmed);
         if (!validation.valid) {
@@ -962,6 +1013,7 @@ class ConfigManager {
           );
         }
       }
+      val = trimmed;
     } else if (
       key === 'search.braveApiKey' ||
       key.startsWith('search.apiKeys.')
@@ -1245,6 +1297,7 @@ class ConfigManager {
   }
 
   public isSetupComplete() {
+    this.syncFromDiskIfChanged();
     return this.currentConfig.setupComplete;
   }
 
@@ -1268,6 +1321,7 @@ class ConfigManager {
   }
 
   public getCurrentConfig(): Config {
+    this.syncFromDiskIfChanged();
     return JSON.parse(JSON.stringify(this.currentConfig));
   }
 
@@ -1343,6 +1397,12 @@ class ConfigManager {
   }
 }
 
-const configManager = new ConfigManager();
+const globalForConfig = globalThis as typeof globalThis & {
+  __vaneConfigManager?: ConfigManager;
+};
+
+const configManager =
+  globalForConfig.__vaneConfigManager ??
+  (globalForConfig.__vaneConfigManager = new ConfigManager());
 
 export default configManager;
