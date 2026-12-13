@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.3]
+
+### Fixes & Improvements
+
+- **Single-User Network Access & `API_KEY` UI Login (#11)**: Simplified Single-User network access by removing `NetworkLockGate` and `NETWORK_UNLOCK_TOKEN` lockouts so default local, LAN, and Docker bridge NAT deployments work seamlessly unless a global `API_KEY` or network exposure with an administrator password is configured. Added direct `API_KEY` sign-in support in `AuthGateScreen` and `LoginDialog` via `/api/auth/login`, updated `/api/auth/me` to report `authRequired`, `exposeToNetwork`, `hasAdminPassword`, and `hasEnvApiKey` prior to login, added a mobile bottom-bar login button in `Sidebar`, and hardened `resolveHeaders()` / `isHeadersLike()` against non-standard `Headers` adapters.
+- **Mermaid Diagram Sanitization & Prompt Standardization**: Unified Mermaid diagram normalization (`cleanMermaidChart` and `detectMermaidDiagramType`) across interactive chat rendering and print/PDF exports, scoped flowchart auto-quoting rules so `sequenceDiagram` and other diagram types are preserved intact, and standardized shared Mermaid and callout prompt instructions across Search and Deep Research pipelines.
+
 ## [1.3.2]
 
 ### Fixes
