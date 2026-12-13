@@ -785,6 +785,12 @@ export const ja: Translations = {
     loginRequiredTitle: 'サインインが必要です',
     loginRequiredDesc:
       '利用可能なAIモデルやプロバイダーを表示してチャットを開始するにはサインインしてください。',
+    apiKey: 'API キー',
+    apiKeyPlaceholder: 'API キーを入力',
+    signInWithPassword: 'パスワード',
+    signInWithApiKey: 'API キー',
+    apiKeyRequired: 'API キーを入力してください',
+    invalidApiKey: '無効な API キーです',
   },
   waypoints: {
     notFoundToast: 'スペースが見つかりません。',

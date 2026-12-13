@@ -802,6 +802,12 @@ export const de: Translations = {
     loginRequiredTitle: 'Anmeldung erforderlich',
     loginRequiredDesc:
       'Bitte melden Sie sich an, um verfügbare KI-Modelle und Anbieter anzuzeigen und zu chatten.',
+    apiKey: 'API-Schlüssel',
+    apiKeyPlaceholder: 'API-Schlüssel eingeben',
+    signInWithPassword: 'Passwort',
+    signInWithApiKey: 'API-Schlüssel',
+    apiKeyRequired: 'Bitte API-Schlüssel eingeben',
+    invalidApiKey: 'Ungültiger API-Schlüssel',
   },
   waypoints: {
     notFoundToast: 'Bereich nicht gefunden.',

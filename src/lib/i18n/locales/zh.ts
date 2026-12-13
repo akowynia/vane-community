@@ -748,6 +748,12 @@ export const zh: Translations = {
     roleLabel: '角色',
     loginRequiredTitle: '需要登录',
     loginRequiredDesc: '请登录以查看可用的 AI 模型和提供商并开始对话。',
+    apiKey: 'API 密钥',
+    apiKeyPlaceholder: '输入 API 密钥',
+    signInWithPassword: '密码',
+    signInWithApiKey: 'API 密钥',
+    apiKeyRequired: '请输入 API 密钥',
+    invalidApiKey: '无效的 API 密钥',
   },
   waypoints: {
     notFoundToast: '未找到该空间。',

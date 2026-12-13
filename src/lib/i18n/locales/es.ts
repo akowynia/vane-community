@@ -807,6 +807,12 @@ export const es: Translations = {
     loginRequiredTitle: 'Inicio de sesión requerido',
     loginRequiredDesc:
       'Inicia sesión para ver los modelos de IA y proveedores disponibles y comenzar a chatear.',
+    apiKey: 'Clave API',
+    apiKeyPlaceholder: 'Introduce la clave API',
+    signInWithPassword: 'Contraseña',
+    signInWithApiKey: 'Clave API',
+    apiKeyRequired: 'Introduce una clave API',
+    invalidApiKey: 'Clave API no válida',
   },
   waypoints: {
     notFoundToast: 'Espacio no encontrado.',

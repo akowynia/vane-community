@@ -806,6 +806,12 @@ export const fr: Translations = {
     loginRequiredTitle: 'Connexion requise',
     loginRequiredDesc:
       'Veuillez vous connecter pour voir les modèles d’IA et les fournisseurs disponibles et commencer à discuter.',
+    apiKey: 'Clé API',
+    apiKeyPlaceholder: 'Entrez la clé API',
+    signInWithPassword: 'Mot de passe',
+    signInWithApiKey: 'Clé API',
+    apiKeyRequired: 'Entrez une clé API',
+    invalidApiKey: 'Clé API invalide',
   },
   waypoints: {
     notFoundToast: 'Espace introuvable.',

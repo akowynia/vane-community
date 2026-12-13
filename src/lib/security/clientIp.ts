@@ -64,7 +64,11 @@ export function isApiKeyAuthorized(
   request: NextRequest | Request | Headers,
   expectedKey: string,
 ): boolean {
-  const headers = isHeadersLike(request) ? request : request.headers;
+  const headers = resolveHeaders(request);
+  if (!headers) {
+    return false;
+  }
+
   const authHeader = headers.get('authorization');
   if (authHeader) {
     const parts = authHeader.trim().split(/\s+/);
@@ -82,6 +86,8 @@ export function isApiKeyAuthorized(
   }
 
   if (
+    request &&
+    typeof request === 'object' &&
     !isHeadersLike(request) &&
     'cookies' in request &&
     typeof (request as NextRequest).cookies?.get === 'function'
@@ -150,7 +156,13 @@ export function installSocketIpCapture(): void {
 export function isHeadersLike(
   obj: NextRequest | Request | Headers,
 ): obj is Headers {
-  if (typeof (obj as any)?.get !== 'function') {
+  if (!obj || typeof obj !== 'object') {
+    return false;
+  }
+  if (typeof Headers !== 'undefined' && obj instanceof Headers) {
+    return true;
+  }
+  if (typeof (obj as any).get !== 'function') {
     return false;
   }
   // Next.js `headers()` returns a HeadersAdapter (extends Headers) which has an
@@ -160,14 +172,27 @@ export function isHeadersLike(
   return !(nested && typeof nested.get === 'function');
 }
 
+function resolveHeaders(
+  reqOrHeaders: NextRequest | Request | Headers,
+): Headers | null {
+  if (!reqOrHeaders || typeof reqOrHeaders !== 'object') {
+    return null;
+  }
+  if (isHeadersLike(reqOrHeaders)) {
+    return reqOrHeaders;
+  }
+  const candidate = (reqOrHeaders as Request).headers;
+  if (candidate && typeof candidate.get === 'function') {
+    return candidate;
+  }
+  return null;
+}
+
 function getHeader(
   reqOrHeaders: NextRequest | Request | Headers,
   name: string,
 ): string | null {
-  if (isHeadersLike(reqOrHeaders)) {
-    return reqOrHeaders.get(name);
-  }
-  return (reqOrHeaders as Request).headers?.get?.(name) ?? null;
+  return resolveHeaders(reqOrHeaders)?.get(name) ?? null;
 }
 
 function extractVerifiedSocketIp(
@@ -250,4 +275,25 @@ export function isLoopbackIp(ip: string): boolean {
     normalized === '::1' ||
     normalized === '::ffff:127.0.0.1'
   );
+}
+
+/**
+ * Determine whether Single-User mode requires explicit authentication (API key or admin session).
+ * - When a global API_KEY is configured, authentication is always required.
+ * - When network exposure is enabled with an admin password, non-loopback requests require authentication.
+ * - Otherwise (default local/Docker/LAN single-user setup without env API_KEY), access is open without lockouts.
+ */
+export function isSingleUserAuthRequired(params: {
+  isLocal: boolean;
+  exposeToNetwork: boolean;
+  hasAdminPassword: boolean;
+  hasEnvApiKey: boolean;
+}): boolean {
+  if (params.hasEnvApiKey) {
+    return true;
+  }
+  if (params.exposeToNetwork && params.hasAdminPassword && !params.isLocal) {
+    return true;
+  }
+  return false;
 }

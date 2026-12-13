@@ -725,6 +725,12 @@ export interface Translations {
     roleLabel?: string;
     loginRequiredTitle?: string;
     loginRequiredDesc?: string;
+    apiKey?: string;
+    apiKeyPlaceholder?: string;
+    signInWithPassword?: string;
+    signInWithApiKey?: string;
+    apiKeyRequired?: string;
+    invalidApiKey?: string;
   };
   waypoints?: {
     notFoundToast?: string;

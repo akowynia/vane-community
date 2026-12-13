@@ -17,10 +17,6 @@ export const register = async () => {
       await import('./lib/security/setupToken');
     ensureSetupTokenLogged();
 
-    const { ensureNetworkUnlockTokenLogged } =
-      await import('./lib/security/networkUnlockToken');
-    ensureNetworkUnlockTokenLogged();
-
     try {
       const { startCronScheduler } = await import('./lib/cron/scheduler');
       startCronScheduler();

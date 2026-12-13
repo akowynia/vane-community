@@ -37,18 +37,29 @@ import {
   slugifyArtifactTitle,
 } from '@/lib/artifacts/helpers';
 
-const sanitizeCitations = (text: string, maxValidIndex: number): string => {
+export const sanitizeCitations = (
+  text: string,
+  maxValidIndex: number,
+): string => {
   if (!text) return text;
-  if (maxValidIndex <= 0) {
-    return text.replace(/\[\d+\]/g, '');
-  }
-  return text.replace(/\[(\d+)\]/g, (match, p1) => {
-    const n = parseInt(p1, 10);
-    if (isNaN(n) || n <= 0 || n > maxValidIndex) {
-      return '';
+  const sanitizeSegment = (segment: string): string => {
+    if (maxValidIndex <= 0) {
+      return segment.replace(/\[\d+\]/g, '');
     }
-    return match;
-  });
+    return segment.replace(/\[(\d+)\]/g, (match, p1) => {
+      const n = parseInt(p1, 10);
+      if (isNaN(n) || n <= 0 || n > maxValidIndex) {
+        return '';
+      }
+      return match;
+    });
+  };
+
+  // Preserve fenced code blocks (including Mermaid diagrams) and inline code spans
+  const segments = text.split(/(```[\s\S]*?(?:```|$)|`[^`\r\n]+`)/g);
+  return segments
+    .map((segment, idx) => (idx % 2 === 1 ? segment : sanitizeSegment(segment)))
+    .join('');
 };
 
 class SearchAgent {
@@ -161,9 +172,14 @@ class SearchAgent {
                 lastDeepStreamUpdateAt = performance.now();
               } else {
                 const now = performance.now();
-                if (now - lastDeepStreamUpdateAt >= DEEP_STREAM_UPDATE_INTERVAL_MS) {
+                if (
+                  now - lastDeepStreamUpdateAt >=
+                  DEEP_STREAM_UPDATE_INTERVAL_MS
+                ) {
                   lastDeepStreamUpdateAt = now;
-                  const block = session.getBlock(deepTextBlockId) as TextBlock | null;
+                  const block = session.getBlock(
+                    deepTextBlockId,
+                  ) as TextBlock | null;
                   if (block) {
                     block.data = fullTextSoFar;
                     session.updateBlock(block.id, [
@@ -180,7 +196,9 @@ class SearchAgent {
             onWhitepaperReset: () => {
               lastDeepStreamUpdateAt = 0;
               if (deepTextBlockId) {
-                const block = session.getBlock(deepTextBlockId) as TextBlock | null;
+                const block = session.getBlock(
+                  deepTextBlockId,
+                ) as TextBlock | null;
                 if (block) {
                   block.data = '';
                   session.updateBlock(block.id, [
@@ -557,10 +575,14 @@ class SearchAgent {
           const rawUrl = f.metadata?.url || '';
           let domain = '';
           try {
-            domain = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, '');
+            domain = new URL(rawUrl).hostname
+              .toLowerCase()
+              .replace(/^www\./, '');
           } catch {}
 
-          const currentDomainTokens = domain ? domainTokenCounts.get(domain) || 0 : 0;
+          const currentDomainTokens = domain
+            ? domainTokenCounts.get(domain) || 0
+            : 0;
           if (domain && currentDomainTokens >= MAX_PER_DOMAIN_TOKENS) {
             continue;
           }
@@ -604,18 +626,20 @@ class SearchAgent {
               suggestedTitle: artifactIntent.suggestedTitle,
               language: targetArtifact?.language || artifactIntent.language,
               targetArtifact,
-              clarificationResponse: input.artifactOptions?.clarificationResponse,
+              clarificationResponse:
+                input.artifactOptions?.clarificationResponse,
             })
           : '';
 
-      const effectiveSystemInstructions = [
-        input.config.systemInstructions !== 'None'
-          ? input.config.systemInstructions
-          : '',
-        artifactWriterPrompt,
-      ]
-        .filter(Boolean)
-        .join('\n\n') || 'None';
+      const effectiveSystemInstructions =
+        [
+          input.config.systemInstructions !== 'None'
+            ? input.config.systemInstructions
+            : '',
+          artifactWriterPrompt,
+        ]
+          .filter(Boolean)
+          .join('\n\n') || 'None';
 
       const buildWriterPrompt = (ctx: string) => {
         const finalContextWithWidgets = `<search_results note="These are the search results and assistant can cite these">\n${ctx}\n</search_results>\n<widgets_result noteForAssistant="Its output is already showed to the user, assistant can use this information to answer the query but do not CITE this as a souce">\n${widgetContext}\n</widgets_result>`;
@@ -647,10 +671,14 @@ class SearchAgent {
       ) => {
         if (!isArtifactTurn || !artifactIntent || !streamingArtifactId) return;
         const nowIso = new Date().toISOString();
-        const baseTitle = targetArtifact?.title || artifactIntent.suggestedTitle;
+        const baseTitle =
+          targetArtifact?.title || artifactIntent.suggestedTitle;
         const baseKind = targetArtifact?.kind || artifactIntent.kind;
         const baseMode =
-          overrides.mode || artifactIntent.mode || targetArtifact?.mode || 'general';
+          overrides.mode ||
+          artifactIntent.mode ||
+          targetArtifact?.mode ||
+          'general';
         const baseLang =
           overrides.language !== undefined
             ? overrides.language
@@ -669,7 +697,9 @@ class SearchAgent {
             kind: nextKind,
             mode: baseMode,
             targetFormat:
-              artifactIntent.targetFormat || targetArtifact?.targetFormat || null,
+              artifactIntent.targetFormat ||
+              targetArtifact?.targetFormat ||
+              null,
             language: baseLang || null,
             mimeType: getMimeTypeForArtifact(nextKind, baseLang),
             content: overrides.content ?? targetArtifact?.content ?? '',
@@ -718,7 +748,9 @@ class SearchAgent {
             break;
           }
           if (timeToFirstTokenMs === undefined && chunk.contentChunk) {
-            timeToFirstTokenMs = Math.round(performance.now() - streamStartTime);
+            timeToFirstTokenMs = Math.round(
+              performance.now() - streamStartTime,
+            );
           }
 
           fullResponseText += chunk.contentChunk;
@@ -738,7 +770,9 @@ class SearchAgent {
 
             activeResponseBlockId = block.id;
           } else {
-            const block = session.getBlock(activeResponseBlockId) as TextBlock | null;
+            const block = session.getBlock(
+              activeResponseBlockId,
+            ) as TextBlock | null;
 
             if (!block) {
               continue;
@@ -764,10 +798,7 @@ class SearchAgent {
                 mode: artifactIntent.mode || targetArtifact?.mode || 'general',
                 language: targetArtifact?.language || artifactIntent.language,
               });
-              if (
-                liveDraft &&
-                liveDraft.content !== lastEmittedDraftContent
-              ) {
+              if (liveDraft && liveDraft.content !== lastEmittedDraftContent) {
                 lastArtifactEmitMs = nowMs;
                 lastEmittedDraftContent = liveDraft.content;
                 emitLiveArtifactSnapshot({
@@ -1027,7 +1058,9 @@ class SearchAgent {
             const fallbackPrompt = buildWriterPrompt(conciseContext);
             fullResponseText = '';
             if (activeResponseBlockId) {
-              const block = session.getBlock(activeResponseBlockId) as TextBlock | null;
+              const block = session.getBlock(
+                activeResponseBlockId,
+              ) as TextBlock | null;
               if (block) {
                 block.data = '';
                 session.updateBlock(block.id, [
@@ -1041,10 +1074,21 @@ class SearchAgent {
             }
             await runWriterStream(fallbackPrompt, []);
 
-            const fallbackSourcesCount = Math.min(5, searchResults.searchFindings.length);
-            const sanitizedFallback = sanitizeCitations(fullResponseText, fallbackSourcesCount);
-            if (sanitizedFallback !== fullResponseText && activeResponseBlockId) {
-              const block = session.getBlock(activeResponseBlockId) as TextBlock | null;
+            const fallbackSourcesCount = Math.min(
+              5,
+              searchResults.searchFindings.length,
+            );
+            const sanitizedFallback = sanitizeCitations(
+              fullResponseText,
+              fallbackSourcesCount,
+            );
+            if (
+              sanitizedFallback !== fullResponseText &&
+              activeResponseBlockId
+            ) {
+              const block = session.getBlock(
+                activeResponseBlockId,
+              ) as TextBlock | null;
               if (block) {
                 block.data = sanitizedFallback;
                 session.updateBlock(block.id, [
@@ -1060,10 +1104,13 @@ class SearchAgent {
 
             await finalizeArtifactFromResponse(fullResponseText);
 
-            const fallbackDurationMs = Math.round(performance.now() - streamStartTime);
+            const fallbackDurationMs = Math.round(
+              performance.now() - streamStartTime,
+            );
             const fallbackPromptTokens = getTokenCount(fallbackPrompt);
             const fallbackCompletionTokens = getTokenCount(fullResponseText);
-            const fallbackTotalTokens = fallbackPromptTokens + fallbackCompletionTokens;
+            const fallbackTotalTokens =
+              fallbackPromptTokens + fallbackCompletionTokens;
 
             await recordLlmMetric({
               chatId: input.chatId,
@@ -1149,7 +1196,8 @@ class SearchAgent {
     } catch (err: any) {
       console.error('Error during searchAsync execution:', err);
       session.emit('error', {
-        data: err?.message || 'An error occurred while processing your request.',
+        data:
+          err?.message || 'An error occurred while processing your request.',
       });
 
       try {
@@ -1177,4 +1225,3 @@ class SearchAgent {
 }
 
 export default SearchAgent;
-

@@ -45,9 +45,15 @@ const VerticalIconContainer = ({ children }: { children: ReactNode }) => {
 const Sidebar = ({
   children,
   initialAuthRequired = false,
+  initialInstanceMode = 'single',
+  initialHasAdminPassword = false,
+  initialHasEnvApiKey = false,
 }: {
   children: React.ReactNode;
   initialAuthRequired?: boolean;
+  initialInstanceMode?: 'single' | 'multi';
+  initialHasAdminPassword?: boolean;
+  initialHasEnvApiKey?: boolean;
 }) => {
   const segments = useSelectedLayoutSegments();
   const pathname = usePathname();
@@ -61,8 +67,12 @@ const Sidebar = ({
   >('users');
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
-    'single',
+    initialInstanceMode,
   );
+  const [hasAdminPassword, setHasAdminPassword] = useState(
+    initialHasAdminPassword,
+  );
+  const [hasEnvApiKey, setHasEnvApiKey] = useState(initialHasEnvApiKey);
   const [authLoaded, setAuthLoaded] = useState(false);
   const [authRequired, setAuthRequired] = useState(initialAuthRequired);
   const [artifactsBetaEnabled, setArtifactsBetaEnabled] = useState(false);
@@ -116,14 +126,20 @@ const Sidebar = ({
       const res = await fetch('/api/auth/me');
       if (res.ok) {
         const data = await res.json();
-        const mode = data.instanceMode || 'single';
+        const mode = data.instanceMode === 'multi' ? 'multi' : 'single';
         const userObj = data.user || null;
         setCurrentUser(userObj);
         setInstanceMode(mode);
+        if (typeof data.hasAdminPassword === 'boolean') {
+          setHasAdminPassword(data.hasAdminPassword);
+        }
+        if (typeof data.hasEnvApiKey === 'boolean') {
+          setHasEnvApiKey(data.hasEnvApiKey);
+        }
         setAuthRequired(
-          (mode === 'multi' ||
-            (mode === 'single' && Boolean(data.exposeToNetwork))) &&
-            !userObj,
+          typeof data.authRequired === 'boolean'
+            ? data.authRequired
+            : mode === 'multi' && !userObj,
         );
       } else {
         setCurrentUser(null);
@@ -503,12 +519,33 @@ const Sidebar = ({
               </p>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setIsLoginOpen(true)}
+            title={
+              currentUser
+                ? `${t('auth.loggedInAs') || 'Logged in as'}: ${currentUser.username} (${currentUser.role})`
+                : t('auth.login') || 'Log in'
+            }
+            className="relative flex flex-col items-center space-y-1 text-center py-1 px-2 rounded-lg flex-1 min-w-[54px] text-black/60 dark:text-stone-400"
+          >
+            <User size={20} className={currentUser ? 'text-[#b8864d]' : ''} />
+            <p className="text-[10px] font-medium leading-tight truncate">
+              {currentUser ? currentUser.username : t('auth.login') || 'Log in'}
+            </p>
+          </button>
         </div>
       )}
 
       <Layout>
         {authRequired ? (
-          <AuthGateScreen onLoginSuccess={fetchCurrentUser} />
+          <AuthGateScreen
+            onLoginSuccess={fetchCurrentUser}
+            hasAdminPassword={hasAdminPassword}
+            hasEnvApiKey={hasEnvApiKey}
+            instanceMode={instanceMode}
+          />
         ) : (
           children
         )}
@@ -526,6 +563,9 @@ const Sidebar = ({
         setIsOpen={setIsLoginOpen}
         currentUser={currentUser}
         onAuthChange={fetchCurrentUser}
+        hasAdminPassword={hasAdminPassword}
+        hasEnvApiKey={hasEnvApiKey}
+        instanceMode={instanceMode}
       />
     </div>
   );

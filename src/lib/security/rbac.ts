@@ -11,6 +11,7 @@ import {
   getTrustedClientIp,
   isApiKeyAuthorized,
   isLoopbackIp,
+  isSingleUserAuthRequired,
 } from './clientIp';
 
 export interface ModelLimitConfig {
@@ -177,8 +178,8 @@ export async function resolveRequestUser(
     return null;
   }
 
-  // In Single-User mode, local loopback requests act as administrator, while
-  // non-loopback requests require an active admin session or valid global API key.
+  // In Single-User mode, enforce authentication only when required by policy
+  // (global API_KEY configured, or network exposure enabled with an admin password on non-loopback).
   if (instanceMode === 'single') {
     const virtualSingleAdmin: AuthUser = {
       id: 'admin',
@@ -201,7 +202,18 @@ export async function resolveRequestUser(
       return virtualSingleAdmin;
     }
 
-    if (isLocalLoopbackRequest(req)) {
+    const authRequired = isSingleUserAuthRequired({
+      isLocal: isLocalLoopbackRequest(req),
+      exposeToNetwork: Boolean(
+        configManager.getConfig('network.exposeToNetwork', false),
+      ),
+      hasAdminPassword: Boolean(
+        configManager.getConfig('auth.adminPasswordHash'),
+      ),
+      hasEnvApiKey: Boolean(expectedKey),
+    });
+
+    if (!authRequired) {
       return virtualSingleAdmin;
     }
 
@@ -209,12 +221,7 @@ export async function resolveRequestUser(
     if (sessionToken) {
       const payload = await verifySessionToken(sessionToken);
       if (payload && payload.userId === 'admin' && payload.role === 'admin') {
-        const hasAdminPassword = Boolean(
-          configManager.getConfig('auth.adminPasswordHash'),
-        );
-        if (hasAdminPassword || Boolean(expectedKey)) {
-          return virtualSingleAdmin;
-        }
+        return virtualSingleAdmin;
       }
     }
 

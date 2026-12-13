@@ -772,6 +772,12 @@ export const ko: Translations = {
     loginRequiredTitle: '로그인이 필요합니다',
     loginRequiredDesc:
       '사용 가능한 AI 모델과 제공업체를 확인하고 채팅을 시작하려면 로그인하세요.',
+    apiKey: 'API 키',
+    apiKeyPlaceholder: 'API 키를 입력하세요',
+    signInWithPassword: '비밀번호',
+    signInWithApiKey: 'API 키',
+    apiKeyRequired: 'API 키를 입력하세요',
+    invalidApiKey: '유효하지 않은 API 키입니다',
   },
   waypoints: {
     notFoundToast: '공간을 찾을 수 없습니다.',
