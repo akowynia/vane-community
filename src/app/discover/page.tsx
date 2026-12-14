@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Compass,
   RefreshCw,
@@ -191,8 +197,7 @@ const DiscoverPage = () => {
           'discover_country_initialized',
         );
         if (!initializedFlag && initialCountry === 'GLOBAL') {
-          const effectiveLocale =
-            localStorage.getItem('language') || locale;
+          const effectiveLocale = localStorage.getItem('language') || locale;
           const localeDefault = getDefaultCountryForLocale(effectiveLocale);
           if (localeDefault !== 'GLOBAL') {
             initialCountry = localeDefault;
@@ -363,7 +368,9 @@ const DiscoverPage = () => {
       if (!res.ok) throw new Error('Failed');
       fetchFeed(activeCountry, activeTopic, true);
     } catch {
-      toast.error(t('discover.errorUpdatingSources') || 'Failed to update sources.');
+      toast.error(
+        t('discover.errorUpdatingSources') || 'Failed to update sources.',
+      );
       await loadPreferences(activeCountry);
     }
   };
@@ -388,7 +395,9 @@ const DiscoverPage = () => {
       if (!res.ok) throw new Error('Failed');
       fetchFeed(activeCountry, activeTopic, true);
     } catch {
-      toast.error(t('discover.errorUpdatingSources') || 'Failed to update sources.');
+      toast.error(
+        t('discover.errorUpdatingSources') || 'Failed to update sources.',
+      );
     }
   };
 
@@ -415,15 +424,14 @@ const DiscoverPage = () => {
       fetchFeed(activeCountry, activeTopic, true);
       return true;
     } catch {
-      toast.error(t('discover.errorUpdatingSources') || 'Failed to add source.');
+      toast.error(
+        t('discover.errorUpdatingSources') || 'Failed to add source.',
+      );
       return false;
     }
   };
 
-  const handleToggleCustomSource = async (
-    id: string,
-    nextEnabled: boolean,
-  ) => {
+  const handleToggleCustomSource = async (id: string, nextEnabled: boolean) => {
     if (!canPersist) {
       setIsLoginOpen(true);
       return;
@@ -440,7 +448,9 @@ const DiscoverPage = () => {
       if (!res.ok) throw new Error('Failed');
       fetchFeed(activeCountry, activeTopic, true);
     } catch {
-      toast.error(t('discover.errorUpdatingSources') || 'Failed to update source.');
+      toast.error(
+        t('discover.errorUpdatingSources') || 'Failed to update source.',
+      );
       await loadPreferences(activeCountry);
     }
   };
@@ -459,7 +469,9 @@ const DiscoverPage = () => {
       toast.success(t('discover.sourceDeleted') || 'Source removed.');
       fetchFeed(activeCountry, activeTopic, true);
     } catch {
-      toast.error(t('discover.errorUpdatingSources') || 'Failed to delete source.');
+      toast.error(
+        t('discover.errorUpdatingSources') || 'Failed to delete source.',
+      );
     }
   };
 
@@ -666,7 +678,10 @@ const DiscoverPage = () => {
         <div className="inline-flex p-1 rounded-xl border border-light-200 dark:border-[#28221b] bg-light-secondary/70 dark:bg-[#14110e] self-start">
           {(
             [
-              { id: 'overview', label: t('discover.tabOverview') || 'Overview' },
+              {
+                id: 'overview',
+                label: t('discover.tabOverview') || 'Overview',
+              },
               ...(canPersist
                 ? [
                     {

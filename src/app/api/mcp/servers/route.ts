@@ -26,7 +26,11 @@ export const GET = async (req: Request) => {
     const statuses = await Promise.all(
       servers.map(async (s) => {
         if (!s.enabled) {
-          return { serverId: s.id, status: 'disconnected' as const, toolsCount: 0 };
+          return {
+            serverId: s.id,
+            status: 'disconnected' as const,
+            toolsCount: 0,
+          };
         }
         return mcpClientManager.checkServerStatus(s);
       }),
@@ -70,7 +74,10 @@ export const POST = async (req: Request) => {
     if (transport === 'sse') {
       const url = body.url?.trim();
       if (!url) {
-        return Response.json({ message: 'URL is required for SSE transport.' }, { status: 400 });
+        return Response.json(
+          { message: 'URL is required for SSE transport.' },
+          { status: 400 },
+        );
       }
       try {
         const parsed = new URL(url);
@@ -81,7 +88,10 @@ export const POST = async (req: Request) => {
           );
         }
       } catch {
-        return Response.json({ message: 'Invalid URL format.' }, { status: 400 });
+        return Response.json(
+          { message: 'Invalid URL format.' },
+          { status: 400 },
+        );
       }
     } else if (transport === 'stdio') {
       if (!body.command?.trim()) {
@@ -103,7 +113,8 @@ export const POST = async (req: Request) => {
       );
     };
 
-    const newServerEnabled = body.enabled !== undefined ? Boolean(body.enabled) : true;
+    const newServerEnabled =
+      body.enabled !== undefined ? Boolean(body.enabled) : true;
 
     // Ensure only one external scraper engine is active at any time
     if (newServerEnabled && isScraper(body.name)) {
@@ -120,9 +131,19 @@ export const POST = async (req: Request) => {
       name: body.name.trim(),
       transport,
       command: transport === 'stdio' ? body.command?.trim() : undefined,
-      args: transport === 'stdio' && Array.isArray(body.args) && body.args.length > 0 ? body.args : undefined,
+      args:
+        transport === 'stdio' &&
+        Array.isArray(body.args) &&
+        body.args.length > 0
+          ? body.args
+          : undefined,
       url: transport === 'sse' ? body.url?.trim() : undefined,
-      env: body.env && typeof body.env === 'object' && Object.keys(body.env).length > 0 ? body.env : undefined,
+      env:
+        body.env &&
+        typeof body.env === 'object' &&
+        Object.keys(body.env).length > 0
+          ? body.env
+          : undefined,
       enabled: newServerEnabled,
       autoApprove: Boolean(body.autoApprove),
       createdAt: new Date().toISOString(),
@@ -141,4 +162,3 @@ export const POST = async (req: Request) => {
     );
   }
 };
-

@@ -9,6 +9,7 @@ This document describes the architecture, implementation, and rules for extendin
 The internationalization system allows the UI language to be changed dynamically, in real time, from **Settings -> Preferences**. Changing the language requires no page reload and is propagated immediately to every React component in the application.
 
 ### Supported languages (the 12 most widely spoken worldwide and in Europe):
+
 1. **Polish (pl)** - `Polski`
 2. **English (en)** - the default language (`English`)
 3. **Spanish (es)** - `Español`
@@ -52,15 +53,18 @@ src/lib/i18n/
 ## 3. Key Mechanisms
 
 ### 3.1. Reactivity and Synchronization with Client State
+
 - The language is stored in `localStorage` under the `language` key (`scope: 'client'`).
 - Changing the option in the Settings dialog fires a `client-config-changed` system event.
 - `I18nProvider` listens for `client-config-changed` and `storage` events, immediately updating the `locale` state and distributing the new dictionary throughout the React tree.
 
 ### 3.2. Parameter Interpolation and the Fallback Mechanism
+
 - The translation function `t(key, params)` supports variable interpolation using the `{variableName}` pattern (e.g. `t('chat.researchProgress', { count: 3, steps: 'steps' })`).
 - If a given key doesn't exist in the selected language, the engine automatically falls back to the English (`en`) version, and as a last resort returns the raw key path.
 
 ### 3.3. Type Safety
+
 - The `Translations` interface in `types.ts` enforces full structural consistency across every file in `locales/`. Adding a new key without filling it in across every dictionary produces a TypeScript compilation error.
 
 ---
@@ -68,6 +72,7 @@ src/lib/i18n/
 ## 4. Usage Examples in Components
 
 ### Basic usage:
+
 ```tsx
 import { useTranslation } from '@/lib/i18n';
 
@@ -84,11 +89,13 @@ export const MyComponent = () => {
 ```
 
 ### Usage with parameter interpolation:
+
 ```tsx
 <span>
   {t('chat.researchProgress', {
     count: block.data.subSteps.length,
-    steps: block.data.subSteps.length === 1 ? t('common.step') : t('common.steps'),
+    steps:
+      block.data.subSteps.length === 1 ? t('common.step') : t('common.steps'),
   })}
 </span>
 ```
@@ -106,6 +113,7 @@ export const MyComponent = () => {
 ---
 
 ## 6. Navigation and the "New Query" / "Home" Action
+
 - The `navigation.newQuery` key has been implemented for all 12 languages (`pl`: 'Nowe zapytanie', `en`: 'New query', `de`: 'Neue Anfrage', `es`: 'Nueva consulta', `fr`: 'Nouvelle requête', `it`: 'Nuova query', `ja`: '新しいクエリ', `zh`: '新查询', `ru`: 'Новый запрос', `uk`: 'Новий запит', `pt`: 'Nova consulta', `ko`: '새 질문').
 - The `resetChat()` function in `useChat` safely aborts any response generation in progress, clears the message list, generates a new unique chat id, and switches the view to the welcome screen (`EmptyChat`) at the `/` path.
 - The Logo button, "New query", and the "Home" icon in the sidebar and in the mobile top/bottom bars all call `resetChat()`, guaranteeing an immediate transition to a clean search state from any active thread.

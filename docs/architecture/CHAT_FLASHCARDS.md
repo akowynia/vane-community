@@ -20,10 +20,12 @@ flowchart TD
 ```
 
 ### Entry Points
+
 1. **Top Chat Navbar**: A dedicated **Make Flashcards** button sits immediately beside the Export (`Share`) and Delete (`DeleteChat`) controls. It remains disabled while a response is still streaming or when no completed text response exists.
 2. **Per-Message Action Bar**: A compact flashcards icon sits alongside Copy and Text-to-Speech under each message, allowing users to start creating flashcards anchored directly below that message.
 
 ### Inline Clarification & Focus Editor
+
 - Expanding the editor opens an inline card panel directly beneath the anchor message without navigating away from the conversation.
 - Upon opening, the editor triggers a clarification pass over the selected conversation scope to suggest:
   - A focused clarifying question,
@@ -51,11 +53,13 @@ flowchart TD
 ## 3. Export Formats & Security Controls
 
 ### Supported Export Formats (Text-Only, Non-Binary)
+
 - **CSV (`.csv`)**: Primary Anki- and Excel-compatible export featuring `Front,Back,Tags` columns, RFC 4180 quoting, and a UTF-8 BOM prefix for reliable diacritic rendering.
 - **Anki TSV (`.txt`)**: Tab-separated import format with `#separator:tab`, `#html:true`, `#deck:...`, and `#tags column:3` headers for direct Anki deck mapping.
 - **Markdown (`.md`)** and **JSON (`.json`)**: Human-readable study notes and structured backup payloads.
 
 ### Security & Resilience Measures
+
 - **IDOR & Multi-User Authorization**: All flashcard endpoints verify user authentication and check chat ownership (or admin role) in multi-user mode before reading, generating, updating, or deleting flashcards.
 - **RBAC, Model Access & Quotas**: Enforces disabled-model checks, provider/model permissions, and rolling token limits before invoking any LLM.
 - **Provider Queue & Telemetry**: Generation and clarification requests are scheduled through the provider queue manager and logged in model statistics.

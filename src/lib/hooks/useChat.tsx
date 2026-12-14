@@ -10,7 +10,11 @@ import {
   DocxStyleConfig,
   FlashcardSetData,
 } from '@/lib/types';
-import { getArtifactModeConfig, getKindForFormat, isValidArtifactMode } from '@/lib/artifacts/modes';
+import {
+  getArtifactModeConfig,
+  getKindForFormat,
+  isValidArtifactMode,
+} from '@/lib/artifacts/modes';
 import { ArtifactChatOptions } from '@/lib/agents/search/types';
 import {
   createContext,
@@ -138,7 +142,9 @@ type ChatContext = {
   artifactsPanelOpen: boolean;
   setArtifactsPanelOpen: (open: boolean) => void;
   artifactDraftConfig: ArtifactDraftConfig;
-  setArtifactDraftConfig: React.Dispatch<React.SetStateAction<ArtifactDraftConfig>>;
+  setArtifactDraftConfig: React.Dispatch<
+    React.SetStateAction<ArtifactDraftConfig>
+  >;
   clearArtifactDraftConfig: () => void;
   refreshArtifacts: (targetChatId?: string) => Promise<void>;
   resolveClarification: (params: {
@@ -252,7 +258,9 @@ const checkConfig = async (
       chatModelProvider.chatModels.find(
         (m) => m && m.key && m.key === chatModelKey,
       ) ??
-      chatModelProvider.chatModels.find((m) => m && m.key && m.key !== 'error') ??
+      chatModelProvider.chatModels.find(
+        (m) => m && m.key && m.key !== 'error',
+      ) ??
       chatModelProvider.chatModels[0];
 
     if (!chatModel || !chatModel.key) {
@@ -271,8 +279,7 @@ const checkConfig = async (
           p.embeddingModels.length > 0,
       ) ??
       providers.find(
-        (p) =>
-          Array.isArray(p.embeddingModels) && p.embeddingModels.length > 0,
+        (p) => Array.isArray(p.embeddingModels) && p.embeddingModels.length > 0,
       );
 
     if (
@@ -490,7 +497,9 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const artifactModeParam = searchParams.get('artifactMode');
   const artifactFormatParam = searchParams.get('artifactFormat');
 
-  const [waypointId, setWaypointIdState] = useState<string | null>(waypointParam || null);
+  const [waypointId, setWaypointIdState] = useState<string | null>(
+    waypointParam || null,
+  );
   const waypointIdRef = useRef<string | null>(waypointParam || null);
   const [waypointInfo, setWaypointInfo] = useState<any>(null);
 
@@ -592,7 +601,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [fileIds, setFileIds] = useState<string[]>([]);
 
   const [sources, setSources] = useState<string[]>(['web']);
-  const [optimizationMode, setOptimizationModeState] = useState<string>('speed');
+  const [optimizationMode, setOptimizationModeState] =
+    useState<string>('speed');
 
   useEffect(() => {
     try {
@@ -664,12 +674,17 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       let flashcards: FlashcardSetData | undefined = undefined;
       let metrics: any = undefined;
 
-      const blocks = Array.isArray(msg.responseBlocks) ? msg.responseBlocks : [];
+      const blocks = Array.isArray(msg.responseBlocks)
+        ? msg.responseBlocks
+        : [];
 
       const sourceBlocks = blocks.filter(
-        (block): block is Block & { type: 'source' } => block?.type === 'source',
+        (block): block is Block & { type: 'source' } =>
+          block?.type === 'source',
       );
-      const sources = sourceBlocks.flatMap((block) => (Array.isArray(block.data) ? block.data : []));
+      const sources = sourceBlocks.flatMap((block) =>
+        Array.isArray(block.data) ? block.data : [],
+      );
 
       const widgetBlocks = blocks
         .filter((b) => b?.type === 'widget')
@@ -678,33 +693,57 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       blocks.forEach((block) => {
         if (!block) return;
         if (block.type === 'text') {
-          let processedText = typeof block.data === 'string' ? block.data : String(block.data ?? '');
+          let processedText =
+            typeof block.data === 'string'
+              ? block.data
+              : String(block.data ?? '');
           const citationRegex = /\[(\d+(?:\s*,\s*\d+)*)\]/g;
           const regex = /\[(\d+(?:\s*,\s*\d+)*)\]/g;
 
           // Normalize alternative thinking tags to <think>
-          if (processedText.includes('<thought>') || processedText.includes('</thought>')) {
-            processedText = processedText.replace(/<thought>/gi, '<think>').replace(/<\/thought>/gi, '</think>');
+          if (
+            processedText.includes('<thought>') ||
+            processedText.includes('</thought>')
+          ) {
+            processedText = processedText
+              .replace(/<thought>/gi, '<think>')
+              .replace(/<\/thought>/gi, '</think>');
           }
-          if (processedText.includes('<thinking>') || processedText.includes('</thinking>')) {
-            processedText = processedText.replace(/<thinking>/gi, '<think>').replace(/<\/thinking>/gi, '</think>');
+          if (
+            processedText.includes('<thinking>') ||
+            processedText.includes('</thinking>')
+          ) {
+            processedText = processedText
+              .replace(/<thinking>/gi, '<think>')
+              .replace(/<\/thinking>/gi, '</think>');
           }
 
-          if (processedText.includes('</think>') && !processedText.includes('<think>')) {
+          if (
+            processedText.includes('</think>') &&
+            !processedText.includes('<think>')
+          ) {
             processedText = '<think>' + processedText;
           }
 
           if (processedText.includes('<think>')) {
-            const openThinkCount = (processedText.match(/<think>/g) || []).length;
-            const closeThinkCount = (processedText.match(/<\/think>/g) || []).length;
+            const openThinkCount = (processedText.match(/<think>/g) || [])
+              .length;
+            const closeThinkCount = (processedText.match(/<\/think>/g) || [])
+              .length;
 
             if (openThinkCount > closeThinkCount) {
-              processedText += '</think> <a> </a>'.repeat(openThinkCount - closeThinkCount);
+              processedText += '</think> <a> </a>'.repeat(
+                openThinkCount - closeThinkCount,
+              );
             }
           }
 
           const rawData = typeof block.data === 'string' ? block.data : '';
-          if (rawData.includes('</think>') || rawData.includes('</thought>') || rawData.includes('</thinking>')) {
+          if (
+            rawData.includes('</think>') ||
+            rawData.includes('</thought>') ||
+            rawData.includes('</thinking>')
+          ) {
             thinkingEnded = true;
           }
 
@@ -756,10 +795,16 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
                 return linksHtml;
               },
             );
-            speechMessage += typeof block.data === 'string' ? block.data.replace(regex, '') : '';
+            speechMessage +=
+              typeof block.data === 'string'
+                ? block.data.replace(regex, '')
+                : '';
           } else {
             processedText = processedText.replace(regex, '');
-            speechMessage += typeof block.data === 'string' ? block.data.replace(regex, '') : '';
+            speechMessage +=
+              typeof block.data === 'string'
+                ? block.data.replace(regex, '')
+                : '';
           }
 
           textBlocks.push(processedText);
@@ -880,7 +925,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
         const controller = new AbortController();
         reconnectAbortControllerRef.current = controller;
-        const isSuperseded = () => reconnectAbortControllerRef.current !== controller;
+        const isSuperseded = () =>
+          reconnectAbortControllerRef.current !== controller;
 
         try {
           const res = await fetch(`/api/reconnect/${lastMsg.backendId}`, {
@@ -1153,9 +1199,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
       const activeWp =
-        searchParams.get('waypoint') ||
-        waypointIdRef.current ||
-        waypointId;
+        searchParams.get('waypoint') || waypointIdRef.current || waypointId;
 
       if (activeWp) {
         handleSetWaypointId(activeWp);
@@ -1567,7 +1611,9 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
             mode: artifactOptions?.mode ?? activeDraft?.mode ?? null,
             kind: artifactOptions?.kind ?? activeDraft?.kind ?? null,
             targetFormat:
-              artifactOptions?.targetFormat ?? activeDraft?.targetFormat ?? null,
+              artifactOptions?.targetFormat ??
+              activeDraft?.targetFormat ??
+              null,
             tone: artifactOptions?.tone ?? activeDraft?.tone ?? null,
             clarificationPolicy:
               artifactOptions?.clarificationPolicy ??
@@ -1684,7 +1730,9 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           systemInstructions: localStorage.getItem('systemInstructions'),
           waypointId: effectiveWaypointId || undefined,
           artifactsEnabled: isArtifactsEnabled,
-          artifactOptions: isArtifactsEnabled ? mergedArtifactOptions : undefined,
+          artifactOptions: isArtifactsEnabled
+            ? mergedArtifactOptions
+            : undefined,
         }),
       });
 
@@ -1729,7 +1777,9 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         console.info('Message generation stream was disconnected or stopped.');
       } else {
         console.error('Error in sendMessage stream:', err);
-        toast.error(err?.message || 'Connection lost during message generation');
+        toast.error(
+          err?.message || 'Connection lost during message generation',
+        );
         setMessages((prev) =>
           prev.map((msg) => {
             if (msg.messageId === messageId && msg.status === 'answering') {
@@ -1816,28 +1866,21 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         ? activeBlock.data.question
         : undefined;
 
-    await sendMessage(
-      originalQuery,
-      undefined,
-      false,
-      undefined,
-      undefined,
-      {
-        targetArtifactId: clarifTargetId ?? null,
-        mode: clarifTargetMode ?? undefined,
-        targetFormat: clarifTargetFormat ?? undefined,
-        kind: clarifTargetKind ?? undefined,
-        skipClarification: true,
-        clarificationResponse:
-          status === 'answered'
-            ? {
-                question,
-                selectedOption,
-                customText,
-              }
-            : undefined,
-      },
-    );
+    await sendMessage(originalQuery, undefined, false, undefined, undefined, {
+      targetArtifactId: clarifTargetId ?? null,
+      mode: clarifTargetMode ?? undefined,
+      targetFormat: clarifTargetFormat ?? undefined,
+      kind: clarifTargetKind ?? undefined,
+      skipClarification: true,
+      clarificationResponse:
+        status === 'answered'
+          ? {
+              question,
+              selectedOption,
+              customText,
+            }
+          : undefined,
+    });
   };
 
   const saveMessageAsArtifact: ChatContext['saveMessageAsArtifact'] = async ({

@@ -40,7 +40,10 @@ const BatchQueryNavigator: React.FC<BatchQueryNavigatorProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
         setIsDropdownOpen(false);
       }
     };
@@ -105,12 +108,17 @@ const BatchQueryNavigator: React.FC<BatchQueryNavigatorProps> = ({
 
       {/* Query Selector & Step Controls (Shown in queries view) */}
       {viewMode === 'queries' && activeSection && (
-        <div className="flex-1 flex items-center justify-end space-x-2 min-w-0" ref={dropdownRef}>
+        <div
+          className="flex-1 flex items-center justify-end space-x-2 min-w-0"
+          ref={dropdownRef}
+        >
           {/* Previous Query Button */}
           <button
             type="button"
             disabled={activeQueryIndex <= 0 || isAiGenerating}
-            onClick={() => onSelectQueryIndex(Math.max(0, activeQueryIndex - 1))}
+            onClick={() =>
+              onSelectQueryIndex(Math.max(0, activeQueryIndex - 1))
+            }
             className="p-1.5 rounded-lg border border-light-200 dark:border-[#26201a] text-stone-600 dark:text-stone-300 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 transition"
             title="Previous Query"
           >
@@ -143,7 +151,10 @@ const BatchQueryNavigator: React.FC<BatchQueryNavigatorProps> = ({
                     type="text"
                     value={searchFilter}
                     onChange={(e) => setSearchFilter(e.target.value)}
-                    placeholder={t('scratchpad.searchQueryPlaceholder') || 'Search questions / topics...'}
+                    placeholder={
+                      t('scratchpad.searchQueryPlaceholder') ||
+                      'Search questions / topics...'
+                    }
                     className="w-full bg-transparent text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none"
                     autoFocus
                   />
@@ -180,7 +191,9 @@ const BatchQueryNavigator: React.FC<BatchQueryNavigatorProps> = ({
                               {item.body.slice(0, 70)}...
                             </div>
                           </div>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-[#b8864d] shrink-0 mt-0.5" />}
+                          {isSelected && (
+                            <Check className="w-3.5 h-3.5 text-[#b8864d] shrink-0 mt-0.5" />
+                          )}
                         </button>
                       );
                     })
@@ -204,7 +217,11 @@ const BatchQueryNavigator: React.FC<BatchQueryNavigatorProps> = ({
           <button
             type="button"
             disabled={activeQueryIndex >= sections.length - 1 || isAiGenerating}
-            onClick={() => onSelectQueryIndex(Math.min(sections.length - 1, activeQueryIndex + 1))}
+            onClick={() =>
+              onSelectQueryIndex(
+                Math.min(sections.length - 1, activeQueryIndex + 1),
+              )
+            }
             className="p-1.5 rounded-lg border border-light-200 dark:border-[#26201a] text-stone-600 dark:text-stone-300 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 transition"
             title="Next Query"
           >
@@ -217,4 +234,3 @@ const BatchQueryNavigator: React.FC<BatchQueryNavigatorProps> = ({
 };
 
 export default BatchQueryNavigator;
-

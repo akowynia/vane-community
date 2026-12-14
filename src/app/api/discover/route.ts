@@ -1,9 +1,6 @@
 export const dynamic = 'force-dynamic';
 
-import {
-  isValidCountryCode,
-  isValidTopic,
-} from '@/lib/discover/catalog';
+import { isValidCountryCode, isValidTopic } from '@/lib/discover/catalog';
 import { resolveDiscoverActor } from '@/lib/discover/auth';
 import { checkDiscoverRateLimit } from '@/lib/discover/rateLimit';
 import configManager from '@/lib/config';
@@ -35,7 +32,10 @@ export const GET = async (req: Request) => {
     }
 
     if (refresh) {
-      const rate = checkDiscoverRateLimit(actor.rateLimitKey, 'discover_refresh');
+      const rate = checkDiscoverRateLimit(
+        actor.rateLimitKey,
+        'discover_refresh',
+      );
       if (!rate.allowed) {
         return Response.json(
           {
@@ -87,5 +87,3 @@ export const GET = async (req: Request) => {
     );
   }
 };
-
-

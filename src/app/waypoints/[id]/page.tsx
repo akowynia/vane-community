@@ -47,7 +47,9 @@ import BatchSearchTrigger from '@/components/BatchSearch/BatchSearchTrigger';
 import BatchSearchModal from '@/components/BatchSearch/BatchSearchModal';
 import { useChat } from '@/lib/hooks/useChat';
 import CronList from '@/components/Crons/CronList';
-import CreateEditCronDialog, { CronItem } from '@/components/Crons/CreateEditCronDialog';
+import CreateEditCronDialog, {
+  CronItem,
+} from '@/components/Crons/CreateEditCronDialog';
 import { Plus, Calendar } from 'lucide-react';
 import { useBulkSelection } from '@/lib/hooks/useBulkSelection';
 import { BulkSelectionToolbar } from '@/components/BulkDelete/BulkSelectionToolbar';
@@ -83,7 +85,9 @@ const WaypointDetailPage = () => {
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [bulkChatConfirmMode, setBulkChatConfirmMode] = useState<'selected' | 'all' | null>(null);
+  const [bulkChatConfirmMode, setBulkChatConfirmMode] = useState<
+    'selected' | 'all' | null
+  >(null);
   const [isBulkDeletingChats, setIsBulkDeletingChats] = useState(false);
   const [isChatExportOpen, setIsChatExportOpen] = useState(false);
 
@@ -94,7 +98,9 @@ const WaypointDetailPage = () => {
     role: string;
     displayName?: string | null;
   } | null>(null);
-  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
+    'single',
+  );
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -123,7 +129,9 @@ const WaypointDetailPage = () => {
     if (!waypointId) return;
     setLoadingCrons(true);
     try {
-      const res = await fetch(`/api/crons?waypointId=${encodeURIComponent(waypointId)}`);
+      const res = await fetch(
+        `/api/crons?waypointId=${encodeURIComponent(waypointId)}`,
+      );
       if (res.ok) {
         const data = await res.json();
         setCrons(Array.isArray(data.crons) ? data.crons : []);
@@ -157,14 +165,23 @@ const WaypointDetailPage = () => {
         if (res.status === 404) {
           toast.error(t('waypoints.notFoundToast') || 'Space not found.');
         } else if (res.status === 401) {
-          toast.error(t('waypoints.loginRequiredToast') || 'Login is required for this space.');
+          toast.error(
+            t('waypoints.loginRequiredToast') ||
+              'Login is required for this space.',
+          );
         } else if (res.status === 403) {
-          toast.error(t('waypoints.noPermissionToast') || 'No permission for this private space.');
+          toast.error(
+            t('waypoints.noPermissionToast') ||
+              'No permission for this private space.',
+          );
         }
       }
     } catch (err) {
       console.error('Error fetching waypoint:', err);
-      toast.error(t('waypoints.loadErrorToast') || 'An error occurred while loading the waypoint.');
+      toast.error(
+        t('waypoints.loadErrorToast') ||
+          'An error occurred while loading the waypoint.',
+      );
     } finally {
       setLoading(false);
     }
@@ -185,7 +202,9 @@ const WaypointDetailPage = () => {
     setQuery('');
     resetChat();
     setWaypointId(waypointId, waypoint);
-    router.push(`/?waypoint=${encodeURIComponent(waypointId)}&q=${encodeURIComponent(trimmed)}`);
+    router.push(
+      `/?waypoint=${encodeURIComponent(waypointId)}&q=${encodeURIComponent(trimmed)}`,
+    );
   };
 
   const handleDeleteWaypoint = async () => {
@@ -195,14 +214,22 @@ const WaypointDetailPage = () => {
         method: 'DELETE',
       });
       if (res.ok) {
-        toast.success(t('waypoints.deleteSuccess') || 'Waypoint deleted successfully.');
+        toast.success(
+          t('waypoints.deleteSuccess') || 'Waypoint deleted successfully.',
+        );
         router.push('/waypoints');
       } else {
         const err = await res.json();
-        throw new Error(err?.message || t('waypoints.deleteErrorGeneric') || 'Error deleting');
+        throw new Error(
+          err?.message || t('waypoints.deleteErrorGeneric') || 'Error deleting',
+        );
       }
     } catch (err: any) {
-      toast.error(err?.message || t('waypoints.deleteErrorFallback') || 'Failed to delete the waypoint.');
+      toast.error(
+        err?.message ||
+          t('waypoints.deleteErrorFallback') ||
+          'Failed to delete the waypoint.',
+      );
     } finally {
       setIsDeleting(false);
       setDeleteDialogOpen(false);
@@ -243,7 +270,8 @@ const WaypointDetailPage = () => {
   });
 
   const handleBulkDeleteChatsConfirm = async () => {
-    const targetIds = bulkChatConfirmMode === 'all' ? selectableChatIds : selectedChatIdsList;
+    const targetIds =
+      bulkChatConfirmMode === 'all' ? selectableChatIds : selectedChatIdsList;
     if (targetIds.length === 0) return;
 
     setIsBulkDeletingChats(true);
@@ -339,7 +367,9 @@ const WaypointDetailPage = () => {
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#b8864d] to-[#d4a373] text-[#0c0a09] font-medium text-xs hover:brightness-110 transition shadow-sm"
         >
           <ArrowLeft size={14} />
-          <span>{t('waypoints.backToListOfSpaces') || 'Back to spaces list'}</span>
+          <span>
+            {t('waypoints.backToListOfSpaces') || 'Back to spaces list'}
+          </span>
         </Link>
       </div>
     );
@@ -364,13 +394,17 @@ const WaypointDetailPage = () => {
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#b8864d] to-[#d4a373] text-[#0c0a09] font-medium text-xs hover:brightness-110 transition shadow-sm"
         >
           <ArrowLeft size={14} />
-          <span>{t('waypoints.backToListOfSpaces') || 'Back to spaces list'}</span>
+          <span>
+            {t('waypoints.backToListOfSpaces') || 'Back to spaces list'}
+          </span>
         </Link>
       </div>
     );
   }
 
-  const hasMasterprompt = Boolean(waypoint.systemInstructions && waypoint.systemInstructions.trim());
+  const hasMasterprompt = Boolean(
+    waypoint.systemInstructions && waypoint.systemInstructions.trim(),
+  );
   const isGuest = instanceMode === 'multi' && !currentUser;
 
   return (
@@ -381,7 +415,10 @@ const WaypointDetailPage = () => {
           href="/waypoints"
           className="inline-flex items-center gap-2 text-xs font-medium text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 transition group"
         >
-          <ArrowLeft size={15} className="group-hover:-translate-x-0.5 transition-transform" />
+          <ArrowLeft
+            size={15}
+            className="group-hover:-translate-x-0.5 transition-transform"
+          />
           <span>{t('waypoints.backToWaypoints') || 'Back to waypoints'}</span>
         </Link>
       </div>
@@ -409,7 +446,9 @@ const WaypointDetailPage = () => {
                 )}
               </div>
               <p className="text-xs sm:text-sm text-black/60 dark:text-stone-400 mt-1.5 leading-relaxed max-w-2xl">
-                {waypoint.description || t('waypoints.noAdditionalDescription') || 'No additional description for this space.'}
+                {waypoint.description ||
+                  t('waypoints.noAdditionalDescription') ||
+                  'No additional description for this space.'}
               </p>
             </div>
           </div>
@@ -440,7 +479,10 @@ const WaypointDetailPage = () => {
           <div className="flex items-center justify-between mb-2.5">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#b8864d]">
               <Terminal size={15} />
-              <span>{t('waypoints.systemInstructions') || 'Masterprompt (System Instructions)'}</span>
+              <span>
+                {t('waypoints.systemInstructions') ||
+                  'Masterprompt (System Instructions)'}
+              </span>
             </div>
             <button
               onClick={() => setIsPromptExpanded(!isPromptExpanded)}
@@ -451,7 +493,11 @@ const WaypointDetailPage = () => {
                   ? t('waypoints.collapseLabel') || 'Collapse'
                   : t('waypoints.expandLabel') || 'Expand'}
               </span>
-              {isPromptExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              {isPromptExpanded ? (
+                <ChevronUp size={14} />
+              ) : (
+                <ChevronDown size={14} />
+              )}
             </button>
           </div>
 
@@ -472,7 +518,8 @@ const WaypointDetailPage = () => {
                       onClick={() => setIsEditDialogOpen(true)}
                       className="text-[#b8864d] not-italic font-sans font-medium text-xs hover:underline"
                     >
-                      {t('waypoints.addMasterpromptAction') || 'Add masterprompt'}
+                      {t('waypoints.addMasterpromptAction') ||
+                        'Add masterprompt'}
                     </button>
                   )}
                 </div>
@@ -526,7 +573,11 @@ const WaypointDetailPage = () => {
           <form
             onSubmit={handleStartChat}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              if (
+                e.key === 'Enter' &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
                 e.preventDefault();
                 handleStartChat(e);
               }
@@ -542,7 +593,9 @@ const WaypointDetailPage = () => {
                   minRows={2}
                   className="px-1 py-0.5 bg-transparent placeholder:text-[15px] placeholder:text-black/50 dark:placeholder:text-stone-500 text-sm text-black dark:text-stone-100 resize-none focus:outline-none w-full max-h-24 lg:max-h-36 xl:max-h-48"
                   placeholder={
-                    t('waypoints.askInSpacePlaceholder', { name: waypoint.name }) ||
+                    t('waypoints.askInSpacePlaceholder', {
+                      name: waypoint.name,
+                    }) ||
                     `Ask a question in "${waypoint.name}" (uses the active masterprompt)...`
                   }
                 />
@@ -594,7 +647,10 @@ const WaypointDetailPage = () => {
                     type="text"
                     value={chatSearch}
                     onChange={(e) => setChatSearch(e.target.value)}
-                    placeholder={t('waypoints.searchChats') || 'Search chats in this space...'}
+                    placeholder={
+                      t('waypoints.searchChats') ||
+                      'Search chats in this space...'
+                    }
                     className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-light-200 dark:border-[#282119] bg-light-primary dark:bg-[#14110e] text-xs text-black dark:text-stone-200 placeholder:text-black/40 dark:placeholder:text-stone-500 focus:outline-none focus:border-[#b8864d]/60 transition"
                   />
                 </div>
@@ -621,9 +677,13 @@ const WaypointDetailPage = () => {
             {/* Chats List */}
             {chats.length === 0 ? (
               <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-light-300 dark:border-[#282018] bg-light-secondary/30 dark:bg-[#110e0c]/40">
-                <MessageSquare size={32} className="mx-auto text-black/30 dark:text-stone-600 mb-2" />
+                <MessageSquare
+                  size={32}
+                  className="mx-auto text-black/30 dark:text-stone-600 mb-2"
+                />
                 <h3 className="text-sm font-semibold text-black dark:text-stone-200 mb-1">
-                  {t('waypoints.emptyChatsTitle') || 'No chats in this space yet'}
+                  {t('waypoints.emptyChatsTitle') ||
+                    'No chats in this space yet'}
                 </h3>
                 <p className="text-xs text-black/60 dark:text-stone-400 max-w-sm mx-auto">
                   {t('waypoints.emptyChatsDesc') ||
@@ -638,8 +698,12 @@ const WaypointDetailPage = () => {
             ) : (
               <div className="rounded-2xl border border-light-200 dark:border-[#251f19] overflow-hidden bg-light-primary dark:bg-[#14110e]">
                 {filteredChats.map((chat, index) => {
-                  const safeSources = Array.isArray(chat?.sources) ? chat.sources : [];
-                  const safeFiles = Array.isArray(chat?.files) ? chat.files : [];
+                  const safeSources = Array.isArray(chat?.sources)
+                    ? chat.sources
+                    : [];
+                  const safeFiles = Array.isArray(chat?.files)
+                    ? chat.files
+                    : [];
                   const isSelected = selectedChatIds.has(chat.id);
                   const canDelete = canDeleteChatItem(chat);
 
@@ -662,7 +726,9 @@ const WaypointDetailPage = () => {
                             : 'opacity-65 cursor-not-allowed'
                           : ''
                       } ${
-                        index !== filteredChats.length - 1 ? 'border-b border-light-200 dark:border-[#221c16]' : ''
+                        index !== filteredChats.length - 1
+                          ? 'border-b border-light-200 dark:border-[#221c16]'
+                          : ''
                       }`}
                     >
                       <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -671,9 +737,12 @@ const WaypointDetailPage = () => {
                             checked={isSelected}
                             disabled={!canDelete}
                             disabledTooltip={
-                              t('bulkDelete.notOwnerTooltip') || 'Only the owner or an administrator can delete this item.'
+                              t('bulkDelete.notOwnerTooltip') ||
+                              'Only the owner or an administrator can delete this item.'
                             }
-                            onToggle={(shiftKey) => toggleChatItem(chat.id, shiftKey)}
+                            onToggle={(shiftKey) =>
+                              toggleChatItem(chat.id, shiftKey)
+                            }
                             className="shrink-0"
                           />
                         )}
@@ -681,24 +750,42 @@ const WaypointDetailPage = () => {
                           {isChatSelectionMode ? (
                             <div
                               className="text-sm sm:text-base font-medium text-black dark:text-stone-100 line-clamp-1 block"
-                              title={chat.title || t('waypoints.untitledChat') || 'Untitled'}
+                              title={
+                                chat.title ||
+                                t('waypoints.untitledChat') ||
+                                'Untitled'
+                              }
                             >
-                              {chat.title || t('waypoints.untitledChat') || 'Untitled'}
+                              {chat.title ||
+                                t('waypoints.untitledChat') ||
+                                'Untitled'}
                             </div>
                           ) : (
                             <Link
                               href={`/c/${chat.id}`}
                               className="text-sm sm:text-base font-medium text-black dark:text-stone-100 group-hover:text-[#b8864d] transition line-clamp-1 block"
-                              title={chat.title || t('waypoints.untitledChat') || 'Untitled'}
+                              title={
+                                chat.title ||
+                                t('waypoints.untitledChat') ||
+                                'Untitled'
+                              }
                             >
-                              {chat.title || t('waypoints.untitledChat') || 'Untitled'}
+                              {chat.title ||
+                                t('waypoints.untitledChat') ||
+                                'Untitled'}
                             </Link>
                           )}
 
                           <div className="flex flex-wrap items-center gap-2.5 mt-1 text-[11px] text-black/55 dark:text-stone-400">
                             <span className="inline-flex items-center gap-1">
                               <Clock size={12} />
-                              {chat.createdAt ? formatTimeDifference(new Date(), chat.createdAt, locale) : ''}
+                              {chat.createdAt
+                                ? formatTimeDifference(
+                                    new Date(),
+                                    chat.createdAt,
+                                    locale,
+                                  )
+                                : ''}
                             </span>
 
                             {safeSources.length > 0 && (
@@ -760,7 +847,8 @@ const WaypointDetailPage = () => {
                 <Clock size={28} />
               </div>
               <h3 className="text-base sm:text-lg font-semibold text-black dark:text-stone-100">
-                {t('waypoints.cronsLoginRequiredTitle') || 'Schedules require login'}
+                {t('waypoints.cronsLoginRequiredTitle') ||
+                  'Schedules require login'}
               </h3>
               <p className="mt-2 text-xs sm:text-sm text-black/60 dark:text-stone-400 max-w-md leading-relaxed">
                 {t('waypoints.cronsLoginRequiredDesc') ||
@@ -811,7 +899,10 @@ const WaypointDetailPage = () => {
                   onRequireLogin={() => setIsLoginOpen(true)}
                   onCreateNew={() => setIsCreateCronOpen(true)}
                   showWaypointBadge={false}
-                  emptyTitle={t('waypoints.noSchedulesInSpaceTitle') || 'No schedules in this space'}
+                  emptyTitle={
+                    t('waypoints.noSchedulesInSpaceTitle') ||
+                    'No schedules in this space'
+                  }
                   emptyDesc={
                     t('waypoints.noSchedulesInSpaceDesc') ||
                     'Add a recurring task, and the AI model will regularly research this topic and create threads in this space.'
@@ -905,7 +996,8 @@ const WaypointDetailPage = () => {
               >
                 <DialogPanel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-light-primary dark:bg-[#14110f] border border-light-200 dark:border-[#2e261e] p-6 text-left align-middle shadow-2xl transition-all">
                   <DialogTitle className="text-base font-semibold text-black dark:text-stone-100">
-                    {t('waypoints.confirmDeleteTitle') || 'Are you sure you want to delete this waypoint?'}
+                    {t('waypoints.confirmDeleteTitle') ||
+                      'Are you sure you want to delete this waypoint?'}
                   </DialogTitle>
                   <p className="mt-2 text-xs text-black/60 dark:text-stone-400 leading-relaxed">
                     {t('waypoints.confirmDeleteDesc') ||
@@ -926,7 +1018,9 @@ const WaypointDetailPage = () => {
                       onClick={handleDeleteWaypoint}
                       className="px-4 py-2 text-xs font-medium rounded-xl bg-red-500 hover:bg-red-600 text-white transition active:scale-95 disabled:opacity-50"
                     >
-                      {isDeleting ? t('waypoints.deletingLabel') || 'Deleting...' : t('common.delete') || 'Delete'}
+                      {isDeleting
+                        ? t('waypoints.deletingLabel') || 'Deleting...'
+                        : t('common.delete') || 'Delete'}
                     </button>
                   </div>
                 </DialogPanel>

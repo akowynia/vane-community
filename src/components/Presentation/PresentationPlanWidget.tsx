@@ -79,7 +79,9 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
   disabled = false,
 }) => {
   const { t } = useTranslation();
-  const [expandedSlideIndex, setExpandedSlideIndex] = useState<number | null>(0);
+  const [expandedSlideIndex, setExpandedSlideIndex] = useState<number | null>(
+    0,
+  );
   const [draftPlan, setDraftPlan] = useState<PresentationPlanResult>(plan);
   const [newQuery, setNewQuery] = useState('');
 
@@ -93,7 +95,9 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
   const updateSlide = (index: number, patch: Partial<PlannedSlide>) => {
     setDraftPlan((prev) => ({
       ...prev,
-      slides: prev.slides.map((s, idx) => (idx === index ? { ...s, ...patch } : s)),
+      slides: prev.slides.map((s, idx) =>
+        idx === index ? { ...s, ...patch } : s,
+      ),
     }));
   };
 
@@ -128,10 +132,9 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
     const nextNum = slides.length + 1;
     const newSlide: PlannedSlide = {
       slideNumber: nextNum,
-      title: (t('presentation.topicNumberFallback') || 'Topic {number}').replace(
-        '{number}',
-        String(nextNum),
-      ),
+      title: (
+        t('presentation.topicNumberFallback') || 'Topic {number}'
+      ).replace('{number}', String(nextNum)),
       goal: 'Present concrete evidence and actionable takeaway',
       layout: 'split',
       visualType: 'cards',
@@ -173,14 +176,15 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
           </div>
           <div>
             <h4 className="text-sm font-bold text-stone-900 dark:text-white">
-              {t('presentation.slideOutlineTitle') || 'Presentation Outline (Slide Plan)'}
+              {t('presentation.slideOutlineTitle') ||
+                'Presentation Outline (Slide Plan)'}
             </h4>
             <p className="text-xs text-stone-500 dark:text-stone-400">
               {draftPlan.summary ||
-                (t('presentation.planOutlineFallback') || 'Outline ({count} slides)').replace(
-                  '{count}',
-                  String(slides.length),
-                )}
+                (
+                  t('presentation.planOutlineFallback') ||
+                  'Outline ({count} slides)'
+                ).replace('{count}', String(slides.length))}
             </p>
           </div>
         </div>
@@ -250,7 +254,9 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
                         <button
                           type="button"
                           onClick={() => removeSlide(idx)}
-                          title={t('presentation.planRemoveSlide') || 'Remove slide'}
+                          title={
+                            t('presentation.planRemoveSlide') || 'Remove slide'
+                          }
                           className="p-1 rounded hover:bg-red-500/10 text-stone-400 hover:text-red-500"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -260,7 +266,9 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
                   )}
                   <button
                     type="button"
-                    onClick={() => setExpandedSlideIndex(isExpanded ? null : idx)}
+                    onClick={() =>
+                      setExpandedSlideIndex(isExpanded ? null : idx)
+                    }
                     className="p-1 text-stone-400"
                   >
                     {isExpanded ? (
@@ -280,7 +288,9 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
                       <input
                         type="text"
                         value={slide.title}
-                        onChange={(e) => updateSlide(idx, { title: e.target.value })}
+                        onChange={(e) =>
+                          updateSlide(idx, { title: e.target.value })
+                        }
                         className="w-full px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#2b241d] bg-light-secondary dark:bg-[#120f0d] text-xs font-semibold text-stone-900 dark:text-stone-100 focus:outline-none focus:border-amber-500"
                       />
                       <div className="flex items-center space-x-2">
@@ -290,7 +300,9 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
                         <input
                           type="text"
                           value={slide.goal}
-                          onChange={(e) => updateSlide(idx, { goal: e.target.value })}
+                          onChange={(e) =>
+                            updateSlide(idx, { goal: e.target.value })
+                          }
                           className="flex-1 px-2.5 py-1 rounded-lg border border-light-200 dark:border-[#2b241d] bg-light-secondary dark:bg-[#120f0d] text-[11px] text-stone-700 dark:text-stone-300 focus:outline-none focus:border-amber-500"
                         />
                       </div>
@@ -332,7 +344,9 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
                       <span className="text-[11px] font-bold text-amber-500 uppercase tracking-wider">
                         {t('presentation.planGoalLabel') || 'Goal:'}
                       </span>
-                      <span className="text-[11px] text-stone-400">{slide.goal}</span>
+                      <span className="text-[11px] text-stone-400">
+                        {slide.goal}
+                      </span>
                     </div>
                   )}
 
@@ -343,15 +357,16 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
                     </div>
                   )}
 
-                  {Array.isArray(slide.keyPoints) && slide.keyPoints.length > 0 && (
-                    <ul className="list-disc list-inside space-y-1 text-[11px] text-stone-600 dark:text-stone-300">
-                      {slide.keyPoints.map((pt, pIdx) => (
-                        <li key={pIdx} className="line-clamp-2">
-                          {pt}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  {Array.isArray(slide.keyPoints) &&
+                    slide.keyPoints.length > 0 && (
+                      <ul className="list-disc list-inside space-y-1 text-[11px] text-stone-600 dark:text-stone-300">
+                        {slide.keyPoints.map((pt, pIdx) => (
+                          <li key={pIdx} className="line-clamp-2">
+                            {pt}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                 </div>
               )}
             </div>
@@ -366,7 +381,9 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
           className="mt-2.5 inline-flex items-center space-x-1.5 text-[11px] font-semibold text-amber-500 hover:text-amber-400 transition"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>{t('presentation.planAddSlide') || 'Add slide to outline'}</span>
+          <span>
+            {t('presentation.planAddSlide') || 'Add slide to outline'}
+          </span>
         </button>
       )}
 
@@ -375,7 +392,8 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
         <div className="flex items-center space-x-2 text-xs font-bold text-stone-800 dark:text-stone-200 mb-2">
           <Search className="w-3.5 h-3.5 text-amber-500" />
           <span>
-            {t('presentation.researchPlanTitle') || 'Research Query Plan (Deep Research)'}
+            {t('presentation.researchPlanTitle') ||
+              'Research Query Plan (Deep Research)'}
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -398,7 +416,10 @@ export const PresentationPlanWidget: React.FC<PresentationPlanWidgetProps> = ({
           ))}
         </div>
         {!disabled && (
-          <form onSubmit={addQuery} className="mt-2.5 flex items-center space-x-2">
+          <form
+            onSubmit={addQuery}
+            className="mt-2.5 flex items-center space-x-2"
+          >
             <input
               type="text"
               value={newQuery}

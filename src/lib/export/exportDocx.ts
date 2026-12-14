@@ -162,15 +162,18 @@ const escapeXml = (str: any): string => {
 
 const cleanMarkdownForDocx = (md: string): string => {
   if (!md) return '';
-  return md
-    .replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '')
-    .trim();
+  return md.replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '').trim();
 };
 
 const renderInlineRuns = (
   text: string,
   palette: DocxPalette,
-  baseProps: { color?: string; sz?: string; bold?: boolean; italic?: boolean } = {},
+  baseProps: {
+    color?: string;
+    sz?: string;
+    bold?: boolean;
+    italic?: boolean;
+  } = {},
 ): string => {
   const color = baseProps.color || palette.body;
   const sz = baseProps.sz || '22';
@@ -666,7 +669,9 @@ const markdownToDocxParagraphs = (
     // Blockquotes & GitHub Callouts
     if (trimmed.startsWith('>')) {
       const quoteText = trimmed.replace(/^>\s*/, '');
-      const calloutMatch = quoteText.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$/i);
+      const calloutMatch = quoteText.match(
+        /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$/i,
+      );
       if (calloutMatch) {
         const typeKey = calloutMatch[1].toUpperCase();
         const style = CALLOUT_STYLES[typeKey] || CALLOUT_STYLES.NOTE;
@@ -922,9 +927,9 @@ async function buildDocxZip(options: DocxExportOptions): Promise<JSZip> {
 
   const hasFormalMeta = Boolean(
     options.documentTypeLabel ||
-      options.documentNumber ||
-      options.reportingPeriod ||
-      options.organization,
+    options.documentNumber ||
+    options.reportingPeriod ||
+    options.organization,
   );
 
   // Document Cover / Master Header

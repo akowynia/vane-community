@@ -1,9 +1,6 @@
 import { eq, desc } from 'drizzle-orm';
 import db, { ensureDiscoverTables } from '@/lib/db';
-import {
-  discoverCustomSources,
-  discoverPreferences,
-} from '@/lib/db/schema';
+import { discoverCustomSources, discoverPreferences } from '@/lib/db/schema';
 import { searchSearxng, SearxngSearchResult } from '@/lib/searxng';
 import {
   buildGoogleNewsSearchRssUrl,
@@ -339,7 +336,11 @@ export const fetchCountryDiscoverFeed = async (params: {
 
   if (!params.refresh) {
     const cached = discoverCache.get(cacheKey);
-    if (cached && now - cached.timestamp < CACHE_TTL_MS && cached.blogs.length > 0) {
+    if (
+      cached &&
+      now - cached.timestamp < CACHE_TTL_MS &&
+      cached.blogs.length > 0
+    ) {
       return {
         blogs: cached.blogs,
         sourcesHealth: cached.sourcesHealth,
@@ -482,7 +483,10 @@ export const fetchCountryDiscoverFeed = async (params: {
   const hasUserDisabledAll =
     topicFilteredSources.length > 0 && enabledSources.length === 0;
 
-  if (!hasUserDisabledAll && collectedArticles.length < (mode === 'preview' ? 4 : 8)) {
+  if (
+    !hasUserDisabledAll &&
+    collectedArticles.length < (mode === 'preview' ? 4 : 8)
+  ) {
     try {
       const gNewsTopicUrl = buildGoogleNewsTopicRssUrl(
         params.topic,
@@ -618,7 +622,9 @@ export const executeCustomSearch = async (params: {
   );
 
   // Prefer actual articles over bare root homepages when enough articles exist
-  const nonHomepages = collected.filter((item) => !isLikelyHomepageUrl(item.url));
+  const nonHomepages = collected.filter(
+    (item) => !isLikelyHomepageUrl(item.url),
+  );
   const candidatePool = nonHomepages.length >= 4 ? nonHomepages : collected;
 
   return deduplicateAndDiversify(candidatePool, 18).map((article) => ({

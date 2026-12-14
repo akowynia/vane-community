@@ -77,7 +77,10 @@ interface BatchSearchContextType {
     forceRegenerate?: boolean,
     targetIndices?: number[],
   ) => Promise<void>;
-  regenerateBatchSearch: (retryOnlyErrors?: boolean, targetIndices?: number[]) => Promise<void>;
+  regenerateBatchSearch: (
+    retryOnlyErrors?: boolean,
+    targetIndices?: number[],
+  ) => Promise<void>;
   regenerateSingleQuery: (idx: number) => Promise<void>;
   pauseBatchSearch: () => void;
   resumeBatchSearch: () => void;
@@ -102,7 +105,9 @@ interface BatchSearchContextType {
   handleDeleteSelected: () => void;
   handleAddNewItem: () => void;
   handleApplySourcesToAll: (sourcesToApply: string[]) => void;
-  handleApplyOptimizationToAll: (mode: 'speed' | 'balanced' | 'quality') => void;
+  handleApplyOptimizationToAll: (
+    mode: 'speed' | 'balanced' | 'quality',
+  ) => void;
   handleApplyModelToAll: (providerId: string, modelKey: string) => void;
 
   // Computed metrics
@@ -344,14 +349,16 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
     };
 
     saveTimerRef.current = setTimeout(() => {
-      void savePersistedBatchSession(payload, storageScopeKey).then((result) => {
-        if (!result.saved && !hasWarnedStorageErrorRef.current) {
-          hasWarnedStorageErrorRef.current = true;
-          toast.error(
-            'Unable to persist batch search session in browser storage. Export your results to avoid data loss.',
-          );
-        }
-      });
+      void savePersistedBatchSession(payload, storageScopeKey).then(
+        (result) => {
+          if (!result.saved && !hasWarnedStorageErrorRef.current) {
+            hasWarnedStorageErrorRef.current = true;
+            toast.error(
+              'Unable to persist batch search session in browser storage. Export your results to avoid data loss.',
+            );
+          }
+        },
+      );
     }, 150);
 
     return () => {
@@ -508,7 +515,13 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         );
       }
     },
-    [defaultSources, defaultOptimization, defaultModelKey, defaultProviderId, t],
+    [
+      defaultSources,
+      defaultOptimization,
+      defaultModelKey,
+      defaultProviderId,
+      t,
+    ],
   );
 
   // Row manipulation handlers
@@ -668,7 +681,8 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         ? `${modelObj.modelName} (${modelObj.providerName})`
         : 'Default AI Model';
       toast.success(
-        t('batchSearch.setAllModel') || `Applied model ${label} to all queries.`,
+        t('batchSearch.setAllModel') ||
+          `Applied model ${label} to all queries.`,
       );
     },
     [availableModelsList, t],
@@ -948,7 +962,9 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
     async (retryOnlyErrors = false, targetIndices?: number[]) => {
       setItems((prev) =>
         prev.map((it, idx) => {
-          const isTarget = targetIndices ? targetIndices.includes(idx) : it.selected;
+          const isTarget = targetIndices
+            ? targetIndices.includes(idx)
+            : it.selected;
           if (isTarget) {
             return {
               ...it,
@@ -1035,10 +1051,16 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         const seenUrls = new Set<string>();
 
         items.forEach((item, itemIdx) => {
-          const itemSources = Array.isArray(item.sourcesList) ? item.sourcesList : [];
+          const itemSources = Array.isArray(item.sourcesList)
+            ? item.sourcesList
+            : [];
           itemSources.forEach((src: any) => {
             const url = (src?.metadata?.url || src?.url || '').trim();
-            const title = (src?.metadata?.title || src?.title || `Query ${item.number}`).trim();
+            const title = (
+              src?.metadata?.title ||
+              src?.title ||
+              `Query ${item.number}`
+            ).trim();
             const dedupKey = url
               ? url.toLowerCase()
               : `${title.toLowerCase()}-${itemIdx}`;
@@ -1107,7 +1129,8 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         if (res.ok) {
           const data = await res.json();
           toast.success(
-            t('batchSearch.savedToScratchpadSuccess') || 'Saved note to Scratchpad!',
+            t('batchSearch.savedToScratchpadSuccess') ||
+              'Saved note to Scratchpad!',
           );
           return data?.scratchpad || { id: data?.id };
         } else {
@@ -1197,7 +1220,8 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
 
       const hasMetaItems = Array.isArray(meta.items) && meta.items.length > 0;
       const hasContent =
-        typeof fullNote.content === 'string' && fullNote.content.trim().length > 0;
+        typeof fullNote.content === 'string' &&
+        fullNote.content.trim().length > 0;
 
       if (!hasMetaItems && !hasContent && fullNote.id) {
         try {
@@ -1228,7 +1252,8 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
       if (noteItems.length === 0 && fullNote.content) {
         const contentStr = fullNote.content as string;
         // Split by top-level item headers like '# Title [1]' or '# [1] Title' or '# 1. Title'
-        const sectionRegex = /(?:^|\n)(?:---\s*\n+)?(?=#\s+(?:\[\d+\]|.*?\[\d+\]|\d+\.))/;
+        const sectionRegex =
+          /(?:^|\n)(?:---\s*\n+)?(?=#\s+(?:\[\d+\]|.*?\[\d+\]|\d+\.))/;
         const rawSections = contentStr
           .split(sectionRegex)
           .map((s) => s.trim())
@@ -1302,8 +1327,7 @@ export const BatchSearchProvider: React.FC<{ children: ReactNode }> = ({
         setActiveTab('results');
         openModal();
         toast.success(
-          t('library.loadedIntoStudio') ||
-            'Loaded batch research into Studio!',
+          t('library.loadedIntoStudio') || 'Loaded batch research into Studio!',
         );
         return true;
       } else {

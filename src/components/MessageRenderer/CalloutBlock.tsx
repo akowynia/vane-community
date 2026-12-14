@@ -27,7 +27,8 @@ const CALLOUT_CONFIGS: Record<CalloutType, CalloutConfig> = {
     defaultTitle: 'Note',
     containerClass:
       'bg-blue-50/70 dark:bg-blue-950/25 border-blue-200 dark:border-blue-800/60 border-l-blue-500 dark:border-l-blue-400',
-    badgeClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/50',
+    badgeClass:
+      'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/50',
     iconClass: 'text-blue-500 dark:text-blue-400',
     titleClass: 'text-blue-900 dark:text-blue-200',
   },
@@ -36,7 +37,8 @@ const CALLOUT_CONFIGS: Record<CalloutType, CalloutConfig> = {
     defaultTitle: 'Tip',
     containerClass:
       'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/60 border-l-emerald-500 dark:border-l-emerald-400',
-    badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50',
+    badgeClass:
+      'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50',
     iconClass: 'text-emerald-500 dark:text-emerald-400',
     titleClass: 'text-emerald-900 dark:text-emerald-200',
   },
@@ -45,7 +47,8 @@ const CALLOUT_CONFIGS: Record<CalloutType, CalloutConfig> = {
     defaultTitle: 'Warning',
     containerClass:
       'bg-amber-50/80 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/60 border-l-amber-500 dark:border-l-amber-400',
-    badgeClass: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/50',
+    badgeClass:
+      'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/50',
     iconClass: 'text-amber-600 dark:text-amber-400',
     titleClass: 'text-amber-950 dark:text-amber-200',
   },
@@ -54,7 +57,8 @@ const CALLOUT_CONFIGS: Record<CalloutType, CalloutConfig> = {
     defaultTitle: 'Important',
     containerClass:
       'bg-purple-50/70 dark:bg-purple-950/25 border-purple-200 dark:border-purple-800/60 border-l-purple-500 dark:border-l-purple-400',
-    badgeClass: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800/50',
+    badgeClass:
+      'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800/50',
     iconClass: 'text-purple-500 dark:text-purple-400',
     titleClass: 'text-purple-900 dark:text-purple-200',
   },
@@ -63,13 +67,15 @@ const CALLOUT_CONFIGS: Record<CalloutType, CalloutConfig> = {
     defaultTitle: 'Caution',
     containerClass:
       'bg-rose-50/70 dark:bg-rose-950/25 border-rose-200 dark:border-rose-800/60 border-l-rose-500 dark:border-l-rose-400',
-    badgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50',
+    badgeClass:
+      'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50',
     iconClass: 'text-rose-500 dark:text-rose-400',
     titleClass: 'text-rose-900 dark:text-rose-200',
   },
 };
 
-const CALLOUT_REGEX = /^\s*\[!(NOTE|TIP|WARNING|IMPORTANT|CAUTION)\]\s*([\s\S]*)$/i;
+const CALLOUT_REGEX =
+  /^\s*\[!(NOTE|TIP|WARNING|IMPORTANT|CAUTION)\]\s*([\s\S]*)$/i;
 
 /**
  * Recursively inspect and strip the leading [!TYPE] marker from the react node tree
@@ -131,7 +137,9 @@ const extractCalloutData = (
   return { type: null, cleanContent: nodes };
 };
 
-const CalloutBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const CalloutBlock: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const { type, cleanContent } = extractCalloutData(children);
 
   if (!type) {

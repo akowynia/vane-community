@@ -5,6 +5,7 @@
 This document outlines the architectural design for integrating **Presenton** as an external Model Context Protocol (MCP) server within the platform, combined with an autonomous **Research-to-Presentation** pipeline.
 
 The goal is to allow users to request high-quality, fully editable presentation slide decks (`.pptx` and `.pdf`) generated directly from live web search and deep research. The system operates in a staged execution pattern:
+
 1. **Autonomous Web Research Phase**: Queries are executed via the search agent, gathering citations, statistics, facts, and structure.
 2. **Data Structuring & Synthesis Phase**: Research findings are distilled into a grounded, comprehensive slide deck outline.
 3. **MCP Presentation Generation Phase**: The structured data is transmitted to Presenton's MCP server via tool invocation (`generate_presentation`), returning a downloadable and editable presentation.
@@ -20,7 +21,7 @@ Presenton natively exposes a Model Context Protocol server over HTTP with Server
 ```mermaid
 flowchart TD
     User["User Prompt (e.g. 'Create presentation on Quantum Computing advances')"] --> AgentRouter["Agent Router / Presentation Mode"]
-    
+
     subgraph ResearchPhase["Stage 1: Search & Deep Research"]
         AgentRouter --> SearchAgent["Search & Researcher Agent"]
         SearchAgent --> MetaSearch["Meta-Search Engine (SearXNG)"]
@@ -51,6 +52,7 @@ flowchart TD
 ## 3. Communication and MCP Transport Configuration
 
 ### 3.1. Connection Details
+
 - **Transport Type**: `sse` (Streamable HTTP / SSE)
 - **Default Endpoint**: `http://presenton/mcp` (or host alias `http://localhost:5001/mcp`)
 - **Authentication**: Optional Bearer token / API key header via `Authorization: Bearer <API_KEY>`
@@ -63,7 +65,9 @@ flowchart TD
   - `get_job_status`: Poll async task progress until status is completed.
 
 ### 3.2. Preset Registration in MCP Settings
+
 To ensure simple configuration, a preset is registered in `MCP.tsx`:
+
 - **Preset Identifier**: `presenton`
 - **Name**: Presenton Presentation Server
 - **Transport**: `sse`
@@ -75,13 +79,17 @@ To ensure simple configuration, a preset is registered in `MCP.tsx`:
 ## 4. Staged Execution Workflow (Research-to-Deck)
 
 ### 4.1. Step 1: Research Execution
+
 When the user submits a prompt in Presentation Research mode:
+
 - The system generates 3 to 6 targeted search queries across configured web sources.
 - The `Researcher` agent gathers factual snippets, key quantitative figures, and authoritative publication references.
 - Results are filtered to remove promotional noise and verified against hallucinations.
 
 ### 4.2. Step 2: Payload Structuring
+
 Rather than sending a raw, unverified prompt to the presentation tool, the LLM constructs an evidence-backed presentation brief:
+
 - **Title & Executive Summary**
 - **Slide-by-Slide Blueprint**:
   - Slide header and narrative purpose.
@@ -90,7 +98,9 @@ Rather than sending a raw, unverified prompt to the presentation tool, the LLM c
   - Bibliography references with verifiable domain names.
 
 ### 4.3. Step 3: MCP Tool Call
+
 The platform dispatches an execution request through `MCPClientManager.callTool`:
+
 - Server: `presenton`
 - Tool: `generate_presentation`
 - Arguments:
@@ -103,7 +113,9 @@ The platform dispatches an execution request through `MCPClientManager.callTool`
   ```
 
 ### 4.4. Step 4: UI Presentation & Artifact Handling
+
 Upon completion:
+
 - The UI renders an interactive presentation card in the chat stream or Scratchpad.
 - Users receive direct download links for the `.pptx` (PowerPoint) and `.pdf` files.
 - An interactive bibliography panel allows verifying every claim made on the slides against original web citations.
@@ -115,12 +127,14 @@ Upon completion:
 The feature is protected under the **Beta Options** system to ensure stability and clean separation of concerns.
 
 ### 5.1. Feature Flag Definition
+
 - **Key**: `enablePresentonBeta`
 - **Scope**: `client`
 - **Default**: `false`
 - **Settings Category**: `Beta.tsx` (Laboratory Features)
 
 ### 5.2. UI Touchpoints
+
 1. **Settings > Beta Options**:
    - A dedicated toggle for "Presenton AI Presentations (MCP)".
    - Description highlighting live web research and direct `.pptx` generation.
@@ -143,7 +157,7 @@ services:
     image: ghcr.io/presenton/presenton:latest
     container_name: vane-presenton
     ports:
-      - "5001:80"
+      - '5001:80'
     volumes:
       - presenton-data:/app_data
     environment:
@@ -162,6 +176,7 @@ volumes:
 ```
 
 To run with Presenton enabled:
+
 ```bash
 docker compose --profile presenton up -d
 ```
@@ -305,4 +320,3 @@ All interface strings, tooltips, beta descriptions, and presentation options are
 2. **Fact-Grounded Slide Decks**: Solves the common problem of hallucinated presentation decks by grounding all content in meta-search queries.
 3. **Editable Outputs**: Produces native `.pptx` presentations that users can open, refine, and present in Microsoft PowerPoint, Keynote, or Google Slides.
 4. **Isolated Beta Access**: Allows opt-in experimentation without risking existing chat or Scratchpad workflows.
-

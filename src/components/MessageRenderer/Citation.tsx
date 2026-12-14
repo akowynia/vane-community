@@ -61,7 +61,10 @@ const Citation: React.FC<CitationProps> = ({
   }, [cleanHref, isFile]);
 
   const displayTitle =
-    title || (isFile ? t('chat.citationAttachedFile') || 'Attached file' : cleanDomain || cleanHref);
+    title ||
+    (isFile
+      ? t('chat.citationAttachedFile') || 'Attached file'
+      : cleanDomain || cleanHref);
 
   const handleMouseEnter = () => {
     if (resolvedIndex !== null && onHoverCitation) {
@@ -83,7 +86,7 @@ const Citation: React.FC<CitationProps> = ({
         'inline-flex items-center justify-center min-w-[1.25rem] h-4.5 px-1.5 rounded-md text-[11px] font-semibold align-super cursor-pointer transition-all duration-150 select-none ml-0.5',
         isHighlighted
           ? 'bg-amber-400 text-stone-950 ring-2 ring-amber-500 scale-110 shadow-sm font-extrabold'
-          : 'bg-light-secondary hover:bg-light-200 dark:bg-dark-secondary dark:hover:bg-dark-200 text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white border border-light-200/80 dark:border-dark-200/80'
+          : 'bg-light-secondary hover:bg-light-200 dark:bg-dark-secondary dark:hover:bg-dark-200 text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white border border-light-200/80 dark:border-dark-200/80',
       )}
     >
       {children}
@@ -155,4 +158,3 @@ const Citation: React.FC<CitationProps> = ({
 };
 
 export default Citation;
-

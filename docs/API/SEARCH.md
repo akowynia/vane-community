@@ -98,7 +98,7 @@ The API accepts a JSON object in the request body, where you define the enabled 
 }
 ```
 
-*Note: If `chatModel` or `embeddingModel` is omitted or model keys are provided without providerId, Vane automatically resolves active configured providers.*
+_Note: If `chatModel` or `embeddingModel` is omitted or model keys are provided without providerId, Vane automatically resolves active configured providers._
 
 ### Request Parameters
 
@@ -216,6 +216,7 @@ When running automation tools like **n8n** in Docker, calling `http://localhost:
 This is because `localhost` inside a Docker container refers to the container itself, not the host machine or other containers.
 
 #### Recommended URLs:
+
 - **Docker Desktop (macOS / Windows)**:
   `http://host.docker.internal:3000/api/search`
 - **Shared Docker Network (Docker Compose)**:
@@ -236,6 +237,7 @@ Vane automatically resolves models if you provide only the query, simple model n
 ```
 
 Or using provider names without knowing internal UUIDs:
+
 ```json
 {
   "query": "Explain quantum computing simply",
@@ -247,6 +249,7 @@ Or using provider names without knowing internal UUIDs:
 ```
 
 Or omit `chatModel` entirely to use the default active provider configured in Settings:
+
 ```json
 {
   "query": "Latest AI news",
@@ -255,5 +258,5 @@ Or omit `chatModel` entirely to use the default active provider configured in Se
 ```
 
 ### CORS & OPTIONS Preflight
-Cross-Origin Resource Sharing (CORS) is enabled with automatic preflight `OPTIONS` handling on all `/api/*` endpoints. You can trigger requests from browser web apps, n8n webhook nodes, or third-party frontends.
 
+Cross-Origin Resource Sharing (CORS) is enabled with automatic preflight `OPTIONS` handling on all `/api/*` endpoints. You can trigger requests from browser web apps, n8n webhook nodes, or third-party frontends.

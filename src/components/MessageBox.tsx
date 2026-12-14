@@ -62,9 +62,7 @@ const ThinkTagProcessor = ({
   children: React.ReactNode;
   thinkingEnded: boolean;
 }) => {
-  return (
-    <ThinkBox content={children} thinkingEnded={thinkingEnded} />
-  );
+  return <ThinkBox content={children} thinkingEnded={thinkingEnded} />;
 };
 
 const MessageBox = ({
@@ -102,7 +100,9 @@ const MessageBox = ({
     saveMessageAsArtifact,
   } = useChat();
   const { t } = useTranslation();
-  const [hoveredSourceIndex, setHoveredSourceIndex] = React.useState<number | null>(null);
+  const [hoveredSourceIndex, setHoveredSourceIndex] = React.useState<
+    number | null
+  >(null);
 
   const parsedMessage = section.parsedTextBlocks.join('\n\n');
   const speechMessage = section.speechMessage || '';
@@ -236,7 +236,13 @@ const MessageBox = ({
             )
             .map((researchBlock) => (
               <div key={researchBlock.id} className="flex flex-col space-y-2">
-                <ErrorBoundary fallback={<div className="text-xs text-black/50 dark:text-white/50">{t('chat.researchProgress', { count: 0, steps: '' })}</div>}>
+                <ErrorBoundary
+                  fallback={
+                    <div className="text-xs text-black/50 dark:text-white/50">
+                      {t('chat.researchProgress', { count: 0, steps: '' })}
+                    </div>
+                  }
+                >
                   <AssistantSteps
                     block={researchBlock}
                     status={section.message.status}
@@ -252,7 +258,8 @@ const MessageBox = ({
                 <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                 <div className="text-xs leading-relaxed">
                   <span className="font-semibold text-amber-950 dark:text-amber-100">
-                    {t('chat.tokenLimitReached') || 'Token budget limit reached'}
+                    {t('chat.tokenLimitReached') ||
+                      'Token budget limit reached'}
                   </span>
                   <p className="text-[11px] opacity-85 mt-0.5">
                     {tokenLimitWarning.message ||
@@ -533,11 +540,17 @@ const MessageBox = ({
                 ))}
 
                 {/* Telemetry metadata: Model, Duration, Tokens, Scraper & Search Engines */}
-                {(section.metrics || scraperEngines.length > 0 || searchEngines.length > 0) && (
+                {(section.metrics ||
+                  scraperEngines.length > 0 ||
+                  searchEngines.length > 0) && (
                   <div className="flex flex-wrap items-center gap-1.5 pt-3 pb-1 text-[11px] text-black/60 dark:text-stone-400">
                     {section.metrics?.modelKey && (
                       <span
-                        title={section.metrics.providerId ? `${t('statistics.providers') || 'Provider'}: ${section.metrics.providerId}` : undefined}
+                        title={
+                          section.metrics.providerId
+                            ? `${t('statistics.providers') || 'Provider'}: ${section.metrics.providerId}`
+                            : undefined
+                        }
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-light-200/80 dark:bg-[#181513] border border-light-300/60 dark:border-[#2b241d] text-black/80 dark:text-stone-300 shadow-sm"
                       >
                         <Cpu size={12} className="text-[#b8864d]" />
@@ -546,34 +559,36 @@ const MessageBox = ({
                         </span>
                       </span>
                     )}
-                    {section.metrics?.durationMs !== undefined && section.metrics.durationMs > 0 && (
-                      <span
-                        title={t('statistics.duration') || 'Duration'}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-light-200/80 dark:bg-[#181513] border border-light-300/60 dark:border-[#2b241d] text-black/70 dark:text-stone-300 shadow-sm"
-                      >
-                        <Clock size={12} className="text-stone-400" />
-                        <span className="font-mono text-[10.5px]">
-                          {(section.metrics.durationMs / 1000).toFixed(1)}s
+                    {section.metrics?.durationMs !== undefined &&
+                      section.metrics.durationMs > 0 && (
+                        <span
+                          title={t('statistics.duration') || 'Duration'}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-light-200/80 dark:bg-[#181513] border border-light-300/60 dark:border-[#2b241d] text-black/70 dark:text-stone-300 shadow-sm"
+                        >
+                          <Clock size={12} className="text-stone-400" />
+                          <span className="font-mono text-[10.5px]">
+                            {(section.metrics.durationMs / 1000).toFixed(1)}s
+                          </span>
                         </span>
-                      </span>
-                    )}
-                    {section.metrics?.totalTokens !== undefined && section.metrics.totalTokens > 0 && (
-                      <span
-                        title={
-                          t('chat.tokensBreakdown', {
-                            prompt: section.metrics.promptTokens || 0,
-                            completion: section.metrics.completionTokens || 0,
-                          }) ||
-                          `Tokens used (Prompt: ${section.metrics.promptTokens || 0}, Response: ${section.metrics.completionTokens || 0})`
-                        }
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-light-200/80 dark:bg-[#181513] border border-light-300/60 dark:border-[#2b241d] text-black/70 dark:text-stone-300 shadow-sm"
-                      >
-                        <Zap size={12} className="text-amber-500" />
-                        <span className="font-mono text-[10.5px]">
-                          {section.metrics.totalTokens} tok.
+                      )}
+                    {section.metrics?.totalTokens !== undefined &&
+                      section.metrics.totalTokens > 0 && (
+                        <span
+                          title={
+                            t('chat.tokensBreakdown', {
+                              prompt: section.metrics.promptTokens || 0,
+                              completion: section.metrics.completionTokens || 0,
+                            }) ||
+                            `Tokens used (Prompt: ${section.metrics.promptTokens || 0}, Response: ${section.metrics.completionTokens || 0})`
+                          }
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-light-200/80 dark:bg-[#181513] border border-light-300/60 dark:border-[#2b241d] text-black/70 dark:text-stone-300 shadow-sm"
+                        >
+                          <Zap size={12} className="text-amber-500" />
+                          <span className="font-mono text-[10.5px]">
+                            {section.metrics.totalTokens} tok.
+                          </span>
                         </span>
-                      </span>
-                    )}
+                      )}
 
                     {scraperEngines.map((engine, idx) => {
                       const isMcp = engine.includes('(MCP)');
@@ -611,7 +626,10 @@ const MessageBox = ({
                     {mcpFallbacks.map((fb, idx) => (
                       <span
                         key={`mcp-fb-${idx}`}
-                        title={t('chat.mcpScraperFallback') || 'MCP scraper encountered an error and fell back to built-in extractor'}
+                        title={
+                          t('chat.mcpScraperFallback') ||
+                          'MCP scraper encountered an error and fell back to built-in extractor'
+                        }
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 shadow-sm"
                       >
                         <AlertTriangle size={12} className="text-amber-500" />
@@ -628,7 +646,8 @@ const MessageBox = ({
                       >
                         <Search size={12} className="text-stone-400" />
                         <span className="font-mono text-[10.5px]">
-                          {searchEngines.slice(0, 3).join(', ')}{searchEngines.length > 3 ? '...' : ''}
+                          {searchEngines.slice(0, 3).join(', ')}
+                          {searchEngines.length > 3 ? '...' : ''}
                         </span>
                       </span>
                     )}
@@ -657,7 +676,8 @@ const MessageBox = ({
                           type="button"
                           onClick={() =>
                             saveMessageAsArtifact({
-                              title: section.message.query.slice(0, 60) || 'Note',
+                              title:
+                                section.message.query.slice(0, 60) || 'Note',
                               kind: 'note',
                               content: parsedMessage,
                             })
@@ -677,8 +697,7 @@ const MessageBox = ({
                           openFlashcardsEditor(section.message.messageId)
                         }
                         title={
-                          t('flashcards.makeFlashcardsBtn') ||
-                          'Make Flashcards'
+                          t('flashcards.makeFlashcardsBtn') || 'Make Flashcards'
                         }
                         className="p-2 text-black/70 dark:text-white/70 rounded-full hover:bg-light-secondary dark:hover:bg-dark-secondary transition duration-200 hover:text-[#b8864d] dark:hover:text-[#d4a373]"
                       >

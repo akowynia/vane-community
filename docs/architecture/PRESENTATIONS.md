@@ -44,6 +44,7 @@ flowchart TD
 ## 3. Assertion-Evidence Content Model & 16:9 Multi-Layout System
 
 Slides follow an **Assertion-Evidence** design rather than document prose dumps:
+
 - **Action Titles**: Every slide heading states a concrete thesis or insight rather than a generic topic label.
 - **Scannable Slide Budget**: On-slide text stays concise (45–90 words) while full presenter context, transitions, and nuance live in `<!-- speaker: ... -->` speaker notes.
 - **Dedicated 16:9 Layouts** (via `<!-- layout: ... -->` or automatic structural inference):
@@ -100,6 +101,7 @@ Slides follow an **Assertion-Evidence** design rather than document prose dumps:
 ## 5. OpenXML PowerPoint (`.pptx`) Export
 
 The OpenXML exporter generates 16:9 PresentationML archives via `JSZip` with:
+
 - **No Duplicate Cover Slide**: When Slide 1 uses the `hero` layout, it becomes the native title slide directly rather than prepending a redundant synthetic cover.
 - **Vector Charts & Visual Shapes**: Charts render as proportional grouped vector bar or breakdown shapes; `kpi_grid`, `process_flow`, `comparison`, `cards`, and Mermaid flow summaries render as native styled shapes alongside native OOXML tables.
 - **Rich Inline Formatting & Overflow Protection**: Preserves `**bold**` and `*italic*` runs in OOXML paragraphs and applies `normAutofit` so content never collides with slide footers.

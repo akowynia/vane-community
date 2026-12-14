@@ -34,7 +34,11 @@ export class PresentonEngine {
       publishedDate?: string;
     }> = [];
     const visitedUrls = new Set<string>();
-    const collectedSnippets: Array<{ title: string; url: string; text: string }> = [];
+    const collectedSnippets: Array<{
+      title: string;
+      url: string;
+      text: string;
+    }> = [];
 
     // Phase 1: Web Research & Discovery
     const isPolish =
@@ -42,7 +46,7 @@ export class PresentonEngine {
       /[ąćęłńóśźż]/i.test(topic) ||
       /\b(prezentacj|polsk|blogu|zrób|utwórz)\b/i.test(topic);
 
-    const targetLang = isPolish ? 'pl' : (options.language || 'en');
+    const targetLang = isPolish ? 'pl' : options.language || 'en';
 
     const searchQueries = isPolish
       ? [
@@ -86,7 +90,10 @@ export class PresentonEngine {
           });
         }
       } catch (searchErr) {
-        console.warn(`[PresentonEngine] Search query "${query}" failed:`, searchErr);
+        console.warn(
+          `[PresentonEngine] Search query "${query}" failed:`,
+          searchErr,
+        );
       }
     }
 
@@ -150,7 +157,10 @@ Format your response in clean Markdown with clear headings for each slide.`;
       });
       synthesizedDeck = llmRes.content || '';
     } catch (genErr) {
-      console.warn('[PresentonEngine] Outline synthesis failed, fallback to raw notes:', genErr);
+      console.warn(
+        '[PresentonEngine] Outline synthesis failed, fallback to raw notes:',
+        genErr,
+      );
       synthesizedDeck = `## Presentation Outline: ${topic}\n\n* Research completed across ${allSources.length} sources.`;
     }
 
@@ -225,7 +235,9 @@ Format your response in clean Markdown with clear headings for each slide.`;
           } catch {}
 
           if (taskId) {
-            const hasStatusTool = tools.some((t) => t.name === 'get_job_status');
+            const hasStatusTool = tools.some(
+              (t) => t.name === 'get_job_status',
+            );
             if (hasStatusTool) {
               session.emit('data', {
                 type: 'generating',
@@ -239,7 +251,11 @@ Format your response in clean Markdown with clear headings for each slide.`;
               let jobFinished = false;
               let lastPresentationId: string | null = null;
 
-              while (attempts < maxAttempts && !jobFinished && !options.signal?.aborted) {
+              while (
+                attempts < maxAttempts &&
+                !jobFinished &&
+                !options.signal?.aborted
+              ) {
                 await new Promise((r) => setTimeout(r, 5000));
                 attempts++;
 
@@ -268,7 +284,9 @@ Format your response in clean Markdown with clear headings for each slide.`;
                     const created = statusData.data?.created_slides;
                     const remaining = statusData.data?.remaining_slides;
                     const progressCount =
-                      created !== undefined && remaining !== undefined && created + remaining > 0
+                      created !== undefined &&
+                      remaining !== undefined &&
+                      created + remaining > 0
                         ? ` (${created}/${created + remaining})`
                         : '';
 
@@ -286,12 +304,22 @@ Format your response in clean Markdown with clear headings for each slide.`;
                       const rawEditPath = statusData.data?.edit_path || '';
                       const hostBase = 'http://localhost:5001';
 
-                      const downloadLink = rawPath.replace(/^https?:\/\/presenton(?::\d+)?/, hostBase).startsWith('http')
-                        ? rawPath.replace(/^https?:\/\/presenton(?::\d+)?/, hostBase)
+                      const downloadLink = rawPath
+                        .replace(/^https?:\/\/presenton(?::\d+)?/, hostBase)
+                        .startsWith('http')
+                        ? rawPath.replace(
+                            /^https?:\/\/presenton(?::\d+)?/,
+                            hostBase,
+                          )
                         : `${hostBase}${rawPath}`;
 
-                      const editorLink = rawEditPath.replace(/^https?:\/\/presenton(?::\d+)?/, hostBase).startsWith('http')
-                        ? rawEditPath.replace(/^https?:\/\/presenton(?::\d+)?/, hostBase)
+                      const editorLink = rawEditPath
+                        .replace(/^https?:\/\/presenton(?::\d+)?/, hostBase)
+                        .startsWith('http')
+                        ? rawEditPath.replace(
+                            /^https?:\/\/presenton(?::\d+)?/,
+                            hostBase,
+                          )
                         : `${hostBase}${rawEditPath}`;
 
                       mcpDetails = isPolish
@@ -300,14 +328,19 @@ Format your response in clean Markdown with clear headings for each slide.`;
                     } else if (statusData.status === 'error') {
                       jobFinished = true;
                       const errorMsg =
-                        statusData.error?.detail || statusData.message || 'Generation failed in Presenton';
+                        statusData.error?.detail ||
+                        statusData.message ||
+                        'Generation failed in Presenton';
                       mcpDetails = isPolish
                         ? `⚠️ **Błąd silnika Presenton:** \`${errorMsg}\`\n\nMożesz dostosować model LLM w pliku \`docker-compose.yaml\` lub w interfejsie Presenton pod adresem [http://localhost:5001](http://localhost:5001).`
                         : `⚠️ **Presenton Engine Error:** \`${errorMsg}\`\n\nYou can configure or adjust the LLM provider in \`docker-compose.yaml\` or directly in the Presenton Web UI at [http://localhost:5001](http://localhost:5001).`;
                     }
                   }
                 } catch (pollErr) {
-                  console.warn('[PresentonEngine] Error polling job status:', pollErr);
+                  console.warn(
+                    '[PresentonEngine] Error polling job status:',
+                    pollErr,
+                  );
                 }
               }
 
@@ -335,7 +368,10 @@ Format your response in clean Markdown with clear headings for each slide.`;
         }
       }
     } catch (mcpErr) {
-      console.warn('[PresentonEngine] Presenton MCP tool call failed or server not reached:', mcpErr);
+      console.warn(
+        '[PresentonEngine] Presenton MCP tool call failed or server not reached:',
+        mcpErr,
+      );
     }
 
     // Phase 4: Construct final user-facing response
@@ -402,4 +438,3 @@ ${synthesizedDeck}
 
 export const presentonEngine = new PresentonEngine();
 export default presentonEngine;
-

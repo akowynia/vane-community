@@ -126,13 +126,21 @@ export async function handleMCPRequest(request: {
               id,
               result: {
                 isError: true,
-                content: [{ type: 'text', text: 'Missing required argument: query' }],
+                content: [
+                  { type: 'text', text: 'Missing required argument: query' },
+                ],
               },
             };
           }
 
           const categories = Array.isArray(args.sources)
-            ? args.sources.map((s: string) => (s === 'academic' ? 'science' : s === 'discussions' ? 'social media' : 'general'))
+            ? args.sources.map((s: string) =>
+                s === 'academic'
+                  ? 'science'
+                  : s === 'discussions'
+                    ? 'social media'
+                    : 'general',
+              )
             : ['general'];
 
           const searchRes = await searchSearxng(query, { categories });
@@ -168,7 +176,9 @@ export async function handleMCPRequest(request: {
               id,
               result: {
                 isError: true,
-                content: [{ type: 'text', text: 'Missing required argument: url' }],
+                content: [
+                  { type: 'text', text: 'Missing required argument: url' },
+                ],
               },
             };
           }
@@ -180,7 +190,12 @@ export async function handleMCPRequest(request: {
               id,
               result: {
                 isError: true,
-                content: [{ type: 'text', text: `Scraping error: ${scrapeResult.error}` }],
+                content: [
+                  {
+                    type: 'text',
+                    text: `Scraping error: ${scrapeResult.error}`,
+                  },
+                ],
               },
             };
           }
@@ -207,20 +222,32 @@ export async function handleMCPRequest(request: {
               id,
               result: {
                 isError: true,
-                content: [{ type: 'text', text: 'Missing required argument: query' }],
+                content: [
+                  { type: 'text', text: 'Missing required argument: query' },
+                ],
               },
             };
           }
 
           // Initial multi-category search
           const [webRes, sciRes] = await Promise.all([
-            searchSearxng(query, { categories: ['general'] }).catch(() => ({ results: [] })),
-            searchSearxng(query, { categories: ['science'] }).catch(() => ({ results: [] })),
+            searchSearxng(query, { categories: ['general'] }).catch(() => ({
+              results: [],
+            })),
+            searchSearxng(query, { categories: ['science'] }).catch(() => ({
+              results: [],
+            })),
           ]);
 
-          const combined = [...(webRes.results || []).slice(0, 5), ...(sciRes.results || []).slice(0, 4)];
+          const combined = [
+            ...(webRes.results || []).slice(0, 5),
+            ...(sciRes.results || []).slice(0, 4),
+          ];
           const findings = combined
-            .map((r, i) => `### Source [${i + 1}]: ${r.title}\nLink: ${r.url}\n${r.content || ''}`)
+            .map(
+              (r, i) =>
+                `### Source [${i + 1}]: ${r.title}\nLink: ${r.url}\n${r.content || ''}`,
+            )
             .join('\n\n');
 
           const responseText = `## Deep Research Synthesis for: "${query}"\n\n### Discovered Findings:\n\n${findings || 'No sources discovered.'}`;
@@ -248,7 +275,12 @@ export async function handleMCPRequest(request: {
           id,
           result: {
             isError: true,
-            content: [{ type: 'text', text: `Tool execution failed: ${err?.message || err}` }],
+            content: [
+              {
+                type: 'text',
+                text: `Tool execution failed: ${err?.message || err}`,
+              },
+            ],
           },
         };
       }
@@ -266,4 +298,3 @@ export async function handleMCPRequest(request: {
     }
   }
 }
-

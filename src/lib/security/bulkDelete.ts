@@ -8,7 +8,10 @@ const bulkDeletePayloadSchema = z.object({
   ids: z
     .array(z.string().trim().min(1, 'Identifier cannot be empty').max(200))
     .min(1, 'At least one identifier is required')
-    .max(MAX_BULK_DELETE_IDS, `Maximum ${MAX_BULK_DELETE_IDS} items can be deleted at once`),
+    .max(
+      MAX_BULK_DELETE_IDS,
+      `Maximum ${MAX_BULK_DELETE_IDS} items can be deleted at once`,
+    ),
 });
 
 /**
@@ -100,4 +103,3 @@ export function canDeleteOwnedEntity(params: {
   }
   return false;
 }
-

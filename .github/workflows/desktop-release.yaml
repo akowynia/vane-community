@@ -21,6 +21,11 @@ concurrency:
 jobs:
   build-desktop:
     name: Build Desktop App (${{ matrix.os }} / ${{ matrix.variant }})
+    # Honor the `variant` dispatch input; release events build every variant.
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      inputs.variant == 'all' ||
+      inputs.variant == matrix.variant
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -60,6 +65,29 @@ jobs:
         with:
           node-version: 22
 
+      - name: Resolve Build Version Override
+        id: version
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.release_version }}" ]; then
+            version="${{ inputs.release_version }}"
+          elif [ "${{ github.event_name }}" = "release" ]; then
+            version="${{ github.event.release.tag_name }}"
+            version="${version#v}"
+          else
+            version=""
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      # Applied before `yarn build` so NEXT_PUBLIC_VERSION and electron-builder
+      # both pick up the overridden version.
+      - name: Apply Version Override
+        if: steps.version.outputs.version != ''
+        shell: bash
+        run: |
+          npm version "${{ steps.version.outputs.version }}" \
+            --no-git-tag-version --allow-same-version
+
       - name: Setup uv (for full SearXNG variant)
         if: matrix.variant == 'full'
         uses: astral-sh/setup-uv@v5
@@ -83,10 +111,11 @@ jobs:
           VANE_DESKTOP_BUILD_MODE: dist
 
       - name: Package Desktop Executables
-        run: npx electron-builder --config electron-builder.config.cjs ${{ matrix.target_flag }}
+        # --publish never: publishing is handled explicitly below; without it
+        # electron-builder may attempt an auto-release when GH_TOKEN is present.
+        run: npx electron-builder --config electron-builder.config.cjs ${{ matrix.target_flag }} --publish never
         env:
           VANE_DESKTOP_VARIANT: ${{ matrix.variant }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload Desktop Artifacts
         uses: actions/upload-artifact@v4
@@ -94,3 +123,25 @@ jobs:
           name: ${{ matrix.artifact_name }}
           path: ${{ matrix.output_pattern }}
           if-no-files-found: warn
+
+      - name: Attach Desktop Artifacts to GitHub Release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=()
+          while IFS= read -r pattern; do
+            [ -z "$pattern" ] && continue
+            for file in $pattern; do
+              files+=("$file")
+            done
+          done <<'PATTERNS'
+          ${{ matrix.output_pattern }}
+          PATTERNS
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No desktop artifacts matched the output patterns; skipping release upload."
+            exit 0
+          fi
+          gh release upload "${{ github.event.release.tag_name }}" "${files[@]}" --clobber

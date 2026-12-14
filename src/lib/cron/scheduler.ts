@@ -62,12 +62,18 @@ class CronScheduler {
       });
 
       if (dueJobs && dueJobs.length > 0) {
-        console.log(`[CronScheduler] Found ${dueJobs.length} due cron job(s) to execute.`);
+        console.log(
+          `[CronScheduler] Found ${dueJobs.length} due cron job(s) to execute.`,
+        );
 
         for (const job of dueJobs) {
           // If nextRunAt is null, populate it or run it if newly created
           if (!job.nextRunAt) {
-            const calculatedNext = computeNextRun(job.schedule, now, job.timezone || 'UTC');
+            const calculatedNext = computeNextRun(
+              job.schedule,
+              now,
+              job.timezone || 'UTC',
+            );
             if (calculatedNext) {
               await db
                 .update(waypointCrons)
@@ -81,9 +87,14 @@ class CronScheduler {
           }
 
           // Execute due job asynchronously
-          console.log(`[CronScheduler] Executing cron job: "${job.name}" (${job.id})...`);
+          console.log(
+            `[CronScheduler] Executing cron job: "${job.name}" (${job.id})...`,
+          );
           executeCronJob(job.id).catch((err) => {
-            console.error(`[CronScheduler] Error in executeCronJob for ${job.id}:`, err);
+            console.error(
+              `[CronScheduler] Error in executeCronJob for ${job.id}:`,
+              err,
+            );
           });
         }
       }
@@ -100,7 +111,8 @@ const globalForScheduler = globalThis as unknown as {
   cronScheduler?: CronScheduler;
 };
 
-export const scheduler = globalForScheduler.cronScheduler || new CronScheduler();
+export const scheduler =
+  globalForScheduler.cronScheduler || new CronScheduler();
 
 if (process.env.NODE_ENV !== 'production') {
   globalForScheduler.cronScheduler = scheduler;

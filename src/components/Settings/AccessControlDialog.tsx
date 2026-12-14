@@ -81,9 +81,9 @@ export const AccessControlDialog = ({
   initialTab?: 'users' | 'models' | 'limits' | 'security';
 }) => {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'users' | 'models' | 'limits' | 'security'>(
-    initialTab || 'users',
-  );
+  const [activeTab, setActiveTab] = useState<
+    'users' | 'models' | 'limits' | 'security'
+  >(initialTab || 'users');
 
   useEffect(() => {
     if (initialTab) {
@@ -93,7 +93,9 @@ export const AccessControlDialog = ({
   const [loading, setLoading] = useState(true);
   const [usersList, setUsersList] = useState<UserItem[]>([]);
   const [providers, setProviders] = useState<ProviderOption[]>([]);
-  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
+    'single',
+  );
   const [exposeToNetwork, setExposeToNetwork] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserItem | null>(null);
 
@@ -119,9 +121,13 @@ export const AccessControlDialog = ({
       }
     >
   >({});
-  const [modelAccessScope, setModelAccessScope] = useState<'global' | 'user'>('global');
+  const [modelAccessScope, setModelAccessScope] = useState<'global' | 'user'>(
+    'global',
+  );
   const [selectedModelUserId, setSelectedModelUserId] = useState<string>('');
-  const [openModelLimitKey, setOpenModelLimitKey] = useState<string | null>(null);
+  const [openModelLimitKey, setOpenModelLimitKey] = useState<string | null>(
+    null,
+  );
   const [isSavingModelAccess, setIsSavingModelAccess] = useState(false);
 
   // Solo mode admin password state
@@ -136,7 +142,8 @@ export const AccessControlDialog = ({
   const [newRole, setNewRole] = useState<'admin' | 'member'>('member');
 
   // Network exposure password prompt state
-  const [showNetworkPasswordModal, setShowNetworkPasswordModal] = useState(false);
+  const [showNetworkPasswordModal, setShowNetworkPasswordModal] =
+    useState(false);
   const [networkAdminPassword, setNetworkAdminPassword] = useState('');
   const [hasAdminPassword, setHasAdminPassword] = useState(false);
 
@@ -145,7 +152,8 @@ export const AccessControlDialog = ({
   const [setupAdminUsername, setSetupAdminUsername] = useState('');
   const [setupAdminPassword, setSetupAdminPassword] = useState('');
   const [setupConfirmPassword, setSetupConfirmPassword] = useState('');
-  const [isSubmittingMultiUserSetup, setIsSubmittingMultiUserSetup] = useState(false);
+  const [isSubmittingMultiUserSetup, setIsSubmittingMultiUserSetup] =
+    useState(false);
 
   // Authentication error state
   const [authError, setAuthError] = useState<string | null>(null);
@@ -162,8 +170,8 @@ export const AccessControlDialog = ({
         const errData = await configRes.json().catch(() => ({}));
         setAuthError(
           errData.message ||
-          t('auth.loginRequiredAdmin') ||
-          'Access to this panel requires logging in as an administrator.',
+            t('auth.loginRequiredAdmin') ||
+            'Access to this panel requires logging in as an administrator.',
         );
         return;
       }
@@ -185,9 +193,10 @@ export const AccessControlDialog = ({
               }
             }
           })
-          .catch(() => { });
+          .catch(() => {});
 
-        const gl = configValues.globalLimits || configValues.guestSettings || {};
+        const gl =
+          configValues.globalLimits || configValues.guestSettings || {};
         setGlobalLimits({
           tokenLimit5h: gl.tokenLimit5h ?? null,
           tokenLimitWeekly: gl.tokenLimitWeekly ?? null,
@@ -196,8 +205,14 @@ export const AccessControlDialog = ({
           qualityModeMaxTokens: gl.qualityModeMaxTokens ?? 75000,
         });
 
-        setDisabledModels(Array.isArray(configValues.disabledModels) ? configValues.disabledModels : []);
-        setGlobalModelLimits(gl.modelLimits || configValues.globalLimits?.modelLimits || {});
+        setDisabledModels(
+          Array.isArray(configValues.disabledModels)
+            ? configValues.disabledModels
+            : [],
+        );
+        setGlobalModelLimits(
+          gl.modelLimits || configValues.globalLimits?.modelLimits || {},
+        );
       }
 
       // Fetch Users
@@ -207,8 +222,12 @@ export const AccessControlDialog = ({
         const uList: UserItem[] = usersData.users || [];
         setUsersList(uList);
         if (uList.length > 0) {
-          setSelectedUser((prev) => (prev ? uList.find((u) => u.id === prev.id) || uList[0] : uList[0]));
-          setSelectedModelUserId((prev) => (prev && uList.some((u) => u.id === prev) ? prev : uList[0].id));
+          setSelectedUser((prev) =>
+            prev ? uList.find((u) => u.id === prev.id) || uList[0] : uList[0],
+          );
+          setSelectedModelUserId((prev) =>
+            prev && uList.some((u) => u.id === prev) ? prev : uList[0].id,
+          );
         }
       }
 
@@ -234,7 +253,10 @@ export const AccessControlDialog = ({
           id: cp.id,
           name: cp.name || cp.type,
           chatModels: Array.isArray(cp.chatModels)
-            ? cp.chatModels.map((m: any) => ({ name: m.name || m.key, key: m.key }))
+            ? cp.chatModels.map((m: any) => ({
+                name: m.name || m.key,
+                key: m.key,
+              }))
             : [],
         });
       }
@@ -282,14 +304,21 @@ export const AccessControlDialog = ({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || t('accessControl.saveError') || 'Failed to save');
+        throw new Error(
+          data.message || t('accessControl.saveError') || 'Failed to save',
+        );
       }
 
       setInstanceMode(newMode);
-      toast.success(t('accessControl.modeSwitchSuccess') || 'Instance mode updated successfully.');
+      toast.success(
+        t('accessControl.modeSwitchSuccess') ||
+          'Instance mode updated successfully.',
+      );
       loadData();
     } catch (err: any) {
-      toast.error(err.message || t('accessControl.saveError') || 'Failed to save');
+      toast.error(
+        err.message || t('accessControl.saveError') || 'Failed to save',
+      );
     }
   };
 
@@ -305,14 +334,15 @@ export const AccessControlDialog = ({
     if (trimmedUser === 'admin') {
       toast.error(
         t('accessControl.adminUsernameAdminForbidden') ||
-        'For security reasons, administrator username cannot be "admin".',
+          'For security reasons, administrator username cannot be "admin".',
       );
       return;
     }
 
     if (trimmedUser.length < 3 || trimmedUser.length > 32) {
       toast.error(
-        t('accessControl.usernameLengthError') || 'Username must be between 3 and 32 characters.',
+        t('accessControl.usernameLengthError') ||
+          'Username must be between 3 and 32 characters.',
       );
       return;
     }
@@ -320,18 +350,23 @@ export const AccessControlDialog = ({
     if (!/^[a-z0-9_-]+$/.test(trimmedUser)) {
       toast.error(
         t('accessControl.usernameInvalidCharsError') ||
-        'Username can only contain lowercase letters, digits, "_" and "-".',
+          'Username can only contain lowercase letters, digits, "_" and "-".',
       );
       return;
     }
 
     if (setupAdminPassword.length < 8) {
-      toast.error(t('setup.adminPasswordMinLength') || 'Password must be at least 8 characters long..');
+      toast.error(
+        t('setup.adminPasswordMinLength') ||
+          'Password must be at least 8 characters long..',
+      );
       return;
     }
 
     if (setupAdminPassword !== setupConfirmPassword) {
-      toast.error(t('accessControl.passwordsDoNotMatch') || 'Passwords do not match.');
+      toast.error(
+        t('accessControl.passwordsDoNotMatch') || 'Passwords do not match.',
+      );
       return;
     }
 
@@ -350,12 +385,17 @@ export const AccessControlDialog = ({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.message || t('accessControl.setupErrorGeneric') || 'Error setting up the administrator account');
+        throw new Error(
+          data.message ||
+            t('accessControl.setupErrorGeneric') ||
+            'Error setting up the administrator account',
+        );
       }
 
       toast.success(
-        data.message || t('accessControl.multiUserSetupSuccess') ||
-        'Administrator account created and Multi-User mode enabled.',
+        data.message ||
+          t('accessControl.multiUserSetupSuccess') ||
+          'Administrator account created and Multi-User mode enabled.',
       );
       setShowMultiUserSetupModal(false);
       setSetupAdminUsername('');
@@ -364,7 +404,11 @@ export const AccessControlDialog = ({
       setInstanceMode('multi');
       loadData();
     } catch (err: any) {
-      toast.error(err.message || t('accessControl.setupErrorGeneric') || 'Error setting up the administrator account');
+      toast.error(
+        err.message ||
+          t('accessControl.setupErrorGeneric') ||
+          'Error setting up the administrator account',
+      );
     } finally {
       setIsSubmittingMultiUserSetup(false);
     }
@@ -373,7 +417,10 @@ export const AccessControlDialog = ({
   const handleSetSoloAdminPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (soloAdminPassword.length < 8) {
-      toast.error(t('setup.adminPasswordMinLength') || 'Password must be at least 8 characters long.');
+      toast.error(
+        t('setup.adminPasswordMinLength') ||
+          'Password must be at least 8 characters long.',
+      );
       return;
     }
 
@@ -386,15 +433,22 @@ export const AccessControlDialog = ({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || t('accessControl.saveError') || 'Failed to save');
+        throw new Error(
+          data.message || t('accessControl.saveError') || 'Failed to save',
+        );
       }
 
-      toast.success(t('accessControl.adminPasswordSuccess') || 'Admin password updated successfully.');
+      toast.success(
+        t('accessControl.adminPasswordSuccess') ||
+          'Admin password updated successfully.',
+      );
       setSoloAdminPassword('');
       setIsChangingSoloPassword(false);
       setHasAdminPassword(true);
     } catch (err: any) {
-      toast.error(err.message || t('accessControl.saveError') || 'Failed to save');
+      toast.error(
+        err.message || t('accessControl.saveError') || 'Failed to save',
+      );
     }
   };
 
@@ -402,11 +456,26 @@ export const AccessControlDialog = ({
     try {
       const updates = [
         { key: 'globalLimits.tokenLimit5h', value: globalLimits.tokenLimit5h },
-        { key: 'globalLimits.tokenLimitWeekly', value: globalLimits.tokenLimitWeekly },
-        { key: 'globalLimits.tokenLimitPerDay', value: globalLimits.tokenLimitPerDay },
-        { key: 'globalLimits.maxTokensPerRequest', value: globalLimits.maxTokensPerRequest },
-        { key: 'globalLimits.qualityModeMaxTokens', value: globalLimits.qualityModeMaxTokens },
-        { key: 'guestSettings.qualityModeMaxTokens', value: globalLimits.qualityModeMaxTokens },
+        {
+          key: 'globalLimits.tokenLimitWeekly',
+          value: globalLimits.tokenLimitWeekly,
+        },
+        {
+          key: 'globalLimits.tokenLimitPerDay',
+          value: globalLimits.tokenLimitPerDay,
+        },
+        {
+          key: 'globalLimits.maxTokensPerRequest',
+          value: globalLimits.maxTokensPerRequest,
+        },
+        {
+          key: 'globalLimits.qualityModeMaxTokens',
+          value: globalLimits.qualityModeMaxTokens,
+        },
+        {
+          key: 'guestSettings.qualityModeMaxTokens',
+          value: globalLimits.qualityModeMaxTokens,
+        },
       ];
 
       for (const item of updates) {
@@ -428,24 +497,35 @@ export const AccessControlDialog = ({
           } catch {
             errorMsg = `HTTP ${res.status}`;
           }
-          throw new Error(errorMsg || t('accessControl.saveError') || 'Failed to save');
+          throw new Error(
+            errorMsg || t('accessControl.saveError') || 'Failed to save',
+          );
         }
       }
 
-      toast.success(t('accessControl.saveSuccess') || 'Global limits saved successfully.');
+      toast.success(
+        t('accessControl.saveSuccess') || 'Global limits saved successfully.',
+      );
     } catch (err: any) {
-      toast.error(err.message || t('accessControl.saveError') || 'Failed to save');
+      toast.error(
+        err.message || t('accessControl.saveError') || 'Failed to save',
+      );
     }
   };
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newUsername.trim() || !newPassword.trim()) {
-      toast.error(t('accessControl.username') + ' & ' + t('accessControl.password'));
+      toast.error(
+        t('accessControl.username') + ' & ' + t('accessControl.password'),
+      );
       return;
     }
     if (newPassword.length < 8) {
-      toast.error(t('setup.adminPasswordMinLength') || 'Password must be at least 8 characters long.');
+      toast.error(
+        t('setup.adminPasswordMinLength') ||
+          'Password must be at least 8 characters long.',
+      );
       return;
     }
 
@@ -466,17 +546,23 @@ export const AccessControlDialog = ({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || t('accessControl.saveError') || 'Failed to save');
+        throw new Error(
+          data.message || t('accessControl.saveError') || 'Failed to save',
+        );
       }
 
-      toast.success(t('accessControl.saveSuccess') || 'User created successfully.');
+      toast.success(
+        t('accessControl.saveSuccess') || 'User created successfully.',
+      );
       setIsAddingUser(false);
       setNewUsername('');
       setNewPassword('');
       setNewDisplayName('');
       loadData();
     } catch (err: any) {
-      toast.error(err.message || t('accessControl.saveError') || 'Failed to add user.');
+      toast.error(
+        err.message || t('accessControl.saveError') || 'Failed to add user.',
+      );
     }
   };
 
@@ -512,23 +598,34 @@ export const AccessControlDialog = ({
         } catch {
           errorMsg = `HTTP ${res.status}`;
         }
-        throw new Error(errorMsg || t('accessControl.saveError') || 'Failed to save changes');
+        throw new Error(
+          errorMsg || t('accessControl.saveError') || 'Failed to save changes',
+        );
       }
 
-      toast.success(t('accessControl.saveSuccess') || 'User limits saved successfully.');
+      toast.success(
+        t('accessControl.saveSuccess') || 'User limits saved successfully.',
+      );
       loadData();
     } catch (err: any) {
-      toast.error(err.message || t('accessControl.saveError') || 'Failed to save changes');
+      toast.error(
+        err.message || t('accessControl.saveError') || 'Failed to save changes',
+      );
     }
   };
 
   const handleToggleGlobalModel = (modelKey: string) => {
     setDisabledModels((prev) =>
-      prev.includes(modelKey) ? prev.filter((m) => m !== modelKey) : [...prev, modelKey],
+      prev.includes(modelKey)
+        ? prev.filter((m) => m !== modelKey)
+        : [...prev, modelKey],
     );
   };
 
-  const handleSetAllModelsInProviderGlobal = (provider: ProviderOption, enable: boolean) => {
+  const handleSetAllModelsInProviderGlobal = (
+    provider: ProviderOption,
+    enable: boolean,
+  ) => {
     const keys = provider.chatModels.map((m) => m.key);
     setDisabledModels((prev) => {
       if (enable) {
@@ -551,12 +648,16 @@ export const AccessControlDialog = ({
       : [...currentAllowed, providerId];
 
     const updatedUser = { ...user, allowedProviders: updated };
-    setUsersList((prev) => prev.map((u) => (u.id === user.id ? updatedUser : u)));
+    setUsersList((prev) =>
+      prev.map((u) => (u.id === user.id ? updatedUser : u)),
+    );
     if (selectedUser?.id === user.id) setSelectedUser(updatedUser);
   };
 
   const handleToggleUserModel = (user: UserItem, modelKey: string) => {
-    const allModelKeys = providers.flatMap((p) => p.chatModels.map((m) => m.key));
+    const allModelKeys = providers.flatMap((p) =>
+      p.chatModels.map((m) => m.key),
+    );
     let currentModels = user.allowedModels || ['*'];
     if (currentModels.includes('*')) {
       currentModels = allModelKeys;
@@ -567,7 +668,9 @@ export const AccessControlDialog = ({
       : [...currentModels, modelKey];
 
     const updatedUser = { ...user, allowedModels: updated };
-    setUsersList((prev) => prev.map((u) => (u.id === user.id ? updatedUser : u)));
+    setUsersList((prev) =>
+      prev.map((u) => (u.id === user.id ? updatedUser : u)),
+    );
     if (selectedUser?.id === user.id) setSelectedUser(updatedUser);
   };
 
@@ -576,7 +679,9 @@ export const AccessControlDialog = ({
     provider: ProviderOption,
     enable: boolean,
   ) => {
-    const allModelKeys = providers.flatMap((p) => p.chatModels.map((m) => m.key));
+    const allModelKeys = providers.flatMap((p) =>
+      p.chatModels.map((m) => m.key),
+    );
     const providerKeys = provider.chatModels.map((m) => m.key);
     let currentModels = user.allowedModels || ['*'];
     if (currentModels.includes('*')) {
@@ -591,7 +696,9 @@ export const AccessControlDialog = ({
     }
 
     const updatedUser = { ...user, allowedModels: updated };
-    setUsersList((prev) => prev.map((u) => (u.id === user.id ? updatedUser : u)));
+    setUsersList((prev) =>
+      prev.map((u) => (u.id === user.id ? updatedUser : u)),
+    );
     if (selectedUser?.id === user.id) setSelectedUser(updatedUser);
   };
 
@@ -626,7 +733,9 @@ export const AccessControlDialog = ({
           },
         },
       };
-      setUsersList((prev) => prev.map((u) => (u.id === targetUser.id ? updatedUser : u)));
+      setUsersList((prev) =>
+        prev.map((u) => (u.id === targetUser.id ? updatedUser : u)),
+      );
       if (selectedUser?.id === targetUser.id) setSelectedUser(updatedUser);
     }
   };
@@ -648,7 +757,9 @@ export const AccessControlDialog = ({
           });
           if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            throw new Error(data.message || t('accessControl.saveError') || 'Failed to save');
+            throw new Error(
+              data.message || t('accessControl.saveError') || 'Failed to save',
+            );
           }
         }
         toast.success(
@@ -671,7 +782,9 @@ export const AccessControlDialog = ({
 
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
-          throw new Error(data.message || t('accessControl.saveError') || 'Failed to save');
+          throw new Error(
+            data.message || t('accessControl.saveError') || 'Failed to save',
+          );
         }
 
         toast.success(
@@ -681,22 +794,36 @@ export const AccessControlDialog = ({
       }
       loadData();
     } catch (err: any) {
-      toast.error(err.message || t('accessControl.saveError') || 'Failed to save model access');
+      toast.error(
+        err.message ||
+          t('accessControl.saveError') ||
+          'Failed to save model access',
+      );
     } finally {
       setIsSavingModelAccess(false);
     }
   };
 
   const handleDeleteUser = async (userId: string) => {
-    if (!confirm(t('common.confirmDelete') || 'Are you sure you want to delete?')) return;
+    if (
+      !confirm(t('common.confirmDelete') || 'Are you sure you want to delete?')
+    )
+      return;
 
     try {
       const res = await fetch(`/api/users/${userId}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error(t('accessControl.deleteError') || 'Failed to delete user');
+      if (!res.ok)
+        throw new Error(
+          t('accessControl.deleteError') || 'Failed to delete user',
+        );
       toast.success(t('accessControl.deleteSuccess') || 'User deleted');
       loadData();
     } catch (err: any) {
-      toast.error(err.message || t('accessControl.deleteError') || 'Failed to delete user');
+      toast.error(
+        err.message ||
+          t('accessControl.deleteError') ||
+          'Failed to delete user',
+      );
     }
   };
 
@@ -718,7 +845,11 @@ export const AccessControlDialog = ({
 
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.message || t('accessControl.saveError') || 'Failed to save changes');
+        throw new Error(
+          errData.message ||
+            t('accessControl.saveError') ||
+            'Failed to save changes',
+        );
       }
 
       const resData = await res.json();
@@ -729,16 +860,22 @@ export const AccessControlDialog = ({
       toast.success(
         expose
           ? t('accessControl.networkExposed') || 'Network exposure enabled.'
-          : t('accessControl.networkIsolated') || 'Instance accessible locally only.',
+          : t('accessControl.networkIsolated') ||
+              'Instance accessible locally only.',
       );
     } catch (err: any) {
-      toast.error(err.message || t('accessControl.saveError') || 'Failed to save changes');
+      toast.error(
+        err.message || t('accessControl.saveError') || 'Failed to save changes',
+      );
     }
   };
 
   const handleConfirmNetworkExposureWithPassword = async () => {
     if (networkAdminPassword.length < 8) {
-      toast.error(t('setup.adminPasswordMinLength') || 'Password must be at least 8 characters long.');
+      toast.error(
+        t('setup.adminPasswordMinLength') ||
+          'Password must be at least 8 characters long.',
+      );
       return;
     }
 
@@ -755,7 +892,11 @@ export const AccessControlDialog = ({
 
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.message || t('accessControl.saveError') || 'Failed to save changes');
+        throw new Error(
+          errData.message ||
+            t('accessControl.saveError') ||
+            'Failed to save changes',
+        );
       }
 
       const resData = await res.json();
@@ -763,15 +904,23 @@ export const AccessControlDialog = ({
       setHasAdminPassword(true);
       setShowNetworkPasswordModal(false);
       setNetworkAdminPassword('');
-      toast.success(t('accessControl.networkExposed') || 'Network exposure enabled.');
+      toast.success(
+        t('accessControl.networkExposed') || 'Network exposure enabled.',
+      );
     } catch (err: any) {
-      toast.error(err.message || t('accessControl.saveError') || 'Failed to save changes');
+      toast.error(
+        err.message || t('accessControl.saveError') || 'Failed to save changes',
+      );
     }
   };
 
   return (
     <>
-      <Dialog open={isOpen} onClose={() => setIsOpen(false)} className="relative z-50">
+      <Dialog
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        className="relative z-50"
+      >
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -860,7 +1009,9 @@ export const AccessControlDialog = ({
                 )}
               >
                 <Users size={15} />
-                <span>{t('accessControl.tabUsers') || 'Users & Passwords'}</span>
+                <span>
+                  {t('accessControl.tabUsers') || 'Users & Passwords'}
+                </span>
               </button>
               <button
                 onClick={() => setActiveTab('models')}
@@ -896,7 +1047,9 @@ export const AccessControlDialog = ({
                 )}
               >
                 <Globe size={15} />
-                <span>{t('accessControl.tabSecurity') || 'Network & Security'}</span>
+                <span>
+                  {t('accessControl.tabSecurity') || 'Network & Security'}
+                </span>
               </button>
             </div>
 
@@ -946,17 +1099,25 @@ export const AccessControlDialog = ({
                       {instanceMode === 'single' ? (
                         <div className="space-y-4">
                           <div className="p-4 rounded-xl border border-[#b8864d]/30 bg-[#b8864d]/5 flex items-start space-x-3">
-                            <CheckCircle2 size={18} className="text-[#b8864d] mt-0.5 shrink-0" />
+                            <CheckCircle2
+                              size={18}
+                              className="text-[#b8864d] mt-0.5 shrink-0"
+                            />
                             <div className="flex-1">
                               <div className="flex items-center justify-between">
                                 <p className="text-sm font-semibold text-black dark:text-stone-200">
-                                  {t('accessControl.modeSingle') || 'Single-User Mode (Local / Solo)'}
+                                  {t('accessControl.modeSingle') ||
+                                    'Single-User Mode (Local / Solo)'}
                                 </p>
                                 <button
-                                  onClick={() => handleSwitchInstanceMode('multi')}
+                                  onClick={() =>
+                                    handleSwitchInstanceMode('multi')
+                                  }
                                   className="text-xs text-[#b8864d] hover:underline font-medium"
                                 >
-                                  {t('accessControl.switchMode') || 'Switch to Multi-User'} →
+                                  {t('accessControl.switchMode') ||
+                                    'Switch to Multi-User'}{' '}
+                                  →
                                 </button>
                               </div>
                               <p className="text-xs text-black/60 dark:text-stone-400 mt-1 leading-relaxed">
@@ -972,15 +1133,19 @@ export const AccessControlDialog = ({
                               <div className="flex items-center space-x-2 text-[#b8864d]">
                                 <KeyRound size={17} />
                                 <h4 className="text-xs font-semibold uppercase tracking-wider">
-                                  {t('accessControl.adminPasswordTitle') || 'Administrator Password (Solo Mode)'}
+                                  {t('accessControl.adminPasswordTitle') ||
+                                    'Administrator Password (Solo Mode)'}
                                 </h4>
                               </div>
                               {!isChangingSoloPassword && (
                                 <button
-                                  onClick={() => setIsChangingSoloPassword(true)}
+                                  onClick={() =>
+                                    setIsChangingSoloPassword(true)
+                                  }
                                   className="px-3 py-1 rounded-lg bg-[#b8864d]/15 text-[#b8864d] hover:bg-[#b8864d]/25 text-xs font-medium transition"
                                 >
-                                  {t('accessControl.setAdminPassword') || 'Set / Change Password'}
+                                  {t('accessControl.setAdminPassword') ||
+                                    'Set / Change Password'}
                                 </button>
                               )}
                             </div>
@@ -991,12 +1156,17 @@ export const AccessControlDialog = ({
                             </p>
 
                             {isChangingSoloPassword && (
-                              <form onSubmit={handleSetSoloAdminPassword} className="space-y-3 pt-2">
+                              <form
+                                onSubmit={handleSetSoloAdminPassword}
+                                className="space-y-3 pt-2"
+                              >
                                 <div className="flex items-center space-x-2">
                                   <input
                                     type="password"
                                     value={soloAdminPassword}
-                                    onChange={(e) => setSoloAdminPassword(e.target.value)}
+                                    onChange={(e) =>
+                                      setSoloAdminPassword(e.target.value)
+                                    }
                                     placeholder={
                                       t('accessControl.newAdminPassword') ||
                                       'New admin password (min. 8 chars)'
@@ -1028,17 +1198,25 @@ export const AccessControlDialog = ({
                         </div>
                       ) : (
                         <div className="p-4 rounded-xl border border-purple-500/30 bg-purple-500/5 flex items-start space-x-3">
-                          <Users size={18} className="text-purple-400 mt-0.5 shrink-0" />
+                          <Users
+                            size={18}
+                            className="text-purple-400 mt-0.5 shrink-0"
+                          />
                           <div className="flex-1">
                             <div className="flex items-center justify-between">
                               <p className="text-sm font-semibold text-black dark:text-stone-200">
-                                {t('accessControl.modeMulti') || 'Multi-User Mode (Team / Multi-tenant)'}
+                                {t('accessControl.modeMulti') ||
+                                  'Multi-User Mode (Team / Multi-tenant)'}
                               </p>
                               <button
-                                onClick={() => handleSwitchInstanceMode('single')}
+                                onClick={() =>
+                                  handleSwitchInstanceMode('single')
+                                }
                                 className="text-xs text-[#b8864d] hover:underline font-medium"
                               >
-                                ← {t('accessControl.switchMode') || 'Switch to Solo'}
+                                ←{' '}
+                                {t('accessControl.switchMode') ||
+                                  'Switch to Solo'}
                               </button>
                             </div>
                             <p className="text-xs text-black/60 dark:text-stone-400 mt-1 leading-relaxed">
@@ -1052,14 +1230,17 @@ export const AccessControlDialog = ({
                       {/* Users List & Add Button */}
                       <div className="flex items-center justify-between pt-2">
                         <h3 className="text-sm font-semibold text-black dark:text-stone-200">
-                          {t('accessControl.accountsCount') || 'Account list'} ({usersList.length})
+                          {t('accessControl.accountsCount') || 'Account list'} (
+                          {usersList.length})
                         </h3>
                         <button
                           onClick={() => setIsAddingUser(true)}
                           className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#b8864d] hover:bg-[#a37540] text-white text-xs font-medium transition active:scale-95"
                         >
                           <Plus size={14} />
-                          <span>{t('accessControl.addUser') || 'Add User'}</span>
+                          <span>
+                            {t('accessControl.addUser') || 'Add User'}
+                          </span>
                         </button>
                       </div>
 
@@ -1090,7 +1271,10 @@ export const AccessControlDialog = ({
                                 type="text"
                                 value={newUsername}
                                 onChange={(e) => setNewUsername(e.target.value)}
-                                placeholder={t('accessControl.usernamePlaceholder') || 'e.g. johndoe'}
+                                placeholder={
+                                  t('accessControl.usernamePlaceholder') ||
+                                  'e.g. johndoe'
+                                }
                                 className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                                 required
                               />
@@ -1114,7 +1298,9 @@ export const AccessControlDialog = ({
                               </label>
                               <select
                                 value={newRole}
-                                onChange={(e) => setNewRole(e.target.value as any)}
+                                onChange={(e) =>
+                                  setNewRole(e.target.value as any)
+                                }
                                 className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                               >
                                 <option value="member">
@@ -1149,17 +1335,31 @@ export const AccessControlDialog = ({
                         <table className="w-full text-left text-xs">
                           <thead className="bg-light-secondary/60 dark:bg-[#14110d] text-stone-400 border-b border-light-200 dark:border-[#221c16]">
                             <tr>
-                              <th className="py-2.5 px-4">{t('accessControl.username') || 'User'}</th>
-                              <th className="py-2.5 px-4">{t('accessControl.role') || 'Role'}</th>
-                              <th className="py-2.5 px-4">{t('accessControl.limit5h') || '5-Hour Limit'}</th>
-                              <th className="py-2.5 px-4">{t('accessControl.limitWeekly') || 'Weekly Limit'}</th>
-                              <th className="py-2.5 px-4 text-right">{t('common.actions') || 'Actions'}</th>
+                              <th className="py-2.5 px-4">
+                                {t('accessControl.username') || 'User'}
+                              </th>
+                              <th className="py-2.5 px-4">
+                                {t('accessControl.role') || 'Role'}
+                              </th>
+                              <th className="py-2.5 px-4">
+                                {t('accessControl.limit5h') || '5-Hour Limit'}
+                              </th>
+                              <th className="py-2.5 px-4">
+                                {t('accessControl.limitWeekly') ||
+                                  'Weekly Limit'}
+                              </th>
+                              <th className="py-2.5 px-4 text-right">
+                                {t('common.actions') || 'Actions'}
+                              </th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-light-200 dark:divide-[#1f1913]">
                             {usersList.length === 0 ? (
                               <tr>
-                                <td colSpan={5} className="py-6 text-center text-stone-500">
+                                <td
+                                  colSpan={5}
+                                  className="py-6 text-center text-stone-500"
+                                >
                                   {t('accessControl.noAccountsFound') ||
                                     'No registered user accounts found'}
                                 </td>
@@ -1170,7 +1370,8 @@ export const AccessControlDialog = ({
                                   key={u.id}
                                   className={cn(
                                     'hover:bg-light-200/40 dark:hover:bg-[#181410] transition',
-                                    selectedUser?.id === u.id && 'bg-[#b8864d]/10',
+                                    selectedUser?.id === u.id &&
+                                      'bg-[#b8864d]/10',
                                   )}
                                 >
                                   <td className="py-3 px-4 font-medium text-black dark:text-stone-200">
@@ -1196,12 +1397,14 @@ export const AccessControlDialog = ({
                                   <td className="py-3 px-4 text-stone-300">
                                     {u.tokenLimit5h
                                       ? `${u.tokenLimit5h.toLocaleString()} ${t('accessControl.tokens') || 'tokens'}`
-                                      : t('accessControl.unlimited') || 'Unlimited'}
+                                      : t('accessControl.unlimited') ||
+                                        'Unlimited'}
                                   </td>
                                   <td className="py-3 px-4 text-stone-300">
                                     {u.tokenLimitWeekly
                                       ? `${u.tokenLimitWeekly.toLocaleString()} ${t('accessControl.tokens') || 'tokens'}`
-                                      : t('accessControl.unlimited') || 'Unlimited'}
+                                      : t('accessControl.unlimited') ||
+                                        'Unlimited'}
                                   </td>
                                   <td className="py-3 px-4 text-right space-x-2">
                                     <button
@@ -1209,7 +1412,10 @@ export const AccessControlDialog = ({
                                         setSelectedUser(u);
                                         setActiveTab('limits');
                                       }}
-                                      title={t('accessControl.editUser') || 'Edit User'}
+                                      title={
+                                        t('accessControl.editUser') ||
+                                        'Edit User'
+                                      }
                                       className="p-1 rounded text-stone-400 hover:text-stone-100 hover:bg-[#28211a]"
                                     >
                                       <Edit2 size={13} />
@@ -1217,7 +1423,10 @@ export const AccessControlDialog = ({
                                     {u.username !== 'admin' && (
                                       <button
                                         onClick={() => handleDeleteUser(u.id)}
-                                        title={t('accessControl.deleteUser') || 'Delete User'}
+                                        title={
+                                          t('accessControl.deleteUser') ||
+                                          'Delete User'
+                                        }
                                         className="p-1 rounded text-red-400 hover:text-red-300 hover:bg-red-500/10"
                                       >
                                         <Trash2 size={13} />
@@ -1233,458 +1442,633 @@ export const AccessControlDialog = ({
                     </div>
                   )}
 
-                {/* TAB 2: MODEL ACCESS */}
-                {activeTab === 'models' && (() => {
-                  const activeModelUser =
-                    usersList.find((u) => u.id === selectedModelUserId) || selectedUser || usersList[0];
-                  const isUserScope = instanceMode === 'multi' && modelAccessScope === 'user' && Boolean(activeModelUser);
+                  {/* TAB 2: MODEL ACCESS */}
+                  {activeTab === 'models' &&
+                    (() => {
+                      const activeModelUser =
+                        usersList.find((u) => u.id === selectedModelUserId) ||
+                        selectedUser ||
+                        usersList[0];
+                      const isUserScope =
+                        instanceMode === 'multi' &&
+                        modelAccessScope === 'user' &&
+                        Boolean(activeModelUser);
 
-                  return (
-                    <div className="space-y-6">
-                      {/* Top Header & Scope Switcher */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-light-200 dark:border-[#221c16]">
-                        <div>
-                          <h3 className="text-sm font-semibold text-black dark:text-stone-200 flex items-center space-x-2">
-                            <Shield size={16} className="text-[#b8864d]" />
-                            <span>{t('accessControl.tabModels') || 'Model Access & Permissions'}</span>
-                          </h3>
-                          <p className="text-xs text-stone-400 mt-0.5 max-w-xl">
-                            {isUserScope
-                              ? t('accessControl.userModelAccessDesc') ||
-                                'Configure granular model permissions and specific token budgets for this user account.'
-                              : t('accessControl.globalDisabledModelsDesc') ||
-                                'Disable unwanted or costly models instance-wide. Disabled models are completely hidden from the chat selector and forbidden for all users.'}
-                          </p>
-                        </div>
-
-                        {instanceMode === 'multi' && (
-                          <div className="flex items-center space-x-2 shrink-0">
-                            <div className="flex items-center rounded-xl bg-light-200 dark:bg-[#1b1510] p-1 border border-light-300 dark:border-[#2b2117]">
-                              <button
-                                type="button"
-                                onClick={() => setModelAccessScope('global')}
-                                className={cn(
-                                  'px-2.5 py-1 rounded-lg text-xs font-medium transition',
-                                  modelAccessScope === 'global'
-                                    ? 'bg-[#b8864d] text-white shadow-sm'
-                                    : 'text-stone-400 hover:text-stone-200',
-                                )}
-                              >
-                                {t('accessControl.modelAccessScopeGlobal') || 'All Users'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setModelAccessScope('user')}
-                                className={cn(
-                                  'px-2.5 py-1 rounded-lg text-xs font-medium transition',
-                                  modelAccessScope === 'user'
-                                    ? 'bg-purple-600 text-white shadow-sm'
-                                    : 'text-stone-400 hover:text-stone-200',
-                                )}
-                              >
-                                {t('accessControl.modelAccessScopeUser') || 'Per-User'}
-                              </button>
+                      return (
+                        <div className="space-y-6">
+                          {/* Top Header & Scope Switcher */}
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-light-200 dark:border-[#221c16]">
+                            <div>
+                              <h3 className="text-sm font-semibold text-black dark:text-stone-200 flex items-center space-x-2">
+                                <Shield size={16} className="text-[#b8864d]" />
+                                <span>
+                                  {t('accessControl.tabModels') ||
+                                    'Model Access & Permissions'}
+                                </span>
+                              </h3>
+                              <p className="text-xs text-stone-400 mt-0.5 max-w-xl">
+                                {isUserScope
+                                  ? t('accessControl.userModelAccessDesc') ||
+                                    'Configure granular model permissions and specific token budgets for this user account.'
+                                  : t(
+                                      'accessControl.globalDisabledModelsDesc',
+                                    ) ||
+                                    'Disable unwanted or costly models instance-wide. Disabled models are completely hidden from the chat selector and forbidden for all users.'}
+                              </p>
                             </div>
 
-                            {modelAccessScope === 'user' && usersList.length > 0 && (
-                              <select
-                                value={activeModelUser?.id || ''}
-                                onChange={(e) => setSelectedModelUserId(e.target.value)}
-                                className="px-3 py-1.5 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
-                              >
-                                {usersList.map((u) => (
-                                  <option key={u.id} value={u.id}>
-                                    {u.username} ({u.role})
-                                  </option>
-                                ))}
-                              </select>
+                            {instanceMode === 'multi' && (
+                              <div className="flex items-center space-x-2 shrink-0">
+                                <div className="flex items-center rounded-xl bg-light-200 dark:bg-[#1b1510] p-1 border border-light-300 dark:border-[#2b2117]">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setModelAccessScope('global')
+                                    }
+                                    className={cn(
+                                      'px-2.5 py-1 rounded-lg text-xs font-medium transition',
+                                      modelAccessScope === 'global'
+                                        ? 'bg-[#b8864d] text-white shadow-sm'
+                                        : 'text-stone-400 hover:text-stone-200',
+                                    )}
+                                  >
+                                    {t(
+                                      'accessControl.modelAccessScopeGlobal',
+                                    ) || 'All Users'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setModelAccessScope('user')}
+                                    className={cn(
+                                      'px-2.5 py-1 rounded-lg text-xs font-medium transition',
+                                      modelAccessScope === 'user'
+                                        ? 'bg-purple-600 text-white shadow-sm'
+                                        : 'text-stone-400 hover:text-stone-200',
+                                    )}
+                                  >
+                                    {t('accessControl.modelAccessScopeUser') ||
+                                      'Per-User'}
+                                  </button>
+                                </div>
+
+                                {modelAccessScope === 'user' &&
+                                  usersList.length > 0 && (
+                                    <select
+                                      value={activeModelUser?.id || ''}
+                                      onChange={(e) =>
+                                        setSelectedModelUserId(e.target.value)
+                                      }
+                                      className="px-3 py-1.5 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                                    >
+                                      {usersList.map((u) => (
+                                        <option key={u.id} value={u.id}>
+                                          {u.username} ({u.role})
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )}
+                              </div>
                             )}
                           </div>
-                        )}
-                      </div>
 
-                      {/* User Context Banner (if user scope) */}
-                      {isUserScope && activeModelUser && (
-                        <div className="p-3.5 rounded-xl border border-purple-500/25 bg-purple-500/5 flex items-center justify-between">
-                          <div className="flex items-center space-x-2.5 text-xs">
-                            <span className="font-semibold text-stone-300">
-                              {t('accessControl.username') || 'Account'}:{' '}
-                              <span className="text-purple-400 font-bold">{activeModelUser.username}</span>
-                              {activeModelUser.displayName && (
-                                <span className="text-stone-400 font-normal ml-1">
-                                  ({activeModelUser.displayName})
+                          {/* User Context Banner (if user scope) */}
+                          {isUserScope && activeModelUser && (
+                            <div className="p-3.5 rounded-xl border border-purple-500/25 bg-purple-500/5 flex items-center justify-between">
+                              <div className="flex items-center space-x-2.5 text-xs">
+                                <span className="font-semibold text-stone-300">
+                                  {t('accessControl.username') || 'Account'}:{' '}
+                                  <span className="text-purple-400 font-bold">
+                                    {activeModelUser.username}
+                                  </span>
+                                  {activeModelUser.displayName && (
+                                    <span className="text-stone-400 font-normal ml-1">
+                                      ({activeModelUser.displayName})
+                                    </span>
+                                  )}
+                                </span>
+                                <span
+                                  className={cn(
+                                    'px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase',
+                                    activeModelUser.role === 'admin'
+                                      ? 'bg-[#b8864d]/20 text-[#b8864d]'
+                                      : 'bg-stone-700 text-stone-300',
+                                  )}
+                                >
+                                  {activeModelUser.role}
+                                </span>
+                              </div>
+                              {activeModelUser.role === 'admin' && (
+                                <span className="text-[11px] text-[#b8864d]">
+                                  {t('accessControl.adminFullAccess') ||
+                                    'Administrator has unrestricted access to all active models (*).'}
                                 </span>
                               )}
-                            </span>
-                            <span
-                              className={cn(
-                                'px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase',
-                                activeModelUser.role === 'admin'
-                                  ? 'bg-[#b8864d]/20 text-[#b8864d]'
-                                  : 'bg-stone-700 text-stone-300',
-                              )}
-                            >
-                              {activeModelUser.role}
-                            </span>
-                          </div>
-                          {activeModelUser.role === 'admin' && (
-                            <span className="text-[11px] text-[#b8864d]">
-                              {t('accessControl.adminFullAccess') ||
-                                'Administrator has unrestricted access to all active models (*).'}
-                            </span>
+                            </div>
                           )}
-                        </div>
-                      )}
 
-                      {/* Providers & Models List */}
-                      {providers.length === 0 ? (
-                        <p className="text-xs text-stone-400 text-center py-8">
-                          {t('settings.noModelsInSystem') || 'No models configured in the system.'}
-                        </p>
-                      ) : (
-                        <div className="space-y-4">
-                          {providers.map((p) => {
-                            const userAllowedProviders = activeModelUser?.allowedProviders || ['*'];
-                            const isProviderPermittedForUser =
-                              !isUserScope ||
-                              activeModelUser?.role === 'admin' ||
-                              userAllowedProviders.includes('*') ||
-                              userAllowedProviders.includes(p.id);
+                          {/* Providers & Models List */}
+                          {providers.length === 0 ? (
+                            <p className="text-xs text-stone-400 text-center py-8">
+                              {t('settings.noModelsInSystem') ||
+                                'No models configured in the system.'}
+                            </p>
+                          ) : (
+                            <div className="space-y-4">
+                              {providers.map((p) => {
+                                const userAllowedProviders =
+                                  activeModelUser?.allowedProviders || ['*'];
+                                const isProviderPermittedForUser =
+                                  !isUserScope ||
+                                  activeModelUser?.role === 'admin' ||
+                                  userAllowedProviders.includes('*') ||
+                                  userAllowedProviders.includes(p.id);
 
-                            return (
-                              <div
-                                key={p.id}
-                                className={cn(
-                                  'p-4 rounded-xl border transition',
-                                  isUserScope && !isProviderPermittedForUser
-                                    ? 'border-red-900/40 bg-red-950/10'
-                                    : 'border-light-200 dark:border-[#29221a] bg-light-secondary/40 dark:bg-[#16120e]',
-                                )}
-                              >
-                                {/* Provider Header */}
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-light-200 dark:border-[#221c16] gap-2">
-                                  <div className="flex items-center space-x-2.5">
-                                    <div className="p-1.5 rounded-lg bg-[#b8864d]/15 text-[#b8864d]">
-                                      <Server size={15} />
-                                    </div>
-                                    <span className="text-xs font-semibold text-black dark:text-stone-200">
-                                      {p.name}
-                                    </span>
-                                    <span className="text-[10px] text-stone-500 font-mono">({p.id})</span>
-                                  </div>
-
-                                  <div className="flex items-center space-x-2">
-                                    {isUserScope && activeModelUser?.role !== 'admin' && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleToggleUserProvider(activeModelUser, p.id)}
-                                        className={cn(
-                                          'px-2.5 py-1 rounded-lg text-[11px] font-medium border transition',
-                                          isProviderPermittedForUser
-                                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
-                                            : 'bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20',
-                                        )}
-                                      >
-                                        {isProviderPermittedForUser
-                                          ? t('accessControl.allowed') || 'Provider Allowed'
-                                          : t('accessControl.blocked') || 'Provider Blocked'}
-                                      </button>
+                                return (
+                                  <div
+                                    key={p.id}
+                                    className={cn(
+                                      'p-4 rounded-xl border transition',
+                                      isUserScope && !isProviderPermittedForUser
+                                        ? 'border-red-900/40 bg-red-950/10'
+                                        : 'border-light-200 dark:border-[#29221a] bg-light-secondary/40 dark:bg-[#16120e]',
                                     )}
-
-                                    {/* Quick Bulk Actions for Provider Models */}
-                                    {p.chatModels.length > 0 && (
-                                      <div className="flex items-center space-x-1.5 pl-2 border-l border-light-200 dark:border-[#2b2218]">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            if (isUserScope && activeModelUser) {
-                                              handleSetAllModelsInProviderUser(activeModelUser, p, true);
-                                            } else {
-                                              handleSetAllModelsInProviderGlobal(p, true);
-                                            }
-                                          }}
-                                          className="px-2 py-0.5 rounded text-[10px] text-stone-400 hover:text-stone-200 bg-black/20 hover:bg-black/40 border border-stone-800 transition"
-                                        >
-                                          {t('accessControl.allowAllInProvider') || 'Enable All'}
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            if (isUserScope && activeModelUser) {
-                                              handleSetAllModelsInProviderUser(activeModelUser, p, false);
-                                            } else {
-                                              handleSetAllModelsInProviderGlobal(p, false);
-                                            }
-                                          }}
-                                          className="px-2 py-0.5 rounded text-[10px] text-stone-400 hover:text-stone-200 bg-black/20 hover:bg-black/40 border border-stone-800 transition"
-                                        >
-                                          {t('accessControl.blockAllInProvider') || 'Disable All'}
-                                        </button>
+                                  >
+                                    {/* Provider Header */}
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-light-200 dark:border-[#221c16] gap-2">
+                                      <div className="flex items-center space-x-2.5">
+                                        <div className="p-1.5 rounded-lg bg-[#b8864d]/15 text-[#b8864d]">
+                                          <Server size={15} />
+                                        </div>
+                                        <span className="text-xs font-semibold text-black dark:text-stone-200">
+                                          {p.name}
+                                        </span>
+                                        <span className="text-[10px] text-stone-500 font-mono">
+                                          ({p.id})
+                                        </span>
                                       </div>
-                                    )}
-                                  </div>
-                                </div>
 
-                                {/* Models List under Provider */}
-                                <div className="mt-3.5 space-y-2">
-                                  {p.chatModels.length === 0 ? (
-                                    <p className="text-[11px] text-stone-500 italic py-2">
-                                      {t('settings.providerActive') || 'Provider active, no chat models loaded.'}
-                                    </p>
-                                  ) : (
-                                    p.chatModels.map((m) => {
-                                      const isGloballyDisabled = disabledModels.includes(m.key);
-                                      const userAllowedModels = activeModelUser?.allowedModels || ['*'];
-                                      const isAllowedForUser =
-                                        !isGloballyDisabled &&
-                                        (activeModelUser?.role === 'admin' ||
-                                          userAllowedModels.includes('*') ||
-                                          userAllowedModels.includes(m.key));
-
-                                      const isLimitsOpen = openModelLimitKey === m.key;
-
-                                      // Retrieve active limits for this model
-                                      const currentModelLimits = isUserScope
-                                        ? activeModelUser?.modelLimits?.[m.key] || {}
-                                        : globalModelLimits[m.key] || {};
-
-                                      return (
-                                        <div
-                                          key={m.key}
-                                          className={cn(
-                                            'rounded-xl border transition p-3 space-y-2.5',
-                                            isGloballyDisabled
-                                              ? 'border-red-900/30 bg-red-950/15'
-                                              : isUserScope && !isAllowedForUser
-                                                ? 'border-stone-800 bg-black/30 opacity-75'
-                                                : 'border-light-200 dark:border-[#2f251a] bg-light-primary dark:bg-[#0e0c09]',
+                                      <div className="flex items-center space-x-2">
+                                        {isUserScope &&
+                                          activeModelUser?.role !== 'admin' && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleToggleUserProvider(
+                                                  activeModelUser,
+                                                  p.id,
+                                                )
+                                              }
+                                              className={cn(
+                                                'px-2.5 py-1 rounded-lg text-[11px] font-medium border transition',
+                                                isProviderPermittedForUser
+                                                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
+                                                  : 'bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20',
+                                              )}
+                                            >
+                                              {isProviderPermittedForUser
+                                                ? t('accessControl.allowed') ||
+                                                  'Provider Allowed'
+                                                : t('accessControl.blocked') ||
+                                                  'Provider Blocked'}
+                                            </button>
                                           )}
-                                        >
-                                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                            <div className="flex items-center space-x-2.5">
-                                              {/* Action Icon / Checkbox button */}
-                                              <button
-                                                type="button"
-                                                onClick={() => {
-                                                  if (isUserScope && activeModelUser) {
-                                                    if (activeModelUser.role !== 'admin' && !isGloballyDisabled) {
-                                                      handleToggleUserModel(activeModelUser, m.key);
-                                                    }
-                                                  } else {
-                                                    handleToggleGlobalModel(m.key);
-                                                  }
-                                                }}
-                                                disabled={isUserScope && (activeModelUser?.role === 'admin' || isGloballyDisabled)}
-                                                className="shrink-0 transition active:scale-95 disabled:cursor-not-allowed"
-                                                title={
-                                                  isUserScope
-                                                    ? isAllowedForUser
-                                                      ? 'Disable for user'
-                                                      : 'Enable for user'
-                                                    : isGloballyDisabled
-                                                      ? 'Enable in system'
-                                                      : 'Disable in system'
+
+                                        {/* Quick Bulk Actions for Provider Models */}
+                                        {p.chatModels.length > 0 && (
+                                          <div className="flex items-center space-x-1.5 pl-2 border-l border-light-200 dark:border-[#2b2218]">
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                if (
+                                                  isUserScope &&
+                                                  activeModelUser
+                                                ) {
+                                                  handleSetAllModelsInProviderUser(
+                                                    activeModelUser,
+                                                    p,
+                                                    true,
+                                                  );
+                                                } else {
+                                                  handleSetAllModelsInProviderGlobal(
+                                                    p,
+                                                    true,
+                                                  );
                                                 }
-                                              >
-                                                {isUserScope ? (
-                                                  isGloballyDisabled ? (
-                                                    <Ban size={16} className="text-stone-600" />
-                                                  ) : isAllowedForUser ? (
-                                                    <CheckSquare size={16} className="text-emerald-400" />
-                                                  ) : (
-                                                    <Square size={16} className="text-stone-600" />
-                                                  )
-                                                ) : isGloballyDisabled ? (
-                                                  <Square size={16} className="text-red-500/70" />
-                                                ) : (
-                                                  <CheckSquare size={16} className="text-emerald-400" />
-                                                )}
-                                              </button>
+                                              }}
+                                              className="px-2 py-0.5 rounded text-[10px] text-stone-400 hover:text-stone-200 bg-black/20 hover:bg-black/40 border border-stone-800 transition"
+                                            >
+                                              {t(
+                                                'accessControl.allowAllInProvider',
+                                              ) || 'Enable All'}
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                if (
+                                                  isUserScope &&
+                                                  activeModelUser
+                                                ) {
+                                                  handleSetAllModelsInProviderUser(
+                                                    activeModelUser,
+                                                    p,
+                                                    false,
+                                                  );
+                                                } else {
+                                                  handleSetAllModelsInProviderGlobal(
+                                                    p,
+                                                    false,
+                                                  );
+                                                }
+                                              }}
+                                              className="px-2 py-0.5 rounded text-[10px] text-stone-400 hover:text-stone-200 bg-black/20 hover:bg-black/40 border border-stone-800 transition"
+                                            >
+                                              {t(
+                                                'accessControl.blockAllInProvider',
+                                              ) || 'Disable All'}
+                                            </button>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
 
-                                              <div>
-                                                <div className="flex items-center space-x-2">
-                                                  <span className="text-xs font-medium text-black dark:text-stone-200">
-                                                    {m.name || m.key}
-                                                  </span>
-                                                  {m.name && m.name !== m.key && (
-                                                    <span className="text-[10px] text-stone-500 font-mono">
-                                                      ({m.key})
-                                                    </span>
-                                                  )}
-                                                </div>
+                                    {/* Models List under Provider */}
+                                    <div className="mt-3.5 space-y-2">
+                                      {p.chatModels.length === 0 ? (
+                                        <p className="text-[11px] text-stone-500 italic py-2">
+                                          {t('settings.providerActive') ||
+                                            'Provider active, no chat models loaded.'}
+                                        </p>
+                                      ) : (
+                                        p.chatModels.map((m) => {
+                                          const isGloballyDisabled =
+                                            disabledModels.includes(m.key);
+                                          const userAllowedModels =
+                                            activeModelUser?.allowedModels || [
+                                              '*',
+                                            ];
+                                          const isAllowedForUser =
+                                            !isGloballyDisabled &&
+                                            (activeModelUser?.role ===
+                                              'admin' ||
+                                              userAllowedModels.includes('*') ||
+                                              userAllowedModels.includes(
+                                                m.key,
+                                              ));
 
-                                                {/* Mini tags for active model quotas */}
-                                                {(currentModelLimits.tokenLimit5h ||
-                                                  currentModelLimits.tokenLimitPerDay) && (
-                                                  <div className="flex items-center space-x-1.5 mt-1">
-                                                    {currentModelLimits.tokenLimit5h && (
-                                                      <span className="px-1.5 py-0.2 rounded text-[9px] bg-[#b8864d]/10 text-[#f3d5ab] border border-[#b8864d]/20">
-                                                        5h: {currentModelLimits.tokenLimit5h.toLocaleString()} tok
-                                                      </span>
-                                                    )}
-                                                    {currentModelLimits.tokenLimitPerDay && (
-                                                      <span className="px-1.5 py-0.2 rounded text-[9px] bg-purple-500/10 text-purple-300 border border-purple-500/20">
-                                                        Day: {currentModelLimits.tokenLimitPerDay.toLocaleString()} tok
-                                                      </span>
-                                                    )}
-                                                  </div>
-                                                )}
-                                              </div>
-                                            </div>
+                                          const isLimitsOpen =
+                                            openModelLimitKey === m.key;
 
-                                            {/* Status Badge & Limit Toggle */}
-                                            <div className="flex items-center space-x-2">
-                                              {/* Model Access Toggle Badge */}
-                                              {isUserScope ? (
-                                                isGloballyDisabled ? (
-                                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-950/40 text-red-400 border border-red-800/40">
-                                                    {t('accessControl.modelDisabled') || 'Disabled globally'}
-                                                  </span>
-                                                ) : (
+                                          // Retrieve active limits for this model
+                                          const currentModelLimits = isUserScope
+                                            ? activeModelUser?.modelLimits?.[
+                                                m.key
+                                              ] || {}
+                                            : globalModelLimits[m.key] || {};
+
+                                          return (
+                                            <div
+                                              key={m.key}
+                                              className={cn(
+                                                'rounded-xl border transition p-3 space-y-2.5',
+                                                isGloballyDisabled
+                                                  ? 'border-red-900/30 bg-red-950/15'
+                                                  : isUserScope &&
+                                                      !isAllowedForUser
+                                                    ? 'border-stone-800 bg-black/30 opacity-75'
+                                                    : 'border-light-200 dark:border-[#2f251a] bg-light-primary dark:bg-[#0e0c09]',
+                                              )}
+                                            >
+                                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                                <div className="flex items-center space-x-2.5">
+                                                  {/* Action Icon / Checkbox button */}
                                                   <button
                                                     type="button"
-                                                    disabled={activeModelUser?.role === 'admin'}
+                                                    onClick={() => {
+                                                      if (
+                                                        isUserScope &&
+                                                        activeModelUser
+                                                      ) {
+                                                        if (
+                                                          activeModelUser.role !==
+                                                            'admin' &&
+                                                          !isGloballyDisabled
+                                                        ) {
+                                                          handleToggleUserModel(
+                                                            activeModelUser,
+                                                            m.key,
+                                                          );
+                                                        }
+                                                      } else {
+                                                        handleToggleGlobalModel(
+                                                          m.key,
+                                                        );
+                                                      }
+                                                    }}
+                                                    disabled={
+                                                      isUserScope &&
+                                                      (activeModelUser?.role ===
+                                                        'admin' ||
+                                                        isGloballyDisabled)
+                                                    }
+                                                    className="shrink-0 transition active:scale-95 disabled:cursor-not-allowed"
+                                                    title={
+                                                      isUserScope
+                                                        ? isAllowedForUser
+                                                          ? 'Disable for user'
+                                                          : 'Enable for user'
+                                                        : isGloballyDisabled
+                                                          ? 'Enable in system'
+                                                          : 'Disable in system'
+                                                    }
+                                                  >
+                                                    {isUserScope ? (
+                                                      isGloballyDisabled ? (
+                                                        <Ban
+                                                          size={16}
+                                                          className="text-stone-600"
+                                                        />
+                                                      ) : isAllowedForUser ? (
+                                                        <CheckSquare
+                                                          size={16}
+                                                          className="text-emerald-400"
+                                                        />
+                                                      ) : (
+                                                        <Square
+                                                          size={16}
+                                                          className="text-stone-600"
+                                                        />
+                                                      )
+                                                    ) : isGloballyDisabled ? (
+                                                      <Square
+                                                        size={16}
+                                                        className="text-red-500/70"
+                                                      />
+                                                    ) : (
+                                                      <CheckSquare
+                                                        size={16}
+                                                        className="text-emerald-400"
+                                                      />
+                                                    )}
+                                                  </button>
+
+                                                  <div>
+                                                    <div className="flex items-center space-x-2">
+                                                      <span className="text-xs font-medium text-black dark:text-stone-200">
+                                                        {m.name || m.key}
+                                                      </span>
+                                                      {m.name &&
+                                                        m.name !== m.key && (
+                                                          <span className="text-[10px] text-stone-500 font-mono">
+                                                            ({m.key})
+                                                          </span>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Mini tags for active model quotas */}
+                                                    {(currentModelLimits.tokenLimit5h ||
+                                                      currentModelLimits.tokenLimitPerDay) && (
+                                                      <div className="flex items-center space-x-1.5 mt-1">
+                                                        {currentModelLimits.tokenLimit5h && (
+                                                          <span className="px-1.5 py-0.2 rounded text-[9px] bg-[#b8864d]/10 text-[#f3d5ab] border border-[#b8864d]/20">
+                                                            5h:{' '}
+                                                            {currentModelLimits.tokenLimit5h.toLocaleString()}{' '}
+                                                            tok
+                                                          </span>
+                                                        )}
+                                                        {currentModelLimits.tokenLimitPerDay && (
+                                                          <span className="px-1.5 py-0.2 rounded text-[9px] bg-purple-500/10 text-purple-300 border border-purple-500/20">
+                                                            Day:{' '}
+                                                            {currentModelLimits.tokenLimitPerDay.toLocaleString()}{' '}
+                                                            tok
+                                                          </span>
+                                                        )}
+                                                      </div>
+                                                    )}
+                                                  </div>
+                                                </div>
+
+                                                {/* Status Badge & Limit Toggle */}
+                                                <div className="flex items-center space-x-2">
+                                                  {/* Model Access Toggle Badge */}
+                                                  {isUserScope ? (
+                                                    isGloballyDisabled ? (
+                                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-950/40 text-red-400 border border-red-800/40">
+                                                        {t(
+                                                          'accessControl.modelDisabled',
+                                                        ) ||
+                                                          'Disabled globally'}
+                                                      </span>
+                                                    ) : (
+                                                      <button
+                                                        type="button"
+                                                        disabled={
+                                                          activeModelUser?.role ===
+                                                          'admin'
+                                                        }
+                                                        onClick={() =>
+                                                          handleToggleUserModel(
+                                                            activeModelUser,
+                                                            m.key,
+                                                          )
+                                                        }
+                                                        className={cn(
+                                                          'px-2.5 py-0.5 rounded-full text-[10px] font-semibold transition border',
+                                                          isAllowedForUser
+                                                            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25'
+                                                            : 'bg-stone-800 text-stone-400 border-stone-700 hover:bg-stone-700',
+                                                          activeModelUser?.role ===
+                                                            'admin' &&
+                                                            'cursor-default opacity-80',
+                                                        )}
+                                                      >
+                                                        {isAllowedForUser
+                                                          ? t(
+                                                              'accessControl.allowed',
+                                                            ) || 'Allowed'
+                                                          : t(
+                                                              'accessControl.blocked',
+                                                            ) || 'Blocked'}
+                                                      </button>
+                                                    )
+                                                  ) : (
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        handleToggleGlobalModel(
+                                                          m.key,
+                                                        )
+                                                      }
+                                                      className={cn(
+                                                        'px-2.5 py-0.5 rounded-full text-[10px] font-semibold transition border',
+                                                        isGloballyDisabled
+                                                          ? 'bg-red-500/15 text-red-400 border-red-500/30 hover:bg-red-500/25'
+                                                          : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25',
+                                                      )}
+                                                    >
+                                                      {isGloballyDisabled
+                                                        ? t(
+                                                            'accessControl.modelDisabled',
+                                                          ) || 'Disabled'
+                                                        : t(
+                                                            'accessControl.modelActive',
+                                                          ) || 'Active'}
+                                                    </button>
+                                                  )}
+
+                                                  {/* Open Limits Button */}
+                                                  <button
+                                                    type="button"
                                                     onClick={() =>
-                                                      handleToggleUserModel(activeModelUser, m.key)
+                                                      setOpenModelLimitKey(
+                                                        isLimitsOpen
+                                                          ? null
+                                                          : m.key,
+                                                      )
                                                     }
                                                     className={cn(
-                                                      'px-2.5 py-0.5 rounded-full text-[10px] font-semibold transition border',
-                                                      isAllowedForUser
-                                                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25'
-                                                        : 'bg-stone-800 text-stone-400 border-stone-700 hover:bg-stone-700',
-                                                      activeModelUser?.role === 'admin' && 'cursor-default opacity-80',
+                                                      'p-1.5 rounded-lg border transition',
+                                                      isLimitsOpen
+                                                        ? 'bg-[#b8864d] text-white border-[#b8864d]'
+                                                        : 'border-light-200 dark:border-[#33291d] text-stone-400 hover:text-stone-200 hover:bg-light-200 dark:hover:bg-[#1f1913]',
                                                     )}
+                                                    title={
+                                                      t(
+                                                        'accessControl.modelLimitsTitle',
+                                                      ) || 'Model Quotas'
+                                                    }
                                                   >
-                                                    {isAllowedForUser
-                                                      ? t('accessControl.allowed') || 'Allowed'
-                                                      : t('accessControl.blocked') || 'Blocked'}
+                                                    <SlidersHorizontal
+                                                      size={13}
+                                                    />
                                                   </button>
-                                                )
-                                              ) : (
-                                                <button
-                                                  type="button"
-                                                  onClick={() => handleToggleGlobalModel(m.key)}
-                                                  className={cn(
-                                                    'px-2.5 py-0.5 rounded-full text-[10px] font-semibold transition border',
-                                                    isGloballyDisabled
-                                                      ? 'bg-red-500/15 text-red-400 border-red-500/30 hover:bg-red-500/25'
-                                                      : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25',
-                                                  )}
-                                                >
-                                                  {isGloballyDisabled
-                                                    ? t('accessControl.modelDisabled') || 'Disabled'
-                                                    : t('accessControl.modelActive') || 'Active'}
-                                                </button>
+                                                </div>
+                                              </div>
+
+                                              {/* Collapsible Model Limits Sub-panel */}
+                                              {isLimitsOpen && (
+                                                <div className="pt-2.5 mt-2 border-t border-light-200 dark:border-[#221c15] grid grid-cols-1 sm:grid-cols-2 gap-3 bg-black/20 p-2.5 rounded-lg">
+                                                  <div>
+                                                    <label className="text-[10px] font-semibold text-[#f3d5ab] block mb-1">
+                                                      {t(
+                                                        'accessControl.modelLimit5hLabel',
+                                                      ) || '5-Hour Token Limit'}
+                                                    </label>
+                                                    <input
+                                                      type="number"
+                                                      min="0"
+                                                      step="1"
+                                                      value={
+                                                        currentModelLimits.tokenLimit5h ??
+                                                        ''
+                                                      }
+                                                      onChange={(e) => {
+                                                        const v =
+                                                          e.target.value.trim();
+                                                        const val = parseInt(
+                                                          v,
+                                                          10,
+                                                        );
+                                                        handleUpdateModelLimit(
+                                                          isUserScope
+                                                            ? 'user'
+                                                            : 'global',
+                                                          m.key,
+                                                          'tokenLimit5h',
+                                                          v === '' || isNaN(val)
+                                                            ? null
+                                                            : Math.max(0, val),
+                                                          activeModelUser,
+                                                        );
+                                                      }}
+                                                      placeholder={
+                                                        t(
+                                                          'accessControl.modelLimitPlaceholder',
+                                                        ) || 'empty = unlimited'
+                                                      }
+                                                      className="w-full px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                                                    />
+                                                  </div>
+                                                  <div>
+                                                    <label className="text-[10px] font-semibold text-[#f3d5ab] block mb-1">
+                                                      {t(
+                                                        'accessControl.modelLimitDailyLabel',
+                                                      ) ||
+                                                        'Daily Token Limit (24h)'}
+                                                    </label>
+                                                    <input
+                                                      type="number"
+                                                      min="0"
+                                                      step="1"
+                                                      value={
+                                                        currentModelLimits.tokenLimitPerDay ??
+                                                        ''
+                                                      }
+                                                      onChange={(e) => {
+                                                        const v =
+                                                          e.target.value.trim();
+                                                        const val = parseInt(
+                                                          v,
+                                                          10,
+                                                        );
+                                                        handleUpdateModelLimit(
+                                                          isUserScope
+                                                            ? 'user'
+                                                            : 'global',
+                                                          m.key,
+                                                          'tokenLimitPerDay',
+                                                          v === '' || isNaN(val)
+                                                            ? null
+                                                            : Math.max(0, val),
+                                                          activeModelUser,
+                                                        );
+                                                      }}
+                                                      placeholder={
+                                                        t(
+                                                          'accessControl.modelLimitPlaceholder',
+                                                        ) || 'empty = unlimited'
+                                                      }
+                                                      className="w-full px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                                                    />
+                                                  </div>
+                                                </div>
                                               )}
-
-                                              {/* Open Limits Button */}
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  setOpenModelLimitKey(isLimitsOpen ? null : m.key)
-                                                }
-                                                className={cn(
-                                                  'p-1.5 rounded-lg border transition',
-                                                  isLimitsOpen
-                                                    ? 'bg-[#b8864d] text-white border-[#b8864d]'
-                                                    : 'border-light-200 dark:border-[#33291d] text-stone-400 hover:text-stone-200 hover:bg-light-200 dark:hover:bg-[#1f1913]',
-                                                )}
-                                                title={t('accessControl.modelLimitsTitle') || 'Model Quotas'}
-                                              >
-                                                <SlidersHorizontal size={13} />
-                                              </button>
                                             </div>
-                                          </div>
+                                          );
+                                        })
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
 
-                                          {/* Collapsible Model Limits Sub-panel */}
-                                          {isLimitsOpen && (
-                                            <div className="pt-2.5 mt-2 border-t border-light-200 dark:border-[#221c15] grid grid-cols-1 sm:grid-cols-2 gap-3 bg-black/20 p-2.5 rounded-lg">
-                                              <div>
-                                                <label className="text-[10px] font-semibold text-[#f3d5ab] block mb-1">
-                                                  {t('accessControl.modelLimit5hLabel') || '5-Hour Token Limit'}
-                                                </label>
-                                                <input
-                                                  type="number"
-                                                  min="0"
-                                                  step="1"
-                                                  value={currentModelLimits.tokenLimit5h ?? ''}
-                                                  onChange={(e) => {
-                                                    const v = e.target.value.trim();
-                                                    const val = parseInt(v, 10);
-                                                    handleUpdateModelLimit(
-                                                      isUserScope ? 'user' : 'global',
-                                                      m.key,
-                                                      'tokenLimit5h',
-                                                      v === '' || isNaN(val) ? null : Math.max(0, val),
-                                                      activeModelUser,
-                                                    );
-                                                  }}
-                                                  placeholder={t('accessControl.modelLimitPlaceholder') || 'empty = unlimited'}
-                                                  className="w-full px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
-                                                />
-                                              </div>
-                                              <div>
-                                                <label className="text-[10px] font-semibold text-[#f3d5ab] block mb-1">
-                                                  {t('accessControl.modelLimitDailyLabel') || 'Daily Token Limit (24h)'}
-                                                </label>
-                                                <input
-                                                  type="number"
-                                                  min="0"
-                                                  step="1"
-                                                  value={currentModelLimits.tokenLimitPerDay ?? ''}
-                                                  onChange={(e) => {
-                                                    const v = e.target.value.trim();
-                                                    const val = parseInt(v, 10);
-                                                    handleUpdateModelLimit(
-                                                      isUserScope ? 'user' : 'global',
-                                                      m.key,
-                                                      'tokenLimitPerDay',
-                                                      v === '' || isNaN(val) ? null : Math.max(0, val),
-                                                      activeModelUser,
-                                                    );
-                                                  }}
-                                                  placeholder={t('accessControl.modelLimitPlaceholder') || 'empty = unlimited'}
-                                                  className="w-full px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
-                                                />
-                                              </div>
-                                            </div>
-                                          )}
-                                        </div>
-                                      );
-                                    })
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
+                          {/* Footer Actions: Save Model Access */}
+                          <div className="flex items-center justify-between pt-4 border-t border-light-200 dark:border-[#221c16]">
+                            <span className="text-xs text-stone-400">
+                              {isUserScope
+                                ? `${activeModelUser?.username} — ${activeModelUser?.role}`
+                                : `${disabledModels.length} ${t('accessControl.modelDisabled') || 'disabled models'}`}
+                            </span>
+
+                            <button
+                              type="button"
+                              disabled={isSavingModelAccess}
+                              onClick={handleSaveModelAccess}
+                              className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-[#b8864d] hover:bg-[#a37540] text-white text-xs font-semibold shadow-md active:scale-95 transition disabled:opacity-50"
+                            >
+                              <Check size={14} />
+                              <span>
+                                {isSavingModelAccess
+                                  ? '...'
+                                  : t('accessControl.modelAccessSave') ||
+                                    'Save Model Access'}
+                              </span>
+                            </button>
+                          </div>
                         </div>
-                      )}
-
-                      {/* Footer Actions: Save Model Access */}
-                      <div className="flex items-center justify-between pt-4 border-t border-light-200 dark:border-[#221c16]">
-                        <span className="text-xs text-stone-400">
-                          {isUserScope
-                            ? `${activeModelUser?.username} — ${activeModelUser?.role}`
-                            : `${disabledModels.length} ${t('accessControl.modelDisabled') || 'disabled models'}`}
-                        </span>
-
-                        <button
-                          type="button"
-                          disabled={isSavingModelAccess}
-                          onClick={handleSaveModelAccess}
-                          className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-[#b8864d] hover:bg-[#a37540] text-white text-xs font-semibold shadow-md active:scale-95 transition disabled:opacity-50"
-                        >
-                          <Check size={14} />
-                          <span>
-                            {isSavingModelAccess
-                              ? '...'
-                              : t('accessControl.modelAccessSave') || 'Save Model Access'}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })()}
+                      );
+                    })()}
 
                   {/* TAB 3: USAGE LIMITS (GLOBAL & PER-USER) */}
                   {activeTab === 'limits' && (
@@ -1711,7 +2095,8 @@ export const AccessControlDialog = ({
                           {/* Limit 5h Global */}
                           <div className="p-3.5 rounded-lg border border-[#3d3122] bg-[#0d0b09] space-y-1.5">
                             <label className="text-xs font-semibold text-[#f3d5ab]">
-                              {t('accessControl.limit5h') || '5-Hour Limit (Sliding Window)'}
+                              {t('accessControl.limit5h') ||
+                                '5-Hour Limit (Sliding Window)'}
                             </label>
                             <input
                               type="number"
@@ -1723,10 +2108,16 @@ export const AccessControlDialog = ({
                                 const val = parseInt(v, 10);
                                 setGlobalLimits({
                                   ...globalLimits,
-                                  tokenLimit5h: v === '' || isNaN(val) ? null : Math.max(0, val),
+                                  tokenLimit5h:
+                                    v === '' || isNaN(val)
+                                      ? null
+                                      : Math.max(0, val),
                                 });
                               }}
-                              placeholder={t('accessControl.limit5hPlaceholder') || 'e.g. 50000 (empty = unlimited)'}
+                              placeholder={
+                                t('accessControl.limit5hPlaceholder') ||
+                                'e.g. 50000 (empty = unlimited)'
+                              }
                               className="w-full px-3 py-2 rounded-lg border border-[#382d20] bg-black text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                             />
                             <p className="text-[10px] text-stone-400">
@@ -1738,7 +2129,8 @@ export const AccessControlDialog = ({
                           {/* Limit Weekly Global */}
                           <div className="p-3.5 rounded-lg border border-[#3d3122] bg-[#0d0b09] space-y-1.5">
                             <label className="text-xs font-semibold text-[#f3d5ab]">
-                              {t('accessControl.limitWeekly') || 'Weekly Limit (7 days)'}
+                              {t('accessControl.limitWeekly') ||
+                                'Weekly Limit (7 days)'}
                             </label>
                             <input
                               type="number"
@@ -1750,10 +2142,16 @@ export const AccessControlDialog = ({
                                 const val = parseInt(v, 10);
                                 setGlobalLimits({
                                   ...globalLimits,
-                                  tokenLimitWeekly: v === '' || isNaN(val) ? null : Math.max(0, val),
+                                  tokenLimitWeekly:
+                                    v === '' || isNaN(val)
+                                      ? null
+                                      : Math.max(0, val),
                                 });
                               }}
-                              placeholder={t('accessControl.limitWeeklyPlaceholder') || 'e.g. 250000 (empty = unlimited)'}
+                              placeholder={
+                                t('accessControl.limitWeeklyPlaceholder') ||
+                                'e.g. 250000 (empty = unlimited)'
+                              }
                               className="w-full px-3 py-2 rounded-lg border border-[#382d20] bg-black text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                             />
                             <p className="text-[10px] text-stone-400">
@@ -1765,7 +2163,8 @@ export const AccessControlDialog = ({
                           {/* Limit Daily Global */}
                           <div className="p-3.5 rounded-lg border border-[#3d3122] bg-[#0d0b09] space-y-1.5">
                             <label className="text-xs font-semibold text-stone-300">
-                              {t('accessControl.limitDaily') || 'Daily Limit (24h)'}
+                              {t('accessControl.limitDaily') ||
+                                'Daily Limit (24h)'}
                             </label>
                             <input
                               type="number"
@@ -1777,10 +2176,16 @@ export const AccessControlDialog = ({
                                 const val = parseInt(v, 10);
                                 setGlobalLimits({
                                   ...globalLimits,
-                                  tokenLimitPerDay: v === '' || isNaN(val) ? null : Math.max(0, val),
+                                  tokenLimitPerDay:
+                                    v === '' || isNaN(val)
+                                      ? null
+                                      : Math.max(0, val),
                                 });
                               }}
-                              placeholder={t('accessControl.limitDailyPlaceholder') || 'e.g. 100000 (empty = unlimited)'}
+                              placeholder={
+                                t('accessControl.limitDailyPlaceholder') ||
+                                'e.g. 100000 (empty = unlimited)'
+                              }
                               className="w-full px-3 py-2 rounded-lg border border-[#382d20] bg-black text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                             />
                           </div>
@@ -1788,7 +2193,8 @@ export const AccessControlDialog = ({
                           {/* Max Tokens Per Request Global */}
                           <div className="p-3.5 rounded-lg border border-[#3d3122] bg-[#0d0b09] space-y-1.5">
                             <label className="text-xs font-semibold text-stone-300">
-                              {t('accessControl.maxPerRequest') || 'Max tokens / request'}
+                              {t('accessControl.maxPerRequest') ||
+                                'Max tokens / request'}
                             </label>
                             <input
                               type="number"
@@ -1800,10 +2206,16 @@ export const AccessControlDialog = ({
                                 const val = parseInt(v, 10);
                                 setGlobalLimits({
                                   ...globalLimits,
-                                  maxTokensPerRequest: v === '' || isNaN(val) ? null : Math.max(0, val),
+                                  maxTokensPerRequest:
+                                    v === '' || isNaN(val)
+                                      ? null
+                                      : Math.max(0, val),
                                 });
                               }}
-                              placeholder={t('accessControl.maxPerRequestPlaceholder') || 'e.g. 4096 (empty = unlimited)'}
+                              placeholder={
+                                t('accessControl.maxPerRequestPlaceholder') ||
+                                'e.g. 4096 (empty = unlimited)'
+                              }
                               className="w-full px-3 py-2 rounded-lg border border-[#382d20] bg-black text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                             />
                           </div>
@@ -1811,7 +2223,8 @@ export const AccessControlDialog = ({
                           {/* Quality Mode Max Tokens Global */}
                           <div className="p-3.5 rounded-lg border border-[#3d3122] bg-[#0d0b09] space-y-1.5 md:col-span-2">
                             <label className="text-xs font-semibold text-[#f3d5ab]">
-                              {t('accessControl.qualityModeLimit') || 'Quality Mode Token Limit (Deep Research)'}
+                              {t('accessControl.qualityModeLimit') ||
+                                'Quality Mode Token Limit (Deep Research)'}
                             </label>
                             <input
                               type="number"
@@ -1823,10 +2236,17 @@ export const AccessControlDialog = ({
                                 const val = parseInt(v, 10);
                                 setGlobalLimits({
                                   ...globalLimits,
-                                  qualityModeMaxTokens: v === '' || isNaN(val) ? null : Math.max(0, val),
+                                  qualityModeMaxTokens:
+                                    v === '' || isNaN(val)
+                                      ? null
+                                      : Math.max(0, val),
                                 });
                               }}
-                              placeholder={t('accessControl.qualityModeLimitPlaceholder') || 'e.g. 75000 (default 75,000)'}
+                              placeholder={
+                                t(
+                                  'accessControl.qualityModeLimitPlaceholder',
+                                ) || 'e.g. 75000 (default 75,000)'
+                              }
                               className="w-full px-3 py-2 rounded-lg border border-[#382d20] bg-black text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                             />
                             <p className="text-[10px] text-stone-400">
@@ -1842,7 +2262,8 @@ export const AccessControlDialog = ({
                             onClick={handleSaveGlobalLimits}
                             className="px-4 py-2 rounded-lg bg-[#b8864d] hover:bg-[#a37540] text-white text-xs font-semibold transition active:scale-95 shadow-sm"
                           >
-                            {t('accessControl.saveGlobalLimits') || 'Save Global Limits'}
+                            {t('accessControl.saveGlobalLimits') ||
+                              'Save Global Limits'}
                           </button>
                         </div>
                       </div>
@@ -1853,7 +2274,8 @@ export const AccessControlDialog = ({
                           <div className="flex items-center justify-between pb-3 border-b border-[#221c16]">
                             <div>
                               <h3 className="text-sm font-semibold text-black dark:text-stone-200">
-                                {t('accessControl.userLimitsTitle') || 'User Quotas'}
+                                {t('accessControl.userLimitsTitle') ||
+                                  'User Quotas'}
                               </h3>
                               <p className="text-xs text-stone-400 mt-0.5">
                                 {t('accessControl.userLimitsDesc') ||
@@ -1865,7 +2287,9 @@ export const AccessControlDialog = ({
                               <select
                                 value={selectedUser?.id || ''}
                                 onChange={(e) => {
-                                  const found = usersList.find((u) => u.id === e.target.value);
+                                  const found = usersList.find(
+                                    (u) => u.id === e.target.value,
+                                  );
                                   if (found) setSelectedUser(found);
                                 }}
                                 className="px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none"
@@ -1884,7 +2308,8 @@ export const AccessControlDialog = ({
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                   <label className="text-xs text-stone-300">
-                                    {t('accessControl.limit5h') || '5-Hour Limit'}
+                                    {t('accessControl.limit5h') ||
+                                      '5-Hour Limit'}
                                   </label>
                                   <input
                                     type="number"
@@ -1896,16 +2321,24 @@ export const AccessControlDialog = ({
                                       const val = parseInt(v, 10);
                                       setSelectedUser({
                                         ...selectedUser,
-                                        tokenLimit5h: v === '' || isNaN(val) ? null : Math.max(0, val),
+                                        tokenLimit5h:
+                                          v === '' || isNaN(val)
+                                            ? null
+                                            : Math.max(0, val),
                                       });
                                     }}
-                                    placeholder={t('accessControl.limitPlaceholderEmpty') || 'empty = unlimited'}
+                                    placeholder={
+                                      t(
+                                        'accessControl.limitPlaceholderEmpty',
+                                      ) || 'empty = unlimited'
+                                    }
                                     className="w-full mt-1 px-3 py-2 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none"
                                   />
                                 </div>
                                 <div>
                                   <label className="text-xs text-stone-300">
-                                    {t('accessControl.limitWeekly') || 'Weekly Limit (7 days)'}
+                                    {t('accessControl.limitWeekly') ||
+                                      'Weekly Limit (7 days)'}
                                   </label>
                                   <input
                                     type="number"
@@ -1917,16 +2350,24 @@ export const AccessControlDialog = ({
                                       const val = parseInt(v, 10);
                                       setSelectedUser({
                                         ...selectedUser,
-                                        tokenLimitWeekly: v === '' || isNaN(val) ? null : Math.max(0, val),
+                                        tokenLimitWeekly:
+                                          v === '' || isNaN(val)
+                                            ? null
+                                            : Math.max(0, val),
                                       });
                                     }}
-                                    placeholder={t('accessControl.limitPlaceholderEmpty') || 'empty = unlimited'}
+                                    placeholder={
+                                      t(
+                                        'accessControl.limitPlaceholderEmpty',
+                                      ) || 'empty = unlimited'
+                                    }
                                     className="w-full mt-1 px-3 py-2 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none"
                                   />
                                 </div>
                                 <div>
                                   <label className="text-xs text-stone-300">
-                                    {t('accessControl.limitDaily') || 'Daily Limit (24h)'}
+                                    {t('accessControl.limitDaily') ||
+                                      'Daily Limit (24h)'}
                                   </label>
                                   <input
                                     type="number"
@@ -1938,31 +2379,48 @@ export const AccessControlDialog = ({
                                       const val = parseInt(v, 10);
                                       setSelectedUser({
                                         ...selectedUser,
-                                        tokenLimitPerDay: v === '' || isNaN(val) ? null : Math.max(0, val),
+                                        tokenLimitPerDay:
+                                          v === '' || isNaN(val)
+                                            ? null
+                                            : Math.max(0, val),
                                       });
                                     }}
-                                    placeholder={t('accessControl.limitPlaceholderEmpty') || 'empty = unlimited'}
+                                    placeholder={
+                                      t(
+                                        'accessControl.limitPlaceholderEmpty',
+                                      ) || 'empty = unlimited'
+                                    }
                                     className="w-full mt-1 px-3 py-2 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none"
                                   />
                                 </div>
                                 <div>
                                   <label className="text-xs text-stone-300">
-                                    {t('accessControl.maxPerRequest') || 'Max tokens / request'}
+                                    {t('accessControl.maxPerRequest') ||
+                                      'Max tokens / request'}
                                   </label>
                                   <input
                                     type="number"
                                     min="0"
                                     step="1"
-                                    value={selectedUser.maxTokensPerRequest ?? ''}
+                                    value={
+                                      selectedUser.maxTokensPerRequest ?? ''
+                                    }
                                     onChange={(e) => {
                                       const v = e.target.value.trim();
                                       const val = parseInt(v, 10);
                                       setSelectedUser({
                                         ...selectedUser,
-                                        maxTokensPerRequest: v === '' || isNaN(val) ? null : Math.max(0, val),
+                                        maxTokensPerRequest:
+                                          v === '' || isNaN(val)
+                                            ? null
+                                            : Math.max(0, val),
                                       });
                                     }}
-                                    placeholder={t('accessControl.limitPlaceholderEmpty') || 'empty = unlimited'}
+                                    placeholder={
+                                      t(
+                                        'accessControl.limitPlaceholderEmpty',
+                                      ) || 'empty = unlimited'
+                                    }
                                     className="w-full mt-1 px-3 py-2 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none"
                                   />
                                 </div>
@@ -1970,10 +2428,13 @@ export const AccessControlDialog = ({
 
                               <div className="flex justify-end pt-2">
                                 <button
-                                  onClick={() => handleUpdateUserLimits(selectedUser)}
+                                  onClick={() =>
+                                    handleUpdateUserLimits(selectedUser)
+                                  }
                                   className="px-4 py-2 rounded-lg bg-stone-700 hover:bg-stone-600 text-white text-xs font-semibold transition"
                                 >
-                                  {t('accessControl.saveLimitsFor') || 'Save limits for'}{' '}
+                                  {t('accessControl.saveLimitsFor') ||
+                                    'Save limits for'}{' '}
                                   {selectedUser.username}
                                 </button>
                               </div>
@@ -2001,7 +2462,8 @@ export const AccessControlDialog = ({
                             </div>
                             <div>
                               <h4 className="text-sm font-semibold text-black dark:text-stone-100">
-                                {t('accessControl.exposeToNetwork') || 'Expose instance to network'}
+                                {t('accessControl.exposeToNetwork') ||
+                                  'Expose instance to network'}
                               </h4>
                               <p className="text-xs text-stone-400 mt-0.5">
                                 {t('accessControl.exposeToNetworkDesc') ||
@@ -2014,7 +2476,9 @@ export const AccessControlDialog = ({
                             <input
                               type="checkbox"
                               checked={exposeToNetwork}
-                              onChange={(e) => handleToggleNetworkExposure(e.target.checked)}
+                              onChange={(e) =>
+                                handleToggleNetworkExposure(e.target.checked)
+                              }
                               className="sr-only peer"
                             />
                             <div className="w-11 h-6 bg-stone-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#b8864d]"></div>
@@ -2044,7 +2508,8 @@ export const AccessControlDialog = ({
                           </div>
                           <div>
                             <h4 className="text-sm font-semibold text-black dark:text-stone-100">
-                              {t('accessControl.vaultStatus') || 'Encrypted Credential Vault (AES-256-GCM)'}
+                              {t('accessControl.vaultStatus') ||
+                                'Encrypted Credential Vault (AES-256-GCM)'}
                             </h4>
                             <p className="text-xs text-stone-400 mt-0.5">
                               {t('accessControl.vaultProtected') ||
@@ -2081,7 +2546,8 @@ export const AccessControlDialog = ({
                 <div className="flex items-center space-x-3 text-[#b8864d]">
                   <KeyRound size={22} />
                   <h3 className="text-sm font-semibold text-stone-100">
-                    {t('accessControl.adminPasswordRequired') || 'Admin password required'}
+                    {t('accessControl.adminPasswordRequired') ||
+                      'Admin password required'}
                   </h3>
                 </div>
                 <p className="text-xs text-stone-400 leading-relaxed">
@@ -2145,7 +2611,8 @@ export const AccessControlDialog = ({
 
                 <div>
                   <label className="block text-xs text-stone-300 mb-1">
-                    {t('accessControl.adminUsername') || 'Administrator Username'}
+                    {t('accessControl.adminUsername') ||
+                      'Administrator Username'}
                   </label>
                   <input
                     type="text"
@@ -2214,7 +2681,7 @@ export const AccessControlDialog = ({
                     {isSubmittingMultiUserSetup
                       ? '...'
                       : t('accessControl.setupAdminAndSwitch') ||
-                      'Create Account & Enable Multi-User'}
+                        'Create Account & Enable Multi-User'}
                   </button>
                 </div>
               </form>

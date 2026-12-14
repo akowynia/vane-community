@@ -276,7 +276,13 @@ html[data-theme='matrix'],
     background: #ffffff !important;
     color: #000000 !important;
   }
-  nav, aside, header, footer, button, [role="dialog"], .headlessui-dialog {
+  nav,
+  aside,
+  header,
+  footer,
+  button,
+  [role='dialog'],
+  .headlessui-dialog {
     display: none !important;
   }
 }
@@ -324,78 +330,78 @@ html[data-theme='matrix'] .border-bronze-500 {
 }
 
 /* Compatibility theme overrides for hardcoded container backgrounds */
-html.cyberpunk [class*="bg-[#090807]"],
-html.cyberpunk [class*="bg-[#181513]"],
-html.cyberpunk [class*="bg-[#1b1713]"],
-html.cyberpunk [class*="bg-[#181411]"],
-html.nord [class*="bg-[#090807]"],
-html.nord [class*="bg-[#181513]"],
-html.nord [class*="bg-[#1b1713]"],
-html.nord [class*="bg-[#181411]"],
-html.retro-terminal [class*="bg-[#090807]"],
-html.retro-terminal [class*="bg-[#181513]"],
-html.retro-terminal [class*="bg-[#1b1713]"],
-html.retro-terminal [class*="bg-[#181411]"],
-html.synthwave [class*="bg-[#090807]"],
-html.synthwave [class*="bg-[#181513]"],
-html.synthwave [class*="bg-[#1b1713]"],
-html.synthwave [class*="bg-[#181411]"],
-html.matrix [class*="bg-[#090807]"],
-html.matrix [class*="bg-[#181513]"],
-html.matrix [class*="bg-[#1b1713]"],
-html.matrix [class*="bg-[#181411]"] {
+html.cyberpunk [class*='bg-[#090807]'],
+html.cyberpunk [class*='bg-[#181513]'],
+html.cyberpunk [class*='bg-[#1b1713]'],
+html.cyberpunk [class*='bg-[#181411]'],
+html.nord [class*='bg-[#090807]'],
+html.nord [class*='bg-[#181513]'],
+html.nord [class*='bg-[#1b1713]'],
+html.nord [class*='bg-[#181411]'],
+html.retro-terminal [class*='bg-[#090807]'],
+html.retro-terminal [class*='bg-[#181513]'],
+html.retro-terminal [class*='bg-[#1b1713]'],
+html.retro-terminal [class*='bg-[#181411]'],
+html.synthwave [class*='bg-[#090807]'],
+html.synthwave [class*='bg-[#181513]'],
+html.synthwave [class*='bg-[#1b1713]'],
+html.synthwave [class*='bg-[#181411]'],
+html.matrix [class*='bg-[#090807]'],
+html.matrix [class*='bg-[#181513]'],
+html.matrix [class*='bg-[#1b1713]'],
+html.matrix [class*='bg-[#181411]'] {
   background-color: rgb(var(--color-dark-100)) !important;
 }
 
-html.vintage-paper [class*="bg-[#090807]"],
-html.vintage-paper [class*="bg-[#181513]"],
-html.vintage-paper [class*="bg-[#1b1713]"],
-html.vintage-paper [class*="bg-[#181411]"] {
+html.vintage-paper [class*='bg-[#090807]'],
+html.vintage-paper [class*='bg-[#181513]'],
+html.vintage-paper [class*='bg-[#1b1713]'],
+html.vintage-paper [class*='bg-[#181411]'] {
   background-color: rgb(var(--color-light-100)) !important;
 }
 
 /* Theme overrides for hardcoded borders */
-html.cyberpunk [class*="border-[#221c16]"],
-html.cyberpunk [class*="border-[#2e2720]"],
-html.cyberpunk [class*="border-[#2d251d]"],
-html.nord [class*="border-[#221c16]"],
-html.nord [class*="border-[#2e2720]"],
-html.nord [class*="border-[#2d251d]"],
-html.retro-terminal [class*="border-[#221c16]"],
-html.retro-terminal [class*="border-[#2e2720]"],
-html.retro-terminal [class*="border-[#2d251d]"],
-html.synthwave [class*="border-[#221c16]"],
-html.synthwave [class*="border-[#2e2720]"],
-html.synthwave [class*="border-[#2d251d]"],
-html.matrix [class*="border-[#221c16]"],
-html.matrix [class*="border-[#2e2720]"],
-html.matrix [class*="border-[#2d251d]"] {
+html.cyberpunk [class*='border-[#221c16]'],
+html.cyberpunk [class*='border-[#2e2720]'],
+html.cyberpunk [class*='border-[#2d251d]'],
+html.nord [class*='border-[#221c16]'],
+html.nord [class*='border-[#2e2720]'],
+html.nord [class*='border-[#2d251d]'],
+html.retro-terminal [class*='border-[#221c16]'],
+html.retro-terminal [class*='border-[#2e2720]'],
+html.retro-terminal [class*='border-[#2d251d]'],
+html.synthwave [class*='border-[#221c16]'],
+html.synthwave [class*='border-[#2e2720]'],
+html.synthwave [class*='border-[#2d251d]'],
+html.matrix [class*='border-[#221c16]'],
+html.matrix [class*='border-[#2e2720]'],
+html.matrix [class*='border-[#2d251d]'] {
   border-color: rgb(var(--color-dark-200)) !important;
 }
 
-html.vintage-paper [class*="border-[#221c16]"],
-html.vintage-paper [class*="border-[#2e2720]"],
-html.vintage-paper [class*="border-[#2d251d]"] {
+html.vintage-paper [class*='border-[#221c16]'],
+html.vintage-paper [class*='border-[#2e2720]'],
+html.vintage-paper [class*='border-[#2d251d]'] {
   border-color: rgb(var(--color-light-200)) !important;
 }
 
 /* Theme accent text color overrides */
-html.cyberpunk [class*="text-[#b8864d]"],
-html.nord [class*="text-[#b8864d]"],
-html.retro-terminal [class*="text-[#b8864d]"],
-html.synthwave [class*="text-[#b8864d]"],
-html.vintage-paper [class*="text-[#b8864d]"],
-html.matrix [class*="text-[#b8864d]"] {
+html.cyberpunk [class*='text-[#b8864d]'],
+html.nord [class*='text-[#b8864d]'],
+html.retro-terminal [class*='text-[#b8864d]'],
+html.synthwave [class*='text-[#b8864d]'],
+html.vintage-paper [class*='text-[#b8864d]'],
+html.matrix [class*='text-[#b8864d]'] {
   color: rgb(var(--color-accent-primary)) !important;
 }
 
 /* Theme accent border color overrides */
-html.cyberpunk [class*="border-[#b8864d]"],
-html.nord [class*="border-[#b8864d]"],
-html.retro-terminal [class*="border-[#b8864d]"],
-html.synthwave [class*="border-[#b8864d]"],
-html.vintage-paper [class*="border-[#b8864d]"],
-html.matrix [class*="border-[#b8864d]"] {
+html.cyberpunk [class*='border-[#b8864d]'],
+html.nord [class*='border-[#b8864d]'],
+html.retro-terminal [class*='border-[#b8864d]'],
+html.synthwave [class*='border-[#b8864d]'],
+html.vintage-paper [class*='border-[#b8864d]'],
+html.matrix [class*='border-[#b8864d]'] {
   border-color: rgb(var(--color-accent-primary)) !important;
 }
 
@@ -441,60 +447,70 @@ html[data-theme='matrix'] .bg-light-secondary {
 }
 
 /* Ensure high-contrast headings in dark themes */
-html.cyberpunk h1, html.cyberpunk h2,
-html.nord h1, html.nord h2,
-html.retro-terminal h1, html.retro-terminal h2,
-html.synthwave h1, html.synthwave h2,
-html.matrix h1, html.matrix h2,
-html[data-theme='cyberpunk'] h1, html[data-theme='cyberpunk'] h2,
-html[data-theme='nord'] h1, html[data-theme='nord'] h2,
-html[data-theme='retro-terminal'] h1, html[data-theme='retro-terminal'] h2,
-html[data-theme='synthwave'] h1, html[data-theme='synthwave'] h2,
-html[data-theme='matrix'] h1, html[data-theme='matrix'] h2 {
+html.cyberpunk h1,
+html.cyberpunk h2,
+html.nord h1,
+html.nord h2,
+html.retro-terminal h1,
+html.retro-terminal h2,
+html.synthwave h1,
+html.synthwave h2,
+html.matrix h1,
+html.matrix h2,
+html[data-theme='cyberpunk'] h1,
+html[data-theme='cyberpunk'] h2,
+html[data-theme='nord'] h1,
+html[data-theme='nord'] h2,
+html[data-theme='retro-terminal'] h1,
+html[data-theme='retro-terminal'] h2,
+html[data-theme='synthwave'] h1,
+html[data-theme='synthwave'] h2,
+html[data-theme='matrix'] h1,
+html[data-theme='matrix'] h2 {
   color: #ffffff !important;
 }
 
 /* SVG stroke and fill overrides for compass and brand assets */
-html.cyberpunk [stroke="#b8864d"],
-html.nord [stroke="#b8864d"],
-html.retro-terminal [stroke="#b8864d"],
-html.synthwave [stroke="#b8864d"],
-html.vintage-paper [stroke="#b8864d"],
-html.matrix [stroke="#b8864d"],
-html[data-theme='cyberpunk'] [stroke="#b8864d"],
-html[data-theme='nord'] [stroke="#b8864d"],
-html[data-theme='retro-terminal'] [stroke="#b8864d"],
-html[data-theme='synthwave'] [stroke="#b8864d"],
-html[data-theme='vintage-paper'] [stroke="#b8864d"],
-html[data-theme='matrix'] [stroke="#b8864d"] {
+html.cyberpunk [stroke='#b8864d'],
+html.nord [stroke='#b8864d'],
+html.retro-terminal [stroke='#b8864d'],
+html.synthwave [stroke='#b8864d'],
+html.vintage-paper [stroke='#b8864d'],
+html.matrix [stroke='#b8864d'],
+html[data-theme='cyberpunk'] [stroke='#b8864d'],
+html[data-theme='nord'] [stroke='#b8864d'],
+html[data-theme='retro-terminal'] [stroke='#b8864d'],
+html[data-theme='synthwave'] [stroke='#b8864d'],
+html[data-theme='vintage-paper'] [stroke='#b8864d'],
+html[data-theme='matrix'] [stroke='#b8864d'] {
   stroke: rgb(var(--color-accent-primary)) !important;
 }
 
-html.cyberpunk [fill="#b8864d"],
-html.nord [fill="#b8864d"],
-html.retro-terminal [fill="#b8864d"],
-html.synthwave [fill="#b8864d"],
-html.vintage-paper [fill="#b8864d"],
-html.matrix [fill="#b8864d"],
-html[data-theme='cyberpunk'] [fill="#b8864d"],
-html[data-theme='nord'] [fill="#b8864d"],
-html[data-theme='retro-terminal'] [fill="#b8864d"],
-html[data-theme='synthwave'] [fill="#b8864d"],
-html[data-theme='vintage-paper'] [fill="#b8864d"],
-html[data-theme='matrix'] [fill="#b8864d"] {
+html.cyberpunk [fill='#b8864d'],
+html.nord [fill='#b8864d'],
+html.retro-terminal [fill='#b8864d'],
+html.synthwave [fill='#b8864d'],
+html.vintage-paper [fill='#b8864d'],
+html.matrix [fill='#b8864d'],
+html[data-theme='cyberpunk'] [fill='#b8864d'],
+html[data-theme='nord'] [fill='#b8864d'],
+html[data-theme='retro-terminal'] [fill='#b8864d'],
+html[data-theme='synthwave'] [fill='#b8864d'],
+html[data-theme='vintage-paper'] [fill='#b8864d'],
+html[data-theme='matrix'] [fill='#b8864d'] {
   fill: rgb(var(--color-accent-primary)) !important;
 }
 
-html.cyberpunk [class*="text-[#f3d5ab]"],
-html.nord [class*="text-[#f3d5ab]"],
-html.retro-terminal [class*="text-[#f3d5ab]"],
-html.synthwave [class*="text-[#f3d5ab]"],
-html.matrix [class*="text-[#f3d5ab]"],
-html[data-theme='cyberpunk'] [class*="text-[#f3d5ab]"],
-html[data-theme='nord'] [class*="text-[#f3d5ab]"],
-html[data-theme='retro-terminal'] [class*="text-[#f3d5ab]"],
-html[data-theme='synthwave'] [class*="text-[#f3d5ab]"],
-html[data-theme='matrix'] [class*="text-[#f3d5ab]"] {
+html.cyberpunk [class*='text-[#f3d5ab]'],
+html.nord [class*='text-[#f3d5ab]'],
+html.retro-terminal [class*='text-[#f3d5ab]'],
+html.synthwave [class*='text-[#f3d5ab]'],
+html.matrix [class*='text-[#f3d5ab]'],
+html[data-theme='cyberpunk'] [class*='text-[#f3d5ab]'],
+html[data-theme='nord'] [class*='text-[#f3d5ab]'],
+html[data-theme='retro-terminal'] [class*='text-[#f3d5ab]'],
+html[data-theme='synthwave'] [class*='text-[#f3d5ab]'],
+html[data-theme='matrix'] [class*='text-[#f3d5ab]'] {
   color: rgb(var(--color-accent-primary)) !important;
 }
 
@@ -504,15 +520,14 @@ body > #error-svg {
 }
 
 /* Off-screen measurement nodes: preserve layout geometry for SVG getBBox calculations while keeping them invisible */
-body > [id^="dmermaid"],
-body > [id^="mermaid"],
-body > [id^="dvane-mermaid"],
-body > [id^="vane-mermaid"],
-body > svg[id*="mermaid"] {
+body > [id^='dmermaid'],
+body > [id^='mermaid'],
+body > [id^='dvane-mermaid'],
+body > [id^='vane-mermaid'],
+body > svg[id*='mermaid'] {
   position: absolute !important;
   top: -99999px !important;
   left: -99999px !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
-

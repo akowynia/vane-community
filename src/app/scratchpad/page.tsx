@@ -67,21 +67,30 @@ const ScratchpadListPage = () => {
   const [items, setItems] = useState<ScratchpadListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'note' | 'batch' | 'presentation'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<
+    'all' | 'note' | 'batch' | 'presentation'
+  >('all');
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
-  const [isCreatePresentationOpen, setIsCreatePresentationOpen] = useState(false);
+  const [isCreatePresentationOpen, setIsCreatePresentationOpen] =
+    useState(false);
   const [presentationsEnabled, setPresentationsEnabled] = useState(false);
 
   // Delete modal state
-  const [deleteTarget, setDeleteTarget] = useState<ScratchpadListItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ScratchpadListItem | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
-  const [bulkConfirmMode, setBulkConfirmMode] = useState<'selected' | 'all' | null>(null);
+  const [bulkConfirmMode, setBulkConfirmMode] = useState<
+    'selected' | 'all' | null
+  >(null);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [isBulkExportOpen, setIsBulkExportOpen] = useState(false);
 
   // Multi-user & auth state
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
+    'single',
+  );
   const [authLoaded, setAuthLoaded] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
@@ -119,7 +128,9 @@ const ScratchpadListPage = () => {
       }
     } catch (err) {
       console.error('Failed to fetch scratchpads:', err);
-      toast.error(t('scratchpad.noSketchesFound') || 'Failed to fetch the list of notes.');
+      toast.error(
+        t('scratchpad.noSketchesFound') || 'Failed to fetch the list of notes.',
+      );
     } finally {
       setLoading(false);
     }
@@ -152,13 +163,19 @@ const ScratchpadListPage = () => {
     checkPresentationFlag();
     window.addEventListener('client-config-changed', checkPresentationFlag);
     return () => {
-      window.removeEventListener('client-config-changed', checkPresentationFlag);
+      window.removeEventListener(
+        'client-config-changed',
+        checkPresentationFlag,
+      );
     };
   }, []);
 
   const handleOpenCreate = () => {
     if (instanceMode === 'multi' && !currentUser) {
-      toast.error(t('apiAccess.loginRequiredDesc') || 'Creating notes requires logging in.');
+      toast.error(
+        t('apiAccess.loginRequiredDesc') ||
+          'Creating notes requires logging in.',
+      );
       setIsLoginOpen(true);
       return;
     }
@@ -167,7 +184,10 @@ const ScratchpadListPage = () => {
 
   const handleOpenCreatePresentation = () => {
     if (instanceMode === 'multi' && !currentUser) {
-      toast.error(t('apiAccess.loginRequiredDesc') || 'Creating presentations requires logging in.');
+      toast.error(
+        t('apiAccess.loginRequiredDesc') ||
+          'Creating presentations requires logging in.',
+      );
       setIsLoginOpen(true);
       return;
     }
@@ -176,8 +196,15 @@ const ScratchpadListPage = () => {
 
   const handleCreatePresentation = async (config: CreatePresentationConfig) => {
     try {
-      if (config.chatModel?.providerId && config.chatModel?.key && typeof window !== 'undefined') {
-        localStorage.setItem('chatModelProviderId', config.chatModel.providerId);
+      if (
+        config.chatModel?.providerId &&
+        config.chatModel?.key &&
+        typeof window !== 'undefined'
+      ) {
+        localStorage.setItem(
+          'chatModelProviderId',
+          config.chatModel.providerId,
+        );
         localStorage.setItem('chatModelKey', config.chatModel.key);
       }
       const res = await fetch('/api/scratchpad', {
@@ -193,24 +220,32 @@ const ScratchpadListPage = () => {
 
       if (res.ok) {
         const data = await res.json();
-        router.push(`/scratchpad/${data.scratchpad.id}?autoPrompt=${encodeURIComponent(config.topic)}`);
+        router.push(
+          `/scratchpad/${data.scratchpad.id}?autoPrompt=${encodeURIComponent(config.topic)}`,
+        );
       } else {
         const data = await res.json();
         toast.error(data.message || 'Failed to create the presentation.');
       }
     } catch (err: any) {
-      toast.error(err?.message || 'Network error while creating the presentation.');
+      toast.error(
+        err?.message || 'Network error while creating the presentation.',
+      );
     }
   };
 
-  const handleSelectTemplateAndCreate = async (template: ScratchpadTemplate | null) => {
+  const handleSelectTemplateAndCreate = async (
+    template: ScratchpadTemplate | null,
+  ) => {
     setIsTemplateDialogOpen(false);
     try {
       const res = await fetch('/api/scratchpad', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: template ? template.name : (t('scratchpad.newSketch') || 'New note'),
+          title: template
+            ? template.name
+            : t('scratchpad.newSketch') || 'New note',
           content: template ? template.content : '',
           type: 'note',
           templateId: template?.id || null,
@@ -251,9 +286,18 @@ const ScratchpadListPage = () => {
     }
   };
 
-  const notesCount = useMemo(() => items.filter((i) => !i.type || i.type === 'note').length, [items]);
-  const batchCount = useMemo(() => items.filter((i) => i.type === 'batch').length, [items]);
-  const presentationCount = useMemo(() => items.filter((i) => i.type === 'presentation').length, [items]);
+  const notesCount = useMemo(
+    () => items.filter((i) => !i.type || i.type === 'note').length,
+    [items],
+  );
+  const batchCount = useMemo(
+    () => items.filter((i) => i.type === 'batch').length,
+    [items],
+  );
+  const presentationCount = useMemo(
+    () => items.filter((i) => i.type === 'presentation').length,
+    [items],
+  );
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
@@ -263,9 +307,11 @@ const ScratchpadListPage = () => {
       if (!matchesSearch) return false;
 
       if (selectedCategory === 'all') return true;
-      if (selectedCategory === 'note') return !item.type || item.type === 'note';
+      if (selectedCategory === 'note')
+        return !item.type || item.type === 'note';
       if (selectedCategory === 'batch') return item.type === 'batch';
-      if (selectedCategory === 'presentation') return item.type === 'presentation';
+      if (selectedCategory === 'presentation')
+        return item.type === 'presentation';
       return true;
     });
   }, [items, search, selectedCategory]);
@@ -289,7 +335,8 @@ const ScratchpadListPage = () => {
   });
 
   const handleBulkDeleteConfirm = async () => {
-    const targetIds = bulkConfirmMode === 'all' ? selectableIds : selectedIdsList;
+    const targetIds =
+      bulkConfirmMode === 'all' ? selectableIds : selectedIdsList;
     if (targetIds.length === 0) return;
 
     setIsBulkDeleting(true);
@@ -320,7 +367,10 @@ const ScratchpadListPage = () => {
     );
   }
 
-  if (instanceMode === 'multi' && (!currentUser || currentUser.role === 'guest')) {
+  if (
+    instanceMode === 'multi' &&
+    (!currentUser || currentUser.role === 'guest')
+  ) {
     return (
       <AuthGateScreen
         onLoginSuccess={() => {
@@ -349,7 +399,8 @@ const ScratchpadListPage = () => {
                 </span>
               </h1>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                {t('scratchpad.subtitle') || 'Interactive live notes workspace with AI Copilot and web research'}
+                {t('scratchpad.subtitle') ||
+                  'Interactive live notes workspace with AI Copilot and web research'}
               </p>
             </div>
           </div>
@@ -362,7 +413,9 @@ const ScratchpadListPage = () => {
                 className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 font-semibold text-xs hover:brightness-110 active:scale-95 transition shadow-lg shadow-amber-500/20"
               >
                 <Presentation className="w-4 h-4" />
-                <span>{t('presentation.newPresentation') || 'New Presentation'}</span>
+                <span>
+                  {t('presentation.newPresentation') || 'New Presentation'}
+                </span>
                 <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-stone-950/15 text-stone-950 font-bold tracking-wider">
                   BETA
                 </span>
@@ -448,7 +501,9 @@ const ScratchpadListPage = () => {
                 )}
               >
                 <Presentation className="w-3.5 h-3.5 text-amber-500" />
-                <span>{t('presentation.newPresentation') || 'Presentations'}</span>
+                <span>
+                  {t('presentation.newPresentation') || 'Presentations'}
+                </span>
                 <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-light-300 dark:bg-[#201b16] font-semibold">
                   {presentationCount}
                 </span>
@@ -462,7 +517,10 @@ const ScratchpadListPage = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('scratchpad.searchPlaceholder') || 'Search notes and drafts...'}
+              placeholder={
+                t('scratchpad.searchPlaceholder') ||
+                'Search notes and drafts...'
+              }
               className="w-full pl-10 pr-4 py-2 rounded-xl border border-light-200 dark:border-[#26201a] bg-light-secondary dark:bg-[#16120f] text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:border-[#b8864d] transition"
             />
           </div>
@@ -505,7 +563,8 @@ const ScratchpadListPage = () => {
               {t('scratchpad.noSketchesFound') || 'No notes found'}
             </h3>
             <p className="text-xs text-stone-500 dark:text-stone-400 max-w-md mt-1 mb-6">
-              {t('scratchpad.noSketchesDesc') || 'Create notes, structure research, and collaborate with AI in real time.'}
+              {t('scratchpad.noSketchesDesc') ||
+                'Create notes, structure research, and collaborate with AI in real time.'}
             </p>
             <div className="flex items-center space-x-3">
               {presentationsEnabled && (
@@ -515,7 +574,9 @@ const ScratchpadListPage = () => {
                   className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 font-semibold text-xs hover:brightness-110 active:scale-95 transition shadow-lg shadow-amber-500/20"
                 >
                   <Presentation className="w-4 h-4" />
-                  <span>{t('presentation.newPresentation') || 'New Presentation'}</span>
+                  <span>
+                    {t('presentation.newPresentation') || 'New Presentation'}
+                  </span>
                   <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-stone-950/15 text-stone-950 font-bold tracking-wider">
                     BETA
                   </span>
@@ -527,7 +588,9 @@ const ScratchpadListPage = () => {
                 className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[#b8864d] text-stone-950 font-semibold text-xs hover:brightness-110 active:scale-95 transition"
               >
                 <Plus className="w-4 h-4" />
-                <span>{t('scratchpad.createFirst') || 'Create your first note'}</span>
+                <span>
+                  {t('scratchpad.createFirst') || 'Create your first note'}
+                </span>
               </button>
             </div>
           </div>
@@ -564,19 +627,26 @@ const ScratchpadListPage = () => {
                         {isSelectionMode && (
                           <SelectionCheckbox
                             checked={isSelected}
-                            onToggle={(shiftKey) => toggleItem(item.id, shiftKey)}
+                            onToggle={(shiftKey) =>
+                              toggleItem(item.id, shiftKey)
+                            }
                             className="mr-1 shrink-0"
                           />
                         )}
                         {isPres ? (
                           <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-500 text-[10px] font-bold tracking-wider uppercase flex items-center space-x-1 shrink-0">
                             <Presentation className="w-2.5 h-2.5" />
-                            <span>{t('presentation.badgePresentation') || 'PRESENTATION'}</span>
+                            <span>
+                              {t('presentation.badgePresentation') ||
+                                'PRESENTATION'}
+                            </span>
                           </span>
                         ) : isBatch ? (
                           <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 text-[10px] font-bold tracking-wider uppercase flex items-center space-x-1 shrink-0">
                             <Layers className="w-2.5 h-2.5" />
-                            <span>{t('scratchpad.badgeBatch') || 'BATCH RESEARCH'}</span>
+                            <span>
+                              {t('scratchpad.badgeBatch') || 'BATCH RESEARCH'}
+                            </span>
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded-full bg-[#b8864d]/15 text-[#b8864d] text-[10px] font-semibold tracking-wider uppercase shrink-0">
@@ -592,7 +662,9 @@ const ScratchpadListPage = () => {
                             e.stopPropagation();
                             setDeleteTarget(item);
                           }}
-                          title={t('scratchpad.deleteSketchTitle') || 'Delete note'}
+                          title={
+                            t('scratchpad.deleteSketchTitle') || 'Delete note'
+                          }
                           className="sm:opacity-0 sm:group-hover:opacity-100 text-stone-400 hover:text-red-500 p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -600,17 +672,20 @@ const ScratchpadListPage = () => {
                       )}
                     </div>
 
-                    <h3 className={cn(
-                      'text-sm font-semibold text-stone-900 dark:text-stone-100 transition line-clamp-1 mb-1.5',
-                      isPres && 'group-hover:text-amber-500',
-                      isBatch && 'group-hover:text-cyan-400',
-                      !isPres && !isBatch && 'group-hover:text-[#b8864d]',
-                    )}>
+                    <h3
+                      className={cn(
+                        'text-sm font-semibold text-stone-900 dark:text-stone-100 transition line-clamp-1 mb-1.5',
+                        isPres && 'group-hover:text-amber-500',
+                        isBatch && 'group-hover:text-cyan-400',
+                        !isPres && !isBatch && 'group-hover:text-[#b8864d]',
+                      )}
+                    >
                       {item.title || t('scratchpad.untitled') || 'Untitled'}
                     </h3>
 
                     <p className="text-xs text-stone-500 dark:text-stone-400 line-clamp-3 leading-relaxed mb-4">
-                      {item.excerpt || `(${t('scratchpad.blankSketch') || 'Blank note'})`}
+                      {item.excerpt ||
+                        `(${t('scratchpad.blankSketch') || 'Blank note'})`}
                     </p>
                   </div>
 
@@ -618,13 +693,16 @@ const ScratchpadListPage = () => {
                     <div className="flex items-center space-x-2">
                       <span className="flex items-center space-x-1">
                         <Clock className="w-3 h-3" />
-                        <span>{formatTimeDifference(item.updatedAt, locale)}</span>
+                        <span>
+                          {formatTimeDifference(item.updatedAt, locale)}
+                        </span>
                       </span>
                     </div>
                     <div className="flex items-center space-x-2">
                       {item.metadata?.batchCount && (
                         <span className="px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 font-medium text-[10px]">
-                          {item.metadata.batchCount} {t('scratchpad.queries') || 'queries'}
+                          {item.metadata.batchCount}{' '}
+                          {t('scratchpad.queries') || 'queries'}
                         </span>
                       )}
                       {item.versionsCount > 1 && (
@@ -662,7 +740,11 @@ const ScratchpadListPage = () => {
 
       {/* Delete Confirmation Modal */}
       <Transition show={Boolean(deleteTarget)} as={React.Fragment}>
-        <Dialog as="div" className="relative z-50" onClose={() => setDeleteTarget(null)}>
+        <Dialog
+          as="div"
+          className="relative z-50"
+          onClose={() => setDeleteTarget(null)}
+        >
           <TransitionChild
             as={React.Fragment}
             enter="ease-out duration-200"
@@ -686,11 +768,15 @@ const ScratchpadListPage = () => {
               leaveTo="opacity-0 scale-95"
             >
               <DialogPanel className="relative transform overflow-hidden rounded-2xl bg-light-primary dark:bg-[#120f0d] border border-light-200 dark:border-[#2a241d] p-6 text-left shadow-2xl transition-all w-full max-w-md">
-                <DialogTitle as="h3" className="text-sm font-semibold text-stone-900 dark:text-stone-100 mb-2">
+                <DialogTitle
+                  as="h3"
+                  className="text-sm font-semibold text-stone-900 dark:text-stone-100 mb-2"
+                >
                   {t('scratchpad.deleteSketchTitle') || 'Delete note'}
                 </DialogTitle>
                 <p className="text-xs text-stone-500 dark:text-stone-400 mb-6">
-                  {t('scratchpad.deleteSketchConfirm') || 'Are you sure you want to delete this note, including its version history and chat?'}
+                  {t('scratchpad.deleteSketchConfirm') ||
+                    'Are you sure you want to delete this note, including its version history and chat?'}
                 </p>
 
                 <div className="flex items-center justify-end space-x-2">
@@ -707,7 +793,9 @@ const ScratchpadListPage = () => {
                     onClick={handleDelete}
                     className="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold transition disabled:opacity-50"
                   >
-                    {isDeleting ? t('common.loading') || 'Deleting...' : t('common.delete') || 'Delete'}
+                    {isDeleting
+                      ? t('common.loading') || 'Deleting...'
+                      : t('common.delete') || 'Delete'}
                   </button>
                 </div>
               </DialogPanel>

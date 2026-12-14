@@ -64,8 +64,10 @@ export const POST = async (req: NextRequest) => {
     const body = await req.json().catch(() => ({}));
     const { providerId, type, config } = body || {};
 
-    const configuredProviders: ConfigModelProvider[] =
-      configManager.getConfig('modelProviders', []);
+    const configuredProviders: ConfigModelProvider[] = configManager.getConfig(
+      'modelProviders',
+      [],
+    );
 
     let providerType = type;
     let providerName = type || 'Provider';
@@ -111,10 +113,16 @@ export const POST = async (req: NextRequest) => {
     }
 
     // SSRF Validation for custom baseURL
-    if (effectiveConfig.baseURL && typeof effectiveConfig.baseURL === 'string') {
+    if (
+      effectiveConfig.baseURL &&
+      typeof effectiveConfig.baseURL === 'string'
+    ) {
       const trimmedUrl = effectiveConfig.baseURL.trim();
       if (trimmedUrl) {
-        const validation = await validateProviderBaseURL(trimmedUrl, providerType);
+        const validation = await validateProviderBaseURL(
+          trimmedUrl,
+          providerType,
+        );
         if (!validation.valid) {
           return NextResponse.json(
             {
@@ -139,7 +147,9 @@ export const POST = async (req: NextRequest) => {
     const modelList = await instance.getModelList();
     const latencyMs = Date.now() - startTime;
 
-    const chatCount = Array.isArray(modelList?.chat) ? modelList.chat.length : 0;
+    const chatCount = Array.isArray(modelList?.chat)
+      ? modelList.chat.length
+      : 0;
     const embeddingCount = Array.isArray(modelList?.embedding)
       ? modelList.embedding.length
       : 0;
@@ -149,7 +159,9 @@ export const POST = async (req: NextRequest) => {
       latencyMs,
       chatModelsCount: chatCount,
       embeddingModelsCount: embeddingCount,
-      chatModels: (modelList.chat || []).slice(0, 10).map((m) => m.name || m.key),
+      chatModels: (modelList.chat || [])
+        .slice(0, 10)
+        .map((m) => m.name || m.key),
       embeddingModels: (modelList.embedding || [])
         .slice(0, 10)
         .map((m) => m.name || m.key),

@@ -18,13 +18,18 @@ export const CRON_PRESETS: Record<string, string> = {
   '@midnight': '0 0 * * *',
   '@weekly': '0 0 * * 1',
   '@monthly': '0 0 1 * *',
-  'every_hour': '0 * * * *',
-  'every_day': '0 8 * * *',
-  'weekdays': '0 8 * * 1-5',
-  'every_monday': '0 8 * * 1',
+  every_hour: '0 * * * *',
+  every_day: '0 8 * * *',
+  weekdays: '0 8 * * 1-5',
+  every_monday: '0 8 * * 1',
 };
 
-function parseField(field: string, min: number, max: number, isDayOfWeek = false): Set<number> | null {
+function parseField(
+  field: string,
+  min: number,
+  max: number,
+  isDayOfWeek = false,
+): Set<number> | null {
   const result = new Set<number>();
   const normalized = field.trim();
 
@@ -44,13 +49,23 @@ function parseField(field: string, min: number, max: number, isDayOfWeek = false
 
       if (rangePart !== '*') {
         if (rangePart.includes('-')) {
-          const [rStart, rEnd] = rangePart.split('-').map((v) => parseInt(v, 10));
-          if (isNaN(rStart) || isNaN(rEnd) || rStart < min || rEnd > max || rStart > rEnd) return null;
+          const [rStart, rEnd] = rangePart
+            .split('-')
+            .map((v) => parseInt(v, 10));
+          if (
+            isNaN(rStart) ||
+            isNaN(rEnd) ||
+            rStart < min ||
+            rEnd > max ||
+            rStart > rEnd
+          )
+            return null;
           start = rStart;
           end = rEnd;
         } else {
           const singleStart = parseInt(rangePart, 10);
-          if (isNaN(singleStart) || singleStart < min || singleStart > max) return null;
+          if (isNaN(singleStart) || singleStart < min || singleStart > max)
+            return null;
           start = singleStart;
         }
       }
@@ -420,7 +435,12 @@ export function describeSchedule(expr: string, locale: string = 'en'): string {
   const pad = (n: number) => n.toString().padStart(2, '0');
 
   // Exact time daily: "M H * * *"
-  if (/^\d+$/.test(minStr) && /^\d+$/.test(hourStr) && domStr === '*' && monthStr === '*') {
+  if (
+    /^\d+$/.test(minStr) &&
+    /^\d+$/.test(hourStr) &&
+    domStr === '*' &&
+    monthStr === '*'
+  ) {
     const timeStr = `${pad(parseInt(hourStr, 10))}:${pad(parseInt(minStr, 10))}`;
 
     if (dowStr === '*') {
@@ -444,7 +464,13 @@ export function describeSchedule(expr: string, locale: string = 'en'): string {
   }
 
   // Every X hours: "0 */X * * *"
-  if (minStr === '0' && hourStr.startsWith('*/') && domStr === '*' && monthStr === '*' && dowStr === '*') {
+  if (
+    minStr === '0' &&
+    hourStr.startsWith('*/') &&
+    domStr === '*' &&
+    monthStr === '*' &&
+    dowStr === '*'
+  ) {
     const step = hourStr.slice(2);
     if (step === '1') {
       return i18n.everyHour;
@@ -453,16 +479,27 @@ export function describeSchedule(expr: string, locale: string = 'en'): string {
   }
 
   // Every X minutes: "*/X * * * *"
-  if (minStr.startsWith('*/') && hourStr === '*' && domStr === '*' && monthStr === '*' && dowStr === '*') {
+  if (
+    minStr.startsWith('*/') &&
+    hourStr === '*' &&
+    domStr === '*' &&
+    monthStr === '*' &&
+    dowStr === '*'
+  ) {
     const step = minStr.slice(2);
     return i18n.everyXMinutes(step);
   }
 
   // Hourly at minute X: "M * * * *"
-  if (/^\d+$/.test(minStr) && hourStr === '*' && domStr === '*' && monthStr === '*' && dowStr === '*') {
+  if (
+    /^\d+$/.test(minStr) &&
+    hourStr === '*' &&
+    domStr === '*' &&
+    monthStr === '*' &&
+    dowStr === '*'
+  ) {
     return i18n.hourlyAtMinute(minStr);
   }
 
   return expr;
 }
-

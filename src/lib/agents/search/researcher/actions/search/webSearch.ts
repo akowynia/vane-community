@@ -106,11 +106,7 @@ const webSearchAction: ResearchAction<typeof actionSchema> = {
       (additionalConfig as any)?.query?.trim();
 
     const finalQueries =
-      queries.length > 0
-        ? queries
-        : fallbackQuery
-          ? [fallbackQuery]
-          : [];
+      queries.length > 0 ? queries : fallbackQuery ? [fallbackQuery] : [];
 
     input.queries = finalQueries;
 

@@ -39,7 +39,10 @@ const updateUserHandler = async (
     const userId = params.id;
 
     if (!userId) {
-      return NextResponse.json({ message: 'User ID is required' }, { status: 400 });
+      return NextResponse.json(
+        { message: 'User ID is required' },
+        { status: 400 },
+      );
     }
 
     const existing = await db.query.users.findFirst({
@@ -79,7 +82,10 @@ const updateUserHandler = async (
       updateValues.status = body.status === 'disabled' ? 'disabled' : 'active';
     }
 
-    if (body.allowedProviders !== undefined && Array.isArray(body.allowedProviders)) {
+    if (
+      body.allowedProviders !== undefined &&
+      Array.isArray(body.allowedProviders)
+    ) {
       updateValues.allowedProviders = body.allowedProviders;
     }
 
@@ -87,12 +93,23 @@ const updateUserHandler = async (
       updateValues.allowedModels = body.allowedModels;
     }
 
-    if (body.modelLimits !== undefined && typeof body.modelLimits === 'object' && body.modelLimits !== null && !Array.isArray(body.modelLimits)) {
+    if (
+      body.modelLimits !== undefined &&
+      typeof body.modelLimits === 'object' &&
+      body.modelLimits !== null &&
+      !Array.isArray(body.modelLimits)
+    ) {
       const sanitizedModelLimits: Record<string, any> = {};
       for (const [mKey, limitObj] of Object.entries(body.modelLimits)) {
-        if (!mKey || typeof limitObj !== 'object' || limitObj === null) continue;
+        if (!mKey || typeof limitObj !== 'object' || limitObj === null)
+          continue;
         const sLimit: Record<string, any> = {};
-        for (const limitField of ['tokenLimit5h', 'tokenLimitWeekly', 'tokenLimitPerDay', 'maxTokensPerRequest']) {
+        for (const limitField of [
+          'tokenLimit5h',
+          'tokenLimitWeekly',
+          'tokenLimitPerDay',
+          'maxTokensPerRequest',
+        ]) {
           const rawNum = (limitObj as any)[limitField];
           if (rawNum !== undefined && rawNum !== null && rawNum !== '') {
             const parsed = Number(rawNum);
@@ -117,7 +134,10 @@ const updateUserHandler = async (
     }
 
     if (body.tokenLimitWeekly !== undefined) {
-      const parsed = sanitizeTokenLimit(body.tokenLimitWeekly, 'tokenLimitWeekly');
+      const parsed = sanitizeTokenLimit(
+        body.tokenLimitWeekly,
+        'tokenLimitWeekly',
+      );
       if (!parsed.valid) {
         return NextResponse.json({ message: parsed.error }, { status: 400 });
       }
@@ -125,7 +145,10 @@ const updateUserHandler = async (
     }
 
     if (body.tokenLimitPerDay !== undefined) {
-      const parsed = sanitizeTokenLimit(body.tokenLimitPerDay, 'tokenLimitPerDay');
+      const parsed = sanitizeTokenLimit(
+        body.tokenLimitPerDay,
+        'tokenLimitPerDay',
+      );
       if (!parsed.valid) {
         return NextResponse.json({ message: parsed.error }, { status: 400 });
       }
@@ -133,7 +156,10 @@ const updateUserHandler = async (
     }
 
     if (body.tokenLimitPerMonth !== undefined) {
-      const parsed = sanitizeTokenLimit(body.tokenLimitPerMonth, 'tokenLimitPerMonth');
+      const parsed = sanitizeTokenLimit(
+        body.tokenLimitPerMonth,
+        'tokenLimitPerMonth',
+      );
       if (!parsed.valid) {
         return NextResponse.json({ message: parsed.error }, { status: 400 });
       }
@@ -141,23 +167,27 @@ const updateUserHandler = async (
     }
 
     if (body.maxTokensPerRequest !== undefined) {
-      const parsed = sanitizeTokenLimit(body.maxTokensPerRequest, 'maxTokensPerRequest');
+      const parsed = sanitizeTokenLimit(
+        body.maxTokensPerRequest,
+        'maxTokensPerRequest',
+      );
       if (!parsed.valid) {
         return NextResponse.json({ message: parsed.error }, { status: 400 });
       }
       updateValues.maxTokensPerRequest = parsed.value;
     }
 
-    if (body.password && typeof body.password === 'string' && body.password.length >= 8) {
+    if (
+      body.password &&
+      typeof body.password === 'string' &&
+      body.password.length >= 8
+    ) {
       updateValues.passwordHash = hashPassword(body.password);
     }
 
     await db.update(users).set(updateValues).where(eq(users.id, userId));
 
-    return NextResponse.json(
-      { message: 'User updated.' },
-      { status: 200 },
-    );
+    return NextResponse.json({ message: 'User updated.' }, { status: 200 });
   } catch (err: any) {
     console.error('Error updating user:', err);
     return NextResponse.json(
@@ -184,7 +214,10 @@ export const DELETE = async (
     const userId = params.id;
 
     if (!userId) {
-      return NextResponse.json({ message: 'User ID is required' }, { status: 400 });
+      return NextResponse.json(
+        { message: 'User ID is required' },
+        { status: 400 },
+      );
     }
 
     // Do not allow deleting self
@@ -200,10 +233,7 @@ export const DELETE = async (
     // Delete user
     await db.delete(users).where(eq(users.id, userId));
 
-    return NextResponse.json(
-      { message: 'User deleted.' },
-      { status: 200 },
-    );
+    return NextResponse.json({ message: 'User deleted.' }, { status: 200 });
   } catch (err: any) {
     console.error('Error deleting user:', err);
     return NextResponse.json(

@@ -64,7 +64,9 @@ class OllamaProvider extends BaseModelProvider<OllamaConfig> {
   }
 
   async getDefaultModels(): Promise<ModelList> {
-    const cleanBaseURL = (this.config.baseURL || 'http://host.docker.internal:11434')
+    const cleanBaseURL = (
+      this.config.baseURL || 'http://host.docker.internal:11434'
+    )
       .trim()
       .replace(/\/+$/, '')
       .replace(/\/(api|v1)$/i, '');
@@ -156,10 +158,7 @@ class OllamaProvider extends BaseModelProvider<OllamaConfig> {
         ...defaultModels.embedding,
         ...(configProvider?.embeddingModels || []),
       ],
-      chat: [
-        ...defaultModels.chat,
-        ...(configProvider?.chatModels || []),
-      ],
+      chat: [...defaultModels.chat, ...(configProvider?.chatModels || [])],
     };
   }
 
@@ -168,8 +167,14 @@ class OllamaProvider extends BaseModelProvider<OllamaConfig> {
       const modelList = await this.getModelList();
       const exists = modelList.chat.find((m) => m.key === key);
 
-      if (!exists && modelList.chat.length > 0 && !modelList.chat.some((m) => m.key === 'error')) {
-        console.warn(`Model "${key}" not in Ollama tags list, but attempting to load.`);
+      if (
+        !exists &&
+        modelList.chat.length > 0 &&
+        !modelList.chat.some((m) => m.key === 'error')
+      ) {
+        console.warn(
+          `Model "${key}" not in Ollama tags list, but attempting to load.`,
+        );
       }
     } catch {}
 
@@ -185,8 +190,14 @@ class OllamaProvider extends BaseModelProvider<OllamaConfig> {
       const modelList = await this.getModelList();
       const exists = modelList.embedding.find((m) => m.key === key);
 
-      if (!exists && modelList.embedding.length > 0 && !modelList.embedding.some((m) => m.key === 'error')) {
-        console.warn(`Embedding model "${key}" not in Ollama tags list, but attempting to load.`);
+      if (
+        !exists &&
+        modelList.embedding.length > 0 &&
+        !modelList.embedding.some((m) => m.key === 'error')
+      ) {
+        console.warn(
+          `Embedding model "${key}" not in Ollama tags list, but attempting to load.`,
+        );
       }
     } catch {}
 
@@ -200,7 +211,9 @@ class OllamaProvider extends BaseModelProvider<OllamaConfig> {
     if (!raw || typeof raw !== 'object')
       throw new Error('Invalid config provided. Expected object');
     if (!raw.baseURL || typeof raw.baseURL !== 'string')
-      throw new Error('Invalid config provided. Base URL must be provided as a string');
+      throw new Error(
+        'Invalid config provided. Base URL must be provided as a string',
+      );
 
     const trimmed = raw.baseURL.trim();
     try {

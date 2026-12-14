@@ -12,11 +12,13 @@ The **Discover Hub** replaces the legacy single-query SearXNG news feed with a m
 ## 2. Core Components
 
 ### 2.1 Country & Source Catalog
+
 - Supports 12 regional scopes (`GLOBAL`, `PL`, `US`, `GB`, `DE`, `FR`, `ES`, `IT`, `UA`, `JP`, `KR`, `BR`), each configured with localized Google News RSS parameters (`hl`, `gl`, `ceid`) and SearXNG language codes.
 - Organizes sources into 8 category filters (`all`, `world`, `tech`, `finance`, `science`, `culture`, `sports`, `entertainment`).
 - Automatically selects an initial country matching the active interface language on the user's first visit unless a preference is already stored.
 
 ### 2.2 Hybrid Aggregation & Deduplication Engine
+
 - **Primary RSS/Atom Ingestion**: Fetches enabled regional and custom RSS/Atom feeds concurrently with a bounded concurrency pool (up to 8 parallel requests) and per-feed health reporting (`ok`, `empty`, `error`).
 - **Domain Source Resolution**: Custom domain sources resolve recent articles via `site:` queries against Google News RSS and SearXNG.
 - **Resilient Fallbacks**: When enabled regional feeds yield fewer items than expected (for instance due to upstream timeouts), the aggregator supplements results with regional Google News topic feeds and SearXNG search queries.
@@ -24,6 +26,7 @@ The **Discover Hub** replaces the legacy single-query SearXNG news feed with a m
 - **Bounded Memory Cache**: Caches feed responses per user, country, topic, and mode with a 10-minute TTL and a 200-entry cap, supporting explicit bypass on manual refresh.
 
 ### 2.3 Natural-Language Query Planner ("From Your Searches")
+
 - **Hybrid Planning Pipeline**:
   - **LLM-Assisted Planning (Optional)**: When a chat model is selected and authorized under RBAC and token quotas, a structured Zod-validated prompt extracts a concise topic label and up to 3 focused search queries within an 8-second timeout.
   - **Deterministic Multilingual Fallback**: A rule-based normalizer strips conversational filler prefixes across supported languages (Polish, English, German, French, Spanish, Italian) using Unicode NFD normalization and generates clean topic labels and queries even when no LLM is configured or available.
@@ -49,6 +52,7 @@ Three tables store Discover state per user:
 - **Custom Searches (`GET` / `POST` on the discover searches endpoint; `POST` / `PATCH` / `DELETE` by ID)**: Plans, executes, persists, refreshes, and removes custom interest searches (capped at 15 saved searches per user).
 
 ### Multi-User & RBAC Behavior
+
 - In **single-user mode**, operations persist under the local administrator profile.
 - In **multi-user mode**, authenticated non-guest users manage their own isolated preferences, custom sources, and saved searches. Unauthenticated guests can browse regional feeds and execute ephemeral custom searches without mutating database state, and are prompted to log in when attempting persistent changes.
 

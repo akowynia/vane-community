@@ -201,7 +201,10 @@ class ModelRegistry {
 
     // SSRF Validation for baseURL if provided
     if (config?.baseURL && typeof config.baseURL === 'string') {
-      const validation = await validateProviderBaseURL(config.baseURL, providerType);
+      const validation = await validateProviderBaseURL(
+        config.baseURL,
+        providerType,
+      );
       if (!validation.valid) {
         throw new Error(
           `SSRF Protection: Invalid base URL - ${validation.reason}`,

@@ -39,10 +39,7 @@ import {
   ChatArtifactVersionRecord,
   DocxStyleConfig,
 } from '@/lib/types';
-import {
-  ARTIFACT_MODES,
-  getArtifactModeConfig,
-} from '@/lib/artifacts/modes';
+import { ARTIFACT_MODES, getArtifactModeConfig } from '@/lib/artifacts/modes';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import ArtifactExportMenu from '@/components/Artifacts/ArtifactExportMenu';
@@ -89,7 +86,9 @@ const ArtifactsHubPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [kindFilter, setKindFilter] = useState<string>('all');
   const [modeFilter, setModeFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'updated' | 'title' | 'version'>('updated');
+  const [sortBy, setSortBy] = useState<'updated' | 'title' | 'version'>(
+    'updated',
+  );
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bundleFormat, setBundleFormat] = useState<
@@ -179,7 +178,13 @@ const ArtifactsHubPage = () => {
     } else if (flagChecked && !artifactsBetaEnabled) {
       setLoading(false);
     }
-  }, [authLoaded, canAccessArtifacts, flagChecked, artifactsBetaEnabled, fetchArtifacts]);
+  }, [
+    authLoaded,
+    canAccessArtifacts,
+    flagChecked,
+    artifactsBetaEnabled,
+    fetchArtifacts,
+  ]);
 
   const openInspector = async (art: ArtifactWithChat) => {
     setSelectedArtifact(art);
@@ -322,9 +327,7 @@ const ArtifactsHubPage = () => {
     return list.sort((a, b) => {
       if (sortBy === 'title') return a.title.localeCompare(b.title);
       if (sortBy === 'version') return b.currentVersion - a.currentVersion;
-      return (
-        new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-      );
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
   }, [artifacts, kindFilter, modeFilter, searchQuery, sortBy]);
 
@@ -391,7 +394,9 @@ const ArtifactsHubPage = () => {
               type="button"
               onClick={() =>
                 window.dispatchEvent(
-                  new CustomEvent('open-settings', { detail: { section: 'beta' } }),
+                  new CustomEvent('open-settings', {
+                    detail: { section: 'beta' },
+                  }),
                 )
               }
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#b8864d] hover:brightness-110 text-stone-950 transition"
@@ -576,9 +581,7 @@ const ArtifactsHubPage = () => {
               ) : (
                 <Archive className="w-3.5 h-3.5" />
               )}
-              <span>
-                {t('artifacts.downloadBundleZip') || 'Download ZIP'}
-              </span>
+              <span>{t('artifacts.downloadBundleZip') || 'Download ZIP'}</span>
             </button>
             <button
               type="button"

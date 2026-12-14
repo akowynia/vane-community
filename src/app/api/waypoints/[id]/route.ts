@@ -56,8 +56,7 @@ export const GET = async (
       instanceMode === 'single' ||
       Boolean(
         user &&
-          (user.role === 'admin' ||
-            (!isPublic && user.id === waypoint.userId)),
+        (user.role === 'admin' || (!isPublic && user.id === waypoint.userId)),
       );
 
     if (instanceMode === 'multi' && !isPublic) {
@@ -144,7 +143,10 @@ export const GET = async (
   } catch (err: any) {
     console.error('Error fetching waypoint details:', err);
     return Response.json(
-      { message: err?.message || 'An error occurred while fetching the waypoint.' },
+      {
+        message:
+          err?.message || 'An error occurred while fetching the waypoint.',
+      },
       { status: 500 },
     );
   }
@@ -206,7 +208,11 @@ export const PUT = async (
     }
 
     let newUserId = waypoint.userId;
-    if (instanceMode === 'multi' && user?.role === 'admin' && parsed.data.isPublic !== undefined) {
+    if (
+      instanceMode === 'multi' &&
+      user?.role === 'admin' &&
+      parsed.data.isPublic !== undefined
+    ) {
       newUserId = parsed.data.isPublic ? null : waypoint.userId || user.id;
     }
 
@@ -304,7 +310,10 @@ export const DELETE = async (
       tx.delete(waypoints).where(eq(waypoints.id, id)).run();
     });
 
-    return Response.json({ message: 'Waypoint deleted successfully.' }, { status: 200 });
+    return Response.json(
+      { message: 'Waypoint deleted successfully.' },
+      { status: 200 },
+    );
   } catch (err: any) {
     console.error('Error deleting waypoint:', err);
     return Response.json(

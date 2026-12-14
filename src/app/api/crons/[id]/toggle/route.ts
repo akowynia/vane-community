@@ -35,7 +35,12 @@ export const PATCH = async (
 
     const isOwner =
       instanceMode === 'single' ||
-      Boolean(user && (user.role === 'admin' || user.id === cron.userId || (waypoint && waypoint.userId === user.id)));
+      Boolean(
+        user &&
+        (user.role === 'admin' ||
+          user.id === cron.userId ||
+          (waypoint && waypoint.userId === user.id)),
+      );
 
     if (instanceMode === 'multi') {
       if (!user) {
@@ -46,7 +51,9 @@ export const PATCH = async (
       }
       if (!isOwner) {
         return Response.json(
-          { message: "You do not have permission to change this task's state." },
+          {
+            message: "You do not have permission to change this task's state.",
+          },
           { status: 403 },
         );
       }
@@ -54,7 +61,9 @@ export const PATCH = async (
 
     const newEnabled = !cron.enabled;
     const now = new Date();
-    const nextRun = newEnabled ? computeNextRun(cron.schedule, now, cron.timezone || 'UTC') : null;
+    const nextRun = newEnabled
+      ? computeNextRun(cron.schedule, now, cron.timezone || 'UTC')
+      : null;
 
     await db
       .update(waypointCrons)

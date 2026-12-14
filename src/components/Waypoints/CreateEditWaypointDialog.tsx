@@ -75,13 +75,17 @@ const CreateEditWaypointDialog = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      toast.error(t('waypoints.nameRequiredError') || 'Waypoint name is required.');
+      toast.error(
+        t('waypoints.nameRequiredError') || 'Waypoint name is required.',
+      );
       return;
     }
 
     setLoading(true);
     try {
-      const url = isEditing ? `/api/waypoints/${waypoint!.id}` : '/api/waypoints';
+      const url = isEditing
+        ? `/api/waypoints/${waypoint!.id}`
+        : '/api/waypoints';
       const method = isEditing ? 'PUT' : 'POST';
 
       const res = await fetch(url, {
@@ -98,7 +102,10 @@ const CreateEditWaypointDialog = ({
 
       if (!res.ok) {
         if (res.status === 401) {
-          toast.error(t('waypoints.loginRequiredToCreateEdit') || 'Login is required to create or edit a space.');
+          toast.error(
+            t('waypoints.loginRequiredToCreateEdit') ||
+              'Login is required to create or edit a space.',
+          );
           if (onRequireLogin) {
             setIsOpen(false);
             onRequireLogin();
@@ -106,13 +113,19 @@ const CreateEditWaypointDialog = ({
           return;
         }
         const errData = await res.json();
-        throw new Error(errData?.message || t('waypoints.saveErrorFallback') || 'Failed to save the waypoint.');
+        throw new Error(
+          errData?.message ||
+            t('waypoints.saveErrorFallback') ||
+            'Failed to save the waypoint.',
+        );
       }
 
       const data = await res.json();
       toast.success(
         t('waypoints.saveSuccess') ||
-          (isEditing ? 'Waypoint updated successfully.' : 'Waypoint created successfully.')
+          (isEditing
+            ? 'Waypoint updated successfully.'
+            : 'Waypoint created successfully.'),
       );
 
       if (onSaved && data?.waypoint) {
@@ -121,7 +134,11 @@ const CreateEditWaypointDialog = ({
       setIsOpen(false);
     } catch (err: any) {
       console.error('Error saving waypoint:', err);
-      toast.error(err?.message || t('waypoints.saveErrorFallback') || 'Failed to save the waypoint.');
+      toast.error(
+        err?.message ||
+          t('waypoints.saveErrorFallback') ||
+          'Failed to save the waypoint.',
+      );
     } finally {
       setLoading(false);
     }
@@ -183,7 +200,8 @@ const CreateEditWaypointDialog = ({
                   {/* Name */}
                   <div>
                     <label className="block text-xs font-medium text-black/80 dark:text-stone-300 mb-1">
-                      {t('waypoints.name') || 'Space Name'} <span className="text-red-500">*</span>
+                      {t('waypoints.name') || 'Space Name'}{' '}
+                      <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -250,7 +268,10 @@ const CreateEditWaypointDialog = ({
                     <div className="flex items-center justify-between mb-1">
                       <label className="flex items-center gap-1.5 text-xs font-medium text-black/80 dark:text-stone-300">
                         <TerminalSquare size={14} className="text-[#b8864d]" />
-                        <span>{t('waypoints.systemInstructions') || 'Masterprompt (System Instructions)'}</span>
+                        <span>
+                          {t('waypoints.systemInstructions') ||
+                            'Masterprompt (System Instructions)'}
+                        </span>
                       </label>
                     </div>
 
@@ -269,7 +290,10 @@ const CreateEditWaypointDialog = ({
                     </div>
 
                     <div className="flex items-start gap-1.5 mt-1.5 text-[11px] text-black/55 dark:text-stone-400 leading-normal">
-                      <Info size={13} className="shrink-0 text-[#b8864d] mt-0.5" />
+                      <Info
+                        size={13}
+                        className="shrink-0 text-[#b8864d] mt-0.5"
+                      />
                       <span>
                         {t('waypoints.systemInstructionsDesc') ||
                           'All queries sent in this waypoint will automatically follow these system instructions as a master rule.'}
@@ -282,10 +306,12 @@ const CreateEditWaypointDialog = ({
                     <div className="flex items-center justify-between p-3 rounded-xl bg-light-secondary/60 dark:bg-[#1b1714] border border-light-200 dark:border-[#2e261e]">
                       <div>
                         <div className="text-xs font-semibold text-black dark:text-stone-200">
-                          {t('waypoints.publicSpaceLabel') || 'Public space (shared)'}
+                          {t('waypoints.publicSpaceLabel') ||
+                            'Public space (shared)'}
                         </div>
                         <div className="text-[11px] text-black/50 dark:text-stone-400">
-                          {t('waypoints.publicSpaceDesc') || 'Visible and accessible to all app users'}
+                          {t('waypoints.publicSpaceDesc') ||
+                            'Visible and accessible to all app users'}
                         </div>
                       </div>
                       <input

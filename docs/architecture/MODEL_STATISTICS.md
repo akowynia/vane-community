@@ -9,6 +9,7 @@ Technical documentation for the **Model Statistics** feature (the LLM analytics 
 The **Model Statistics** card (`/statistics`) provides a comprehensive view into the behavior of the language models (LLMs) used in Vane-Community. The system automatically collects telemetry from every stage of the pipeline (the main answer, the intent classifier, the research agent, and follow-up question suggestions).
 
 ### Key metrics:
+
 - **Token usage**: prompt (input) and completion (output) token counts, computed in real time (`js-tiktoken`).
 - **Response time (latency)**: total query execution time in milliseconds, and time to first token (TTFT).
 - **Throughput**: generation speed measured in tokens per second (tok/s).
@@ -50,6 +51,7 @@ CREATE TABLE IF NOT EXISTS model_stats (
 ## 3. Telemetry Module (`src/lib/stats/tracker.ts`)
 
 The module exposes:
+
 - `recordLlmMetric(metric: LLMMetricInput)`: asynchronously records a metric without blocking the main thread of the user's response.
 - `getStatsSummary(options)`: aggregates KPIs, computes time series for charts (daily/hourly), and breaks down models, providers (with dynamic mapping of internal ids/UUIDs to friendly `providerName` display names), users, API keys, and optimization modes.
 - `ensureStatsBackfill()`: automatically generates initial statistics from existing message history if the telemetry table is empty.
@@ -60,9 +62,11 @@ The module exposes:
 ## 4. API Endpoints
 
 ### `GET /api/statistics`
+
 Fetches aggregated statistics and a list of recent logs.
 
 **Query parameters:**
+
 - `timeframe`: `'24h'` | `'7d'` | `'30d'` | `'all'` (default `'7d'`)
 - `model`: optional filter by model key (e.g. `'gpt-4o'`)
 - `provider`: optional filter by provider (e.g. `'openai'`)
@@ -72,6 +76,7 @@ Fetches aggregated statistics and a list of recent logs.
 - `apiKeyId`: optional API key filter
 
 **JSON response:**
+
 ```json
 {
   "kpi": {
@@ -120,6 +125,7 @@ Fetches aggregated statistics and a list of recent logs.
 ```
 
 ### `DELETE /api/statistics`
+
 Clears every record in the `model_stats` table.
 
 ---

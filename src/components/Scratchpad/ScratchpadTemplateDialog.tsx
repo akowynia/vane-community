@@ -122,13 +122,20 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
       const builtin = getLocalizedBuiltinTemplate(tpl.id, locale);
       if (builtin?.name) return builtin.name;
     }
-    if (tpl.id === 'tpl-research') return t('scratchpad.tplResearchName') || tpl.name;
-    if (tpl.id === 'tpl-tech-comparison') return t('scratchpad.tplComparisonName') || tpl.name;
-    if (tpl.id === 'tpl-concept-explainer') return t('scratchpad.tplExplainerName') || tpl.name;
-    if (tpl.id === 'tpl-market-analysis') return t('scratchpad.tplMarketName') || tpl.name;
-    if (tpl.id === 'tpl-biography-history') return t('scratchpad.tplBiographyName') || tpl.name;
-    if (tpl.id === 'tpl-tech-how-it-works') return t('scratchpad.tplHowItWorksName') || tpl.name;
-    if (tpl.id === 'tpl-literature-review') return t('scratchpad.tplLiteratureName') || tpl.name;
+    if (tpl.id === 'tpl-research')
+      return t('scratchpad.tplResearchName') || tpl.name;
+    if (tpl.id === 'tpl-tech-comparison')
+      return t('scratchpad.tplComparisonName') || tpl.name;
+    if (tpl.id === 'tpl-concept-explainer')
+      return t('scratchpad.tplExplainerName') || tpl.name;
+    if (tpl.id === 'tpl-market-analysis')
+      return t('scratchpad.tplMarketName') || tpl.name;
+    if (tpl.id === 'tpl-biography-history')
+      return t('scratchpad.tplBiographyName') || tpl.name;
+    if (tpl.id === 'tpl-tech-how-it-works')
+      return t('scratchpad.tplHowItWorksName') || tpl.name;
+    if (tpl.id === 'tpl-literature-review')
+      return t('scratchpad.tplLiteratureName') || tpl.name;
     return tpl.name;
   };
 
@@ -137,13 +144,20 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
       const builtin = getLocalizedBuiltinTemplate(tpl.id, locale);
       if (builtin?.description) return builtin.description;
     }
-    if (tpl.id === 'tpl-research') return t('scratchpad.tplResearchDesc') || tpl.description;
-    if (tpl.id === 'tpl-tech-comparison') return t('scratchpad.tplComparisonDesc') || tpl.description;
-    if (tpl.id === 'tpl-concept-explainer') return t('scratchpad.tplExplainerDesc') || tpl.description;
-    if (tpl.id === 'tpl-market-analysis') return t('scratchpad.tplMarketDesc') || tpl.description;
-    if (tpl.id === 'tpl-biography-history') return t('scratchpad.tplBiographyDesc') || tpl.description;
-    if (tpl.id === 'tpl-tech-how-it-works') return t('scratchpad.tplHowItWorksDesc') || tpl.description;
-    if (tpl.id === 'tpl-literature-review') return t('scratchpad.tplLiteratureDesc') || tpl.description;
+    if (tpl.id === 'tpl-research')
+      return t('scratchpad.tplResearchDesc') || tpl.description;
+    if (tpl.id === 'tpl-tech-comparison')
+      return t('scratchpad.tplComparisonDesc') || tpl.description;
+    if (tpl.id === 'tpl-concept-explainer')
+      return t('scratchpad.tplExplainerDesc') || tpl.description;
+    if (tpl.id === 'tpl-market-analysis')
+      return t('scratchpad.tplMarketDesc') || tpl.description;
+    if (tpl.id === 'tpl-biography-history')
+      return t('scratchpad.tplBiographyDesc') || tpl.description;
+    if (tpl.id === 'tpl-tech-how-it-works')
+      return t('scratchpad.tplHowItWorksDesc') || tpl.description;
+    if (tpl.id === 'tpl-literature-review')
+      return t('scratchpad.tplLiteratureDesc') || tpl.description;
     return tpl.description;
   };
 
@@ -166,7 +180,10 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
   const handleSaveTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !content.trim()) {
-      toast.error(t('scratchpad.templateRequiredFields') || 'Name and skeleton content are required.');
+      toast.error(
+        t('scratchpad.templateRequiredFields') ||
+          'Name and skeleton content are required.',
+      );
       return;
     }
 
@@ -185,7 +202,10 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
       });
 
       if (res.ok) {
-        toast.success(t('scratchpad.templateSavedSuccess') || 'Template saved successfully.');
+        toast.success(
+          t('scratchpad.templateSavedSuccess') ||
+            'Template saved successfully.',
+        );
         fetchTemplates();
         setIsCreatingNew(false);
         onSavedAsTemplate?.();
@@ -194,10 +214,18 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
         }
       } else {
         const data = await res.json();
-        toast.error(data.message || t('scratchpad.templateSaveError') || 'Failed to save template.');
+        toast.error(
+          data.message ||
+            t('scratchpad.templateSaveError') ||
+            'Failed to save template.',
+        );
       }
     } catch (err: any) {
-      toast.error(err?.message || t('scratchpad.templateSaveError') || 'Network error while saving template.');
+      toast.error(
+        err?.message ||
+          t('scratchpad.templateSaveError') ||
+          'Network error while saving template.',
+      );
     } finally {
       setSaving(false);
     }
@@ -209,10 +237,15 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
         method: 'DELETE',
       });
       if (res.ok) {
-        toast.success(t('scratchpad.templateDeletedSuccess') || 'Template deleted successfully.');
+        toast.success(
+          t('scratchpad.templateDeletedSuccess') ||
+            'Template deleted successfully.',
+        );
         fetchTemplates();
       } else {
-        toast.error(t('scratchpad.templateDeleteError') || 'Failed to delete template.');
+        toast.error(
+          t('scratchpad.templateDeleteError') || 'Failed to delete template.',
+        );
       }
     } catch {
       toast.error(t('scratchpad.templateDeleteError') || 'Connection error.');
@@ -254,15 +287,21 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
                     <Layers className="w-5 h-5" />
                   </div>
                   <div>
-                    <DialogTitle as="h3" className="text-base font-semibold text-stone-900 dark:text-stone-100">
+                    <DialogTitle
+                      as="h3"
+                      className="text-base font-semibold text-stone-900 dark:text-stone-100"
+                    >
                       {isCreatingNew
                         ? t('scratchpad.saveAsTemplate') || 'Save as template'
-                        : t('scratchpad.chooseTemplate') || 'Choose starting template'}
+                        : t('scratchpad.chooseTemplate') ||
+                          'Choose starting template'}
                     </DialogTitle>
                     <p className="text-xs text-stone-500 dark:text-stone-400">
                       {isCreatingNew
-                        ? t('scratchpad.createTemplateSubtitle') || 'Define a reusable template with skeleton content and AI prompt instructions'
-                        : t('scratchpad.chooseTemplateSubtitle') || 'Choose a ready note structure or start from a blank sketch'}
+                        ? t('scratchpad.createTemplateSubtitle') ||
+                          'Define a reusable template with skeleton content and AI prompt instructions'
+                        : t('scratchpad.chooseTemplateSubtitle') ||
+                          'Choose a ready note structure or start from a blank sketch'}
                     </p>
                   </div>
                 </div>
@@ -274,11 +313,15 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
                       className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-light-200 dark:border-[#2a241d] text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5 transition"
                     >
                       {isCreatingNew ? (
-                        <span>{t('scratchpad.chooseTemplate') || 'Choose template'}</span>
+                        <span>
+                          {t('scratchpad.chooseTemplate') || 'Choose template'}
+                        </span>
                       ) : (
                         <>
                           <Plus className="w-3.5 h-3.5 text-[#b8864d]" />
-                          <span>{t('scratchpad.createTemplate') || 'New template'}</span>
+                          <span>
+                            {t('scratchpad.createTemplate') || 'New template'}
+                          </span>
                         </>
                       )}
                     </button>
@@ -297,7 +340,10 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
               <div className="flex-1 overflow-y-auto p-6">
                 {isCreatingNew ? (
                   /* Create / Save Form */
-                  <form onSubmit={handleSaveTemplate} className="space-y-4 max-w-2xl mx-auto">
+                  <form
+                    onSubmit={handleSaveTemplate}
+                    className="space-y-4 max-w-2xl mx-auto"
+                  >
                     <div>
                       <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">
                         {t('scratchpad.templateName') || 'Template name'} *
@@ -307,7 +353,10 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
                         required
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder={t('scratchpad.templateNamePlaceholder') || 'e.g., Company Equity Analysis'}
+                        placeholder={
+                          t('scratchpad.templateNamePlaceholder') ||
+                          'e.g., Company Equity Analysis'
+                        }
                         className="w-full px-3.5 py-2 rounded-xl border border-light-200 dark:border-[#2a241d] bg-light-secondary dark:bg-[#1a1613] text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
                       />
                     </div>
@@ -320,34 +369,46 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
                         type="text"
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        placeholder={t('scratchpad.templateDescPlaceholder') || 'Short summary explaining template purpose'}
+                        placeholder={
+                          t('scratchpad.templateDescPlaceholder') ||
+                          'Short summary explaining template purpose'
+                        }
                         className="w-full px-3.5 py-2 rounded-xl border border-light-200 dark:border-[#2a241d] bg-light-secondary dark:bg-[#1a1613] text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
                       />
                     </div>
 
                     <div>
                       <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">
-                        {t('scratchpad.templateContent') || 'Skeleton content (Markdown)'} *
+                        {t('scratchpad.templateContent') ||
+                          'Skeleton content (Markdown)'}{' '}
+                        *
                       </label>
                       <textarea
                         required
                         rows={8}
                         value={content}
                         onChange={(e) => setContent(e.target.value)}
-                        placeholder={t('scratchpad.templateSkeletonPlaceholder') || '# Title\n\n## 1. Introduction\n...'}
+                        placeholder={
+                          t('scratchpad.templateSkeletonPlaceholder') ||
+                          '# Title\n\n## 1. Introduction\n...'
+                        }
                         className="w-full font-mono text-xs px-3.5 py-2.5 rounded-xl border border-light-200 dark:border-[#2a241d] bg-light-secondary dark:bg-[#1a1613] text-stone-900 dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
                       />
                     </div>
 
                     <div>
                       <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">
-                        {t('scratchpad.templateInstructions') || 'Default AI instructions'}
+                        {t('scratchpad.templateInstructions') ||
+                          'Default AI instructions'}
                       </label>
                       <textarea
                         rows={3}
                         value={systemInstructions}
                         onChange={(e) => setSystemInstructions(e.target.value)}
-                        placeholder={t('scratchpad.templateInstructionsPlaceholder') || 'Guidance for assistant when filling or editing this template'}
+                        placeholder={
+                          t('scratchpad.templateInstructionsPlaceholder') ||
+                          'Guidance for assistant when filling or editing this template'
+                        }
                         className="w-full text-xs px-3.5 py-2 rounded-xl border border-light-200 dark:border-[#2a241d] bg-light-secondary dark:bg-[#1a1613] text-stone-900 dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
                       />
                     </div>
@@ -367,7 +428,13 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
                         disabled={saving}
                         className="px-5 py-2 rounded-xl bg-[#b8864d] text-stone-950 text-xs font-semibold hover:brightness-110 active:scale-95 transition disabled:opacity-50"
                       >
-                        {saving ? t('scratchpad.savingTemplateBtn') || t('common.loading') || 'Saving...' : t('scratchpad.saveTemplateBtn') || t('common.save') || 'Save template'}
+                        {saving
+                          ? t('scratchpad.savingTemplateBtn') ||
+                            t('common.loading') ||
+                            'Saving...'
+                          : t('scratchpad.saveTemplateBtn') ||
+                            t('common.save') ||
+                            'Save template'}
                       </button>
                     </div>
                   </form>
@@ -387,29 +454,34 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
                           {t('scratchpad.blankSketch') || 'Blank note'}
                         </h4>
                         <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                          {t('scratchpad.blankSketchDesc') || 'Start from a clean document and build a note from scratch with AI assistance.'}
+                          {t('scratchpad.blankSketchDesc') ||
+                            'Start from a clean document and build a note from scratch with AI assistance.'}
                         </p>
                       </div>
                     </div>
 
                     {/* Template Cards */}
                     {templates.map((tpl) => {
-                      const IconComp = iconMap[tpl.icon || 'FileText'] || FileText;
+                      const IconComp =
+                        iconMap[tpl.icon || 'FileText'] || FileText;
                       const localizedName = getLocalizedTemplateName(tpl);
                       const localizedDesc = getLocalizedTemplateDesc(tpl);
                       const localizedContent = getLocalizedTemplateContent(tpl);
-                      const localizedInstructions = getLocalizedTemplateInstructions(tpl);
+                      const localizedInstructions =
+                        getLocalizedTemplateInstructions(tpl);
 
                       return (
                         <div
                           key={tpl.id}
-                          onClick={() => onSelectTemplate?.({
-                            ...tpl,
-                            name: localizedName,
-                            description: localizedDesc,
-                            content: localizedContent,
-                            systemInstructions: localizedInstructions,
-                          })}
+                          onClick={() =>
+                            onSelectTemplate?.({
+                              ...tpl,
+                              name: localizedName,
+                              description: localizedDesc,
+                              content: localizedContent,
+                              systemInstructions: localizedInstructions,
+                            })
+                          }
                           className="group p-4 rounded-xl border border-light-200 dark:border-[#26201a] hover:border-[#b8864d] dark:hover:border-[#b8864d] bg-light-secondary dark:bg-[#1a1613] cursor-pointer transition flex items-start justify-between space-x-3 shadow-sm hover:shadow-md"
                         >
                           <div className="flex items-start space-x-3">
@@ -442,7 +514,10 @@ const ScratchpadTemplateDialog: React.FC<ScratchpadTemplateDialogProps> = ({
                                 e.stopPropagation();
                                 handleDeleteTemplate(tpl.id);
                               }}
-                              title={t('scratchpad.deleteTemplate') || 'Delete this template'}
+                              title={
+                                t('scratchpad.deleteTemplate') ||
+                                'Delete this template'
+                              }
                               className="opacity-0 group-hover:opacity-100 text-stone-400 hover:text-red-500 p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition"
                             >
                               <Trash2 className="w-4 h-4" />

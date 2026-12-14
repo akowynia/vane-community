@@ -43,10 +43,7 @@ import { useTranslation } from '@/lib/i18n';
 import { MinimalProvider } from '@/lib/models/types';
 import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
 import CodeBlock from '../MessageRenderer/CodeBlock';
-import {
-  BatchQueryItem,
-  HeaderFormatType,
-} from '@/lib/batch-search/types';
+import { BatchQueryItem, HeaderFormatType } from '@/lib/batch-search/types';
 import {
   parseCsvInput,
   generateSampleCsv,
@@ -68,228 +65,238 @@ interface BatchItemRowProps {
   onToggleSelect: (idx: number) => void;
   onUpdateNumber: (idx: number, num: string) => void;
   onUpdateQuery: (idx: number, q: string) => void;
-  onToggleSource: (idx: number, src: 'web' | 'academic' | 'discussions') => void;
-  onUpdateOptimization: (idx: number, opt: 'speed' | 'balanced' | 'quality') => void;
+  onToggleSource: (
+    idx: number,
+    src: 'web' | 'academic' | 'discussions',
+  ) => void;
+  onUpdateOptimization: (
+    idx: number,
+    opt: 'speed' | 'balanced' | 'quality',
+  ) => void;
   onUpdateModel: (idx: number, pId: string, mKey: string) => void;
   onDelete: (idx: number) => void;
   onRegenerate: (idx: number) => void;
   t: any;
 }
 
-const BatchItemRow = React.memo<BatchItemRowProps>(({
-  item,
-  idx,
-  isRunningThis,
-  memoizedModelOptions,
-  onToggleSelect,
-  onUpdateNumber,
-  onUpdateQuery,
-  onToggleSource,
-  onUpdateOptimization,
-  onUpdateModel,
-  onDelete,
-  onRegenerate,
-  t,
-}) => {
-  return (
-    <tr
-      className={cn(
-        'hover:bg-light-secondary/50 dark:hover:bg-[#16120e] transition',
-        isRunningThis && 'bg-[#b8864d]/10 dark:bg-[#b8864d]/10',
-        item.status === 'completed' && 'dark:bg-emerald-950/10',
-        item.status === 'error' && 'dark:bg-red-950/15',
-      )}
-    >
-      {/* Checkbox */}
-      <td className="p-3 text-center">
-        <input
-          type="checkbox"
-          checked={item.selected}
-          onChange={() => onToggleSelect(idx)}
-          className="rounded text-[#b8864d] focus:ring-[#b8864d] border-light-300 dark:border-[#2f251c] dark:bg-[#1a1511]"
-        />
-      </td>
-
-      {/* Number input */}
-      <td className="p-3">
-        <input
-          type="text"
-          value={item.number}
-          onChange={(e) => onUpdateNumber(idx, e.target.value)}
-          className="w-12 px-1.5 py-1 rounded bg-light-primary dark:bg-[#18130f] border border-light-200 dark:border-[#28211a] font-mono text-center text-xs focus:outline-none focus:border-[#b8864d]"
-        />
-      </td>
-
-      {/* Query text input */}
-      <td className="p-3">
-        <input
-          type="text"
-          value={item.query}
-          onChange={(e) => onUpdateQuery(idx, e.target.value)}
-          placeholder="Enter research question or concept..."
-          className="w-full px-2.5 py-1.5 rounded-lg bg-light-primary dark:bg-[#18130f] border border-light-200 dark:border-[#28211a] text-xs focus:outline-none focus:border-[#b8864d]"
-        />
-        {item.error && (
-          <p className="text-[11px] text-red-400 mt-1 flex items-center space-x-1">
-            <AlertCircle className="w-3 h-3 shrink-0" />
-            <span>{item.error}</span>
-          </p>
+const BatchItemRow = React.memo<BatchItemRowProps>(
+  ({
+    item,
+    idx,
+    isRunningThis,
+    memoizedModelOptions,
+    onToggleSelect,
+    onUpdateNumber,
+    onUpdateQuery,
+    onToggleSource,
+    onUpdateOptimization,
+    onUpdateModel,
+    onDelete,
+    onRegenerate,
+    t,
+  }) => {
+    return (
+      <tr
+        className={cn(
+          'hover:bg-light-secondary/50 dark:hover:bg-[#16120e] transition',
+          isRunningThis && 'bg-[#b8864d]/10 dark:bg-[#b8864d]/10',
+          item.status === 'completed' && 'dark:bg-emerald-950/10',
+          item.status === 'error' && 'dark:bg-red-950/15',
         )}
-      </td>
+      >
+        {/* Checkbox */}
+        <td className="p-3 text-center">
+          <input
+            type="checkbox"
+            checked={item.selected}
+            onChange={() => onToggleSelect(idx)}
+            className="rounded text-[#b8864d] focus:ring-[#b8864d] border-light-300 dark:border-[#2f251c] dark:bg-[#1a1511]"
+          />
+        </td>
 
-      {/* Sources toggles (Web, Academic, Discussions) */}
-      <td className="p-3">
-        <div className="flex items-center space-x-1">
-          <button
-            type="button"
-            onClick={() => onToggleSource(idx, 'web')}
-            title="Web search"
-            className={cn(
-              'px-2 py-1 rounded-md text-[11px] font-medium flex items-center space-x-1 transition',
-              item.sources.includes('web')
-                ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40 font-semibold'
-                : 'bg-light-200 dark:bg-[#1a1410] text-stone-500 hover:text-stone-300 border border-transparent',
-            )}
-          >
-            <Globe className="w-3 h-3" />
-            <span>Web</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onToggleSource(idx, 'academic')}
-            title="Academic sources"
-            className={cn(
-              'px-2 py-1 rounded-md text-[11px] font-medium flex items-center space-x-1 transition',
-              item.sources.includes('academic')
-                ? 'bg-purple-500/20 text-purple-400 border border-purple-500/40 font-semibold'
-                : 'bg-light-200 dark:bg-[#1a1410] text-stone-500 hover:text-stone-300 border border-transparent',
-            )}
-          >
-            <GraduationCap className="w-3 h-3" />
-            <span>Acad</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onToggleSource(idx, 'discussions')}
-            title="Discussions and forums"
-            className={cn(
-              'px-2 py-1 rounded-md text-[11px] font-medium flex items-center space-x-1 transition',
-              item.sources.includes('discussions')
-                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40 font-semibold'
-                : 'bg-light-200 dark:bg-[#1a1410] text-stone-500 hover:text-stone-300 border border-transparent',
-            )}
-          >
-            <MessageSquare className="w-3 h-3" />
-            <span>Disc</span>
-          </button>
-        </div>
-      </td>
+        {/* Number input */}
+        <td className="p-3">
+          <input
+            type="text"
+            value={item.number}
+            onChange={(e) => onUpdateNumber(idx, e.target.value)}
+            className="w-12 px-1.5 py-1 rounded bg-light-primary dark:bg-[#18130f] border border-light-200 dark:border-[#28211a] font-mono text-center text-xs focus:outline-none focus:border-[#b8864d]"
+          />
+        </td>
 
-      {/* Optimization mode */}
-      <td className="p-3">
-        <select
-          value={item.optimizationMode}
-          onChange={(e) =>
-            onUpdateOptimization(
-              idx,
-              e.target.value as 'speed' | 'balanced' | 'quality',
-            )
-          }
-          className="w-full px-2 py-1 rounded bg-light-primary dark:bg-[#18130f] border border-light-200 dark:border-[#28211a] text-xs focus:outline-none focus:border-[#b8864d]"
-        >
-          <option value="speed">⚡ Speed</option>
-          <option value="balanced">⚖️ Balanced</option>
-          <option value="quality">⭐ Quality</option>
-        </select>
-      </td>
+        {/* Query text input */}
+        <td className="p-3">
+          <input
+            type="text"
+            value={item.query}
+            onChange={(e) => onUpdateQuery(idx, e.target.value)}
+            placeholder="Enter research question or concept..."
+            className="w-full px-2.5 py-1.5 rounded-lg bg-light-primary dark:bg-[#18130f] border border-light-200 dark:border-[#28211a] text-xs focus:outline-none focus:border-[#b8864d]"
+          />
+          {item.error && (
+            <p className="text-[11px] text-red-400 mt-1 flex items-center space-x-1">
+              <AlertCircle className="w-3 h-3 shrink-0" />
+              <span>{item.error}</span>
+            </p>
+          )}
+        </td>
 
-      {/* AI Model selection */}
-      <td className="p-3">
-        <select
-          value={
-            item.modelKey && item.providerId
-              ? `${item.providerId}:::${item.modelKey}`
-              : ''
-          }
-          onChange={(e) => {
-            const val = e.target.value;
-            if (!val) {
-              onUpdateModel(idx, '', '');
-            } else {
-              const [pId, mKey] = val.split(':::');
-              onUpdateModel(idx, pId, mKey);
+        {/* Sources toggles (Web, Academic, Discussions) */}
+        <td className="p-3">
+          <div className="flex items-center space-x-1">
+            <button
+              type="button"
+              onClick={() => onToggleSource(idx, 'web')}
+              title="Web search"
+              className={cn(
+                'px-2 py-1 rounded-md text-[11px] font-medium flex items-center space-x-1 transition',
+                item.sources.includes('web')
+                  ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40 font-semibold'
+                  : 'bg-light-200 dark:bg-[#1a1410] text-stone-500 hover:text-stone-300 border border-transparent',
+              )}
+            >
+              <Globe className="w-3 h-3" />
+              <span>Web</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleSource(idx, 'academic')}
+              title="Academic sources"
+              className={cn(
+                'px-2 py-1 rounded-md text-[11px] font-medium flex items-center space-x-1 transition',
+                item.sources.includes('academic')
+                  ? 'bg-purple-500/20 text-purple-400 border border-purple-500/40 font-semibold'
+                  : 'bg-light-200 dark:bg-[#1a1410] text-stone-500 hover:text-stone-300 border border-transparent',
+              )}
+            >
+              <GraduationCap className="w-3 h-3" />
+              <span>Acad</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleSource(idx, 'discussions')}
+              title="Discussions and forums"
+              className={cn(
+                'px-2 py-1 rounded-md text-[11px] font-medium flex items-center space-x-1 transition',
+                item.sources.includes('discussions')
+                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40 font-semibold'
+                  : 'bg-light-200 dark:bg-[#1a1410] text-stone-500 hover:text-stone-300 border border-transparent',
+              )}
+            >
+              <MessageSquare className="w-3 h-3" />
+              <span>Disc</span>
+            </button>
+          </div>
+        </td>
+
+        {/* Optimization mode */}
+        <td className="p-3">
+          <select
+            value={item.optimizationMode}
+            onChange={(e) =>
+              onUpdateOptimization(
+                idx,
+                e.target.value as 'speed' | 'balanced' | 'quality',
+              )
             }
-          }}
-          className="w-full px-2 py-1 rounded bg-light-primary dark:bg-[#18130f] border border-light-200 dark:border-[#28211a] text-xs focus:outline-none focus:border-[#b8864d] truncate"
-        >
-          <option value="">Default AI Model</option>
-          {memoizedModelOptions.map((m) => (
-            <option key={m.value} value={m.value}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-      </td>
-
-      {/* Status */}
-      <td className="p-3">
-        {item.status === 'pending' && (
-          <span className="inline-flex items-center space-x-1 text-stone-500 font-medium">
-            <Clock className="w-3.5 h-3.5" />
-            <span>{t('batchSearch.statusPending') || 'Pending'}</span>
-          </span>
-        )}
-        {item.status === 'searching' && (
-          <span className="inline-flex items-center space-x-1.5 text-[#b8864d] font-medium">
-            <span className="w-3.5 h-3.5 border-2 border-[#b8864d] border-t-transparent rounded-full animate-spin" />
-            <span>{t('batchSearch.statusSearching') || 'Searching...'}</span>
-          </span>
-        )}
-        {item.status === 'completed' && (
-          <span className="inline-flex items-center space-x-1 text-emerald-500 font-medium">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>{t('batchSearch.statusCompleted') || 'Done'}</span>
-            {item.durationMs && (
-              <span className="text-[10px] text-stone-500 ml-1">
-                ({(item.durationMs / 1000).toFixed(1)}s)
-              </span>
-            )}
-          </span>
-        )}
-        {item.status === 'error' && (
-          <span className="inline-flex items-center space-x-1 text-red-400 font-medium">
-            <AlertCircle className="w-3.5 h-3.5" />
-            <span>{t('batchSearch.statusError') || 'Error'}</span>
-          </span>
-        )}
-      </td>
-
-      {/* Actions */}
-      <td className="p-3 text-center">
-        <div className="flex items-center justify-center space-x-1">
-          <button
-            type="button"
-            disabled={isRunningThis}
-            onClick={() => onRegenerate(idx)}
-            title={t('batchSearch.regenerateQuery') || 'Regenerate this query'}
-            className="p-1 rounded text-stone-400 hover:text-[#b8864d] hover:bg-[#b8864d]/10 transition disabled:opacity-40"
+            className="w-full px-2 py-1 rounded bg-light-primary dark:bg-[#18130f] border border-light-200 dark:border-[#28211a] text-xs focus:outline-none focus:border-[#b8864d]"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            disabled={isRunningThis}
-            onClick={() => onDelete(idx)}
-            title="Delete row"
-            className="p-1 rounded text-stone-400 hover:text-red-400 hover:bg-red-500/10 transition disabled:opacity-40"
+            <option value="speed">⚡ Speed</option>
+            <option value="balanced">⚖️ Balanced</option>
+            <option value="quality">⭐ Quality</option>
+          </select>
+        </td>
+
+        {/* AI Model selection */}
+        <td className="p-3">
+          <select
+            value={
+              item.modelKey && item.providerId
+                ? `${item.providerId}:::${item.modelKey}`
+                : ''
+            }
+            onChange={(e) => {
+              const val = e.target.value;
+              if (!val) {
+                onUpdateModel(idx, '', '');
+              } else {
+                const [pId, mKey] = val.split(':::');
+                onUpdateModel(idx, pId, mKey);
+              }
+            }}
+            className="w-full px-2 py-1 rounded bg-light-primary dark:bg-[#18130f] border border-light-200 dark:border-[#28211a] text-xs focus:outline-none focus:border-[#b8864d] truncate"
           >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </td>
-    </tr>
-  );
-});
+            <option value="">Default AI Model</option>
+            {memoizedModelOptions.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </td>
+
+        {/* Status */}
+        <td className="p-3">
+          {item.status === 'pending' && (
+            <span className="inline-flex items-center space-x-1 text-stone-500 font-medium">
+              <Clock className="w-3.5 h-3.5" />
+              <span>{t('batchSearch.statusPending') || 'Pending'}</span>
+            </span>
+          )}
+          {item.status === 'searching' && (
+            <span className="inline-flex items-center space-x-1.5 text-[#b8864d] font-medium">
+              <span className="w-3.5 h-3.5 border-2 border-[#b8864d] border-t-transparent rounded-full animate-spin" />
+              <span>{t('batchSearch.statusSearching') || 'Searching...'}</span>
+            </span>
+          )}
+          {item.status === 'completed' && (
+            <span className="inline-flex items-center space-x-1 text-emerald-500 font-medium">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{t('batchSearch.statusCompleted') || 'Done'}</span>
+              {item.durationMs && (
+                <span className="text-[10px] text-stone-500 ml-1">
+                  ({(item.durationMs / 1000).toFixed(1)}s)
+                </span>
+              )}
+            </span>
+          )}
+          {item.status === 'error' && (
+            <span className="inline-flex items-center space-x-1 text-red-400 font-medium">
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span>{t('batchSearch.statusError') || 'Error'}</span>
+            </span>
+          )}
+        </td>
+
+        {/* Actions */}
+        <td className="p-3 text-center">
+          <div className="flex items-center justify-center space-x-1">
+            <button
+              type="button"
+              disabled={isRunningThis}
+              onClick={() => onRegenerate(idx)}
+              title={
+                t('batchSearch.regenerateQuery') || 'Regenerate this query'
+              }
+              className="p-1 rounded text-stone-400 hover:text-[#b8864d] hover:bg-[#b8864d]/10 transition disabled:opacity-40"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={isRunningThis}
+              onClick={() => onDelete(idx)}
+              title="Delete row"
+              className="p-1 rounded text-stone-400 hover:text-red-400 hover:bg-red-500/10 transition disabled:opacity-40"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </td>
+      </tr>
+    );
+  },
+);
 
 BatchItemRow.displayName = 'BatchItemRow';
 
@@ -370,10 +377,12 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
 
   const [isDragging, setIsDragging] = useState(false);
   const [editingItemIndex, setEditingItemIndex] = useState<number | null>(null);
-  const [expandedReasoningIdx, setExpandedReasoningIdx] = useState<number | null>(null);
-  const [batchDeleteConfirmMode, setBatchDeleteConfirmMode] = useState<'all' | 'selected' | null>(
-    null,
-  );
+  const [expandedReasoningIdx, setExpandedReasoningIdx] = useState<
+    number | null
+  >(null);
+  const [batchDeleteConfirmMode, setBatchDeleteConfirmMode] = useState<
+    'all' | 'selected' | null
+  >(null);
   const [isBatchExportOpen, setIsBatchExportOpen] = useState(false);
 
   const selectedBatchItems = useMemo(() => {
@@ -426,7 +435,8 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
 
   // Paginated queue items
   const paginatedQueueItems = useMemo(() => {
-    if (queuePageSize === 'all') return items.map((item, idx) => ({ item, idx }));
+    if (queuePageSize === 'all')
+      return items.map((item, idx) => ({ item, idx }));
     const start = queuePage * queuePageSize;
     return items
       .map((item, idx) => ({ item, idx }))
@@ -766,7 +776,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                   className="px-3 py-1 rounded-lg text-xs font-medium border border-[#b8864d]/40 text-[#b8864d] hover:bg-[#b8864d]/10 transition flex items-center space-x-1"
                 >
                   <Download className="w-3 h-3" />
-                  <span>{t('batchSearch.downloadTemplate') || 'Download Template'}</span>
+                  <span>
+                    {t('batchSearch.downloadTemplate') || 'Download Template'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -777,11 +789,13 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                 <div className="flex items-center space-x-2">
                   <Sliders className="w-4 h-4 text-[#b8864d]" />
                   <span className="text-xs font-semibold text-black dark:text-stone-100">
-                    {t('batchSearch.defaultConfigTitle') || 'Default Settings for Import'}
+                    {t('batchSearch.defaultConfigTitle') ||
+                      'Default Settings for Import'}
                   </span>
                 </div>
                 <span className="text-[11px] text-stone-400">
-                  {t('batchSearch.defaultConfigHint') || 'Can also be modified per item in the Queue'}
+                  {t('batchSearch.defaultConfigHint') ||
+                    'Can also be modified per item in the Queue'}
                 </span>
               </div>
 
@@ -938,7 +952,10 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
             {/* Paste CSV Directly */}
             <div className="space-y-2">
               <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-between">
-                <span>{t('batchSearch.pasteCsvTitle') || 'Or paste CSV text directly'}</span>
+                <span>
+                  {t('batchSearch.pasteCsvTitle') ||
+                    'Or paste CSV text directly'}
+                </span>
                 <span className="text-[11px] font-normal text-stone-400">
                   nr;pytanie / pojęcia
                 </span>
@@ -978,15 +995,18 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
               <div className="space-y-1.5">
                 <div className="flex items-center space-x-3 text-xs">
                   <span className="font-semibold text-black dark:text-stone-200">
-                    {t('batchSearch.totalQueries') || 'Total queries'}: {totalQueries}
+                    {t('batchSearch.totalQueries') || 'Total queries'}:{' '}
+                    {totalQueries}
                   </span>
                   <span className="text-stone-400">•</span>
                   <span className="text-stone-500 dark:text-stone-400">
-                    {t('batchSearch.selectedCount', { count: selectedCount }) || `${selectedCount} selected`}
+                    {t('batchSearch.selectedCount', { count: selectedCount }) ||
+                      `${selectedCount} selected`}
                   </span>
                   <span className="text-stone-400">•</span>
                   <span className="text-emerald-500 font-medium">
-                    {completedCount} {t('batchSearch.statusCompleted') || 'completed'}
+                    {completedCount}{' '}
+                    {t('batchSearch.statusCompleted') || 'completed'}
                   </span>
                   {errorCount > 0 && (
                     <>
@@ -1024,7 +1044,10 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                           ) : (
                             <NotebookPen className="w-3.5 h-3.5" />
                           )}
-                          <span>{t('batchSearch.saveToScratchpad') || 'Save to Scratchpad'}</span>
+                          <span>
+                            {t('batchSearch.saveToScratchpad') ||
+                              'Save to Scratchpad'}
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -1034,7 +1057,8 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>
-                            {t('batchSearch.regenerateAll') || 'Regenerate'} ({selectedCount})
+                            {t('batchSearch.regenerateAll') || 'Regenerate'} (
+                            {selectedCount})
                           </span>
                         </button>
                       </>
@@ -1048,8 +1072,10 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                         >
                           <Play className="w-3.5 h-3.5 fill-white" />
                           <span>
-                            {t('batchSearch.continueSearch') || 'Continue Search'} (
-                            {totalQueries - completedCount} {t('batchSearch.remaining') || 'remaining'})
+                            {t('batchSearch.continueSearch') ||
+                              'Continue Search'}{' '}
+                            ({totalQueries - completedCount}{' '}
+                            {t('batchSearch.remaining') || 'remaining'})
                           </span>
                         </button>
                         <button
@@ -1063,17 +1089,25 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                           ) : (
                             <NotebookPen className="w-3.5 h-3.5" />
                           )}
-                          <span>{t('batchSearch.saveToScratchpad') || 'Save'}</span>
+                          <span>
+                            {t('batchSearch.saveToScratchpad') || 'Save'}
+                          </span>
                         </button>
                         <button
                           type="button"
                           disabled={selectedCount === 0}
                           onClick={() => regenerateBatchSearch(false)}
                           className="px-3 py-2 rounded-xl border border-[#b8864d]/60 text-[#b8864d] hover:bg-[#b8864d]/10 text-xs font-medium transition flex items-center space-x-1.5"
-                          title={t('batchSearch.regenerateSelectedDesc') || 'Re-run selected queries'}
+                          title={
+                            t('batchSearch.regenerateSelectedDesc') ||
+                            'Re-run selected queries'
+                          }
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
-                          <span>{t('batchSearch.regenerateSelected') || 'Regenerate'}</span>
+                          <span>
+                            {t('batchSearch.regenerateSelected') ||
+                              'Regenerate'}
+                          </span>
                         </button>
                       </>
                     ) : (
@@ -1084,7 +1118,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                         className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#b8864d] to-[#d4a373] text-[#0c0a09] font-medium text-xs disabled:opacity-40 hover:brightness-110 active:scale-95 transition shadow-sm flex items-center space-x-1.5"
                       >
                         <Play className="w-3.5 h-3.5 fill-[#0c0a09]" />
-                        <span>{t('batchSearch.startSearch') || 'Start Batch Search'}</span>
+                        <span>
+                          {t('batchSearch.startSearch') || 'Start Batch Search'}
+                        </span>
                       </button>
                     )}
                     {completedCount > 0 && (
@@ -1095,7 +1131,8 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>
-                          {t('batchSearch.preview') || 'Preview Notes'} ({completedCount})
+                          {t('batchSearch.preview') || 'Preview Notes'} (
+                          {completedCount})
                         </span>
                       </button>
                     )}
@@ -1106,7 +1143,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                         className="px-3 py-2 rounded-xl border border-red-500/40 text-red-400 hover:bg-red-500/10 text-xs font-medium transition flex items-center space-x-1.5"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>{t('batchSearch.retryFailed') || 'Retry Failed'}</span>
+                        <span>
+                          {t('batchSearch.retryFailed') || 'Retry Failed'}
+                        </span>
                       </button>
                     )}
                   </>
@@ -1117,8 +1156,16 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                       onClick={handlePauseResume}
                       className="px-3 py-2 rounded-xl border border-amber-500/50 text-amber-400 hover:bg-amber-500/10 text-xs font-medium transition flex items-center space-x-1.5"
                     >
-                      {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-                      <span>{isPaused ? t('batchSearch.resumeSearch') || 'Resume' : t('batchSearch.pauseSearch') || 'Pause'}</span>
+                      {isPaused ? (
+                        <Play className="w-3.5 h-3.5" />
+                      ) : (
+                        <Pause className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {isPaused
+                          ? t('batchSearch.resumeSearch') || 'Resume'
+                          : t('batchSearch.pauseSearch') || 'Pause'}
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -1135,7 +1182,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                         className="px-3 py-2 rounded-xl border border-[#b8864d]/40 text-[#b8864d] hover:bg-[#b8864d]/10 text-xs font-medium transition flex items-center space-x-1.5"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        <span>{t('batchSearch.preview') || 'Preview Notes'}</span>
+                        <span>
+                          {t('batchSearch.preview') || 'Preview Notes'}
+                        </span>
                       </button>
                     )}
                   </>
@@ -1178,14 +1227,16 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                       onClick={() => setIsBatchExportOpen(true)}
                       className="text-[#b8864d] hover:text-[#a6743b] flex items-center space-x-1 font-semibold transition cursor-pointer"
                       title={
-                        t('bulkExport.exportSelected', { count: selectedCount }) ||
-                        `Export (${selectedCount})`
+                        t('bulkExport.exportSelected', {
+                          count: selectedCount,
+                        }) || `Export (${selectedCount})`
                       }
                     >
                       <Download className="w-3 h-3" />
                       <span>
-                        {t('bulkExport.exportSelected', { count: selectedCount }) ||
-                          `Export (${selectedCount})`}
+                        {t('bulkExport.exportSelected', {
+                          count: selectedCount,
+                        }) || `Export (${selectedCount})`}
                       </span>
                     </button>
                   </>
@@ -1199,14 +1250,16 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                       onClick={() => setBatchDeleteConfirmMode('selected')}
                       className="text-red-400 hover:text-red-300 flex items-center space-x-1 font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       title={
-                        t('batchSearch.deleteSelected', { count: selectedCount }) ||
-                        `Delete selected (${selectedCount})`
+                        t('batchSearch.deleteSelected', {
+                          count: selectedCount,
+                        }) || `Delete selected (${selectedCount})`
                       }
                     >
                       <Trash2 className="w-3 h-3" />
                       <span>
-                        {t('batchSearch.deleteSelected', { count: selectedCount }) ||
-                          `Delete selected (${selectedCount})`}
+                        {t('batchSearch.deleteSelected', {
+                          count: selectedCount,
+                        }) || `Delete selected (${selectedCount})`}
                       </span>
                     </button>
                   </>
@@ -1221,7 +1274,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                       title={t('batchSearch.clearAllBtn') || 'Clear studio'}
                     >
                       <Trash2 className="w-3 h-3" />
-                      <span>{t('batchSearch.clearAllBtn') || 'Clear studio'}</span>
+                      <span>
+                        {t('batchSearch.clearAllBtn') || 'Clear studio'}
+                      </span>
                     </button>
                   </>
                 )}
@@ -1314,7 +1369,8 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
               <div className="text-center py-12 border border-dashed border-light-300 dark:border-[#282119] rounded-2xl p-6">
                 <FileSpreadsheet className="w-8 h-8 text-stone-400 mx-auto mb-2" />
                 <p className="text-xs text-stone-500">
-                  {t('batchSearch.noItemsLoaded') || 'No queries loaded yet. Go to Import to upload a CSV.'}
+                  {t('batchSearch.noItemsLoaded') ||
+                    'No queries loaded yet. Go to Import to upload a CSV.'}
                 </p>
                 <button
                   type="button"
@@ -1333,11 +1389,14 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                         <th className="p-3 w-10 text-center">
                           <input
                             type="checkbox"
-                            checked={items.length > 0 && selectedCount === items.length}
+                            checked={
+                              items.length > 0 && selectedCount === items.length
+                            }
                             ref={(el) => {
                               if (el) {
                                 el.indeterminate =
-                                  selectedCount > 0 && selectedCount < items.length;
+                                  selectedCount > 0 &&
+                                  selectedCount < items.length;
                               }
                             }}
                             onChange={(e) => handleSelectAll(e.target.checked)}
@@ -1349,10 +1408,18 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                             }
                           />
                         </th>
-                        <th className="p-3 w-16">{t('batchSearch.colNumber') || 'No.'}</th>
-                        <th className="p-3 min-w-[240px]">{t('batchSearch.colQuery') || 'Query / Concept'}</th>
-                        <th className="p-3 min-w-[190px]">{t('batchSearch.colSources') || 'Sources'}</th>
-                        <th className="p-3 w-32">{t('batchSearch.colOptimization') || 'Mode'}</th>
+                        <th className="p-3 w-16">
+                          {t('batchSearch.colNumber') || 'No.'}
+                        </th>
+                        <th className="p-3 min-w-[240px]">
+                          {t('batchSearch.colQuery') || 'Query / Concept'}
+                        </th>
+                        <th className="p-3 min-w-[190px]">
+                          {t('batchSearch.colSources') || 'Sources'}
+                        </th>
+                        <th className="p-3 w-32">
+                          {t('batchSearch.colOptimization') || 'Mode'}
+                        </th>
                         <th className="p-3 w-40">
                           <div className="flex items-center justify-between">
                             <span>Model</span>
@@ -1361,8 +1428,12 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                             </span>
                           </div>
                         </th>
-                        <th className="p-3 w-28">{t('batchSearch.colStatus') || 'Status'}</th>
-                        <th className="p-3 w-16 text-center">{t('batchSearch.colActions') || 'Actions'}</th>
+                        <th className="p-3 w-28">
+                          {t('batchSearch.colStatus') || 'Status'}
+                        </th>
+                        <th className="p-3 w-16 text-center">
+                          {t('batchSearch.colActions') || 'Actions'}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-light-200 dark:divide-[#201812]">
@@ -1393,21 +1464,33 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                   <div className="p-3 border-t border-light-200 dark:border-[#201812] bg-light-secondary/40 dark:bg-[#16120e] flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="text-stone-500">
                       <span>
-                        Showing {queuePageSize === 'all' ? 1 : queuePage * queuePageSize + 1}–
+                        Showing{' '}
+                        {queuePageSize === 'all'
+                          ? 1
+                          : queuePage * queuePageSize + 1}
+                        –
                         {queuePageSize === 'all'
                           ? items.length
-                          : Math.min(items.length, (queuePage + 1) * queuePageSize)}{' '}
+                          : Math.min(
+                              items.length,
+                              (queuePage + 1) * queuePageSize,
+                            )}{' '}
                         of {items.length} queries
                       </span>
                     </div>
 
                     <div className="flex items-center space-x-2">
                       <div className="flex items-center space-x-1">
-                        <span className="text-stone-400 text-[11px]">Per page:</span>
+                        <span className="text-stone-400 text-[11px]">
+                          Per page:
+                        </span>
                         <select
                           value={queuePageSize}
                           onChange={(e) => {
-                            const val = e.target.value === 'all' ? 'all' : parseInt(e.target.value, 10);
+                            const val =
+                              e.target.value === 'all'
+                                ? 'all'
+                                : parseInt(e.target.value, 10);
                             setQueuePageSize(val);
                             setQueuePage(0);
                           }}
@@ -1425,20 +1508,27 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                           <button
                             type="button"
                             disabled={queuePage === 0}
-                            onClick={() => setQueuePage((p) => Math.max(0, p - 1))}
+                            onClick={() =>
+                              setQueuePage((p) => Math.max(0, p - 1))
+                            }
                             className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 transition"
                           >
                             <ChevronLeft className="w-4 h-4" />
                           </button>
                           <span className="font-mono text-stone-500 px-1">
-                            {queuePage + 1} / {Math.ceil(items.length / queuePageSize)}
+                            {queuePage + 1} /{' '}
+                            {Math.ceil(items.length / queuePageSize)}
                           </span>
                           <button
                             type="button"
-                            disabled={(queuePage + 1) * queuePageSize >= items.length}
+                            disabled={
+                              (queuePage + 1) * queuePageSize >= items.length
+                            }
                             onClick={() =>
                               setQueuePage((p) =>
-                                (p + 1) * queuePageSize < items.length ? p + 1 : p,
+                                (p + 1) * queuePageSize < items.length
+                                  ? p + 1
+                                  : p,
                               )
                             }
                             className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 transition"
@@ -1463,13 +1553,16 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
             <div className="flex items-center justify-between pb-2 border-b border-light-200 dark:border-[#221c16]">
               <div>
                 <h2 className="text-base font-bold text-black dark:text-stone-100 flex items-center space-x-2">
-                  <span>{t('batchSearch.resultsTab') || 'Generated Notes & Review'}</span>
+                  <span>
+                    {t('batchSearch.resultsTab') || 'Generated Notes & Review'}
+                  </span>
                   <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">
                     {completedCount} / {totalQueries} ready
                   </span>
                 </h2>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
-                  Inspect and refine generated notes per question before compiling the final export file.
+                  Inspect and refine generated notes per question before
+                  compiling the final export file.
                 </p>
               </div>
 
@@ -1496,14 +1589,20 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                       ) : (
                         <NotebookPen className="w-3.5 h-3.5" />
                       )}
-                      <span>{t('batchSearch.saveToScratchpad') || 'Save to Scratchpad'}</span>
+                      <span>
+                        {t('batchSearch.saveToScratchpad') ||
+                          'Save to Scratchpad'}
+                      </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab('export')}
                       className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#b8864d] to-[#d4a373] text-[#0c0a09] font-medium text-xs shadow-sm flex items-center space-x-1.5 cursor-pointer"
                     >
-                      <span>{t('batchSearch.exportTab') || 'Proceed to Final Export'}</span>
+                      <span>
+                        {t('batchSearch.exportTab') ||
+                          'Proceed to Final Export'}
+                      </span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </>
@@ -1534,8 +1633,16 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                     onClick={handlePauseResume}
                     className="px-2.5 py-1 rounded-lg border border-amber-500/50 text-amber-400 hover:bg-amber-500/15 text-[11px] font-medium transition flex items-center space-x-1"
                   >
-                    {isPaused ? <Play className="w-3 h-3 fill-amber-400" /> : <Pause className="w-3 h-3" />}
-                    <span>{isPaused ? t('batchSearch.resume') || 'Resume' : t('batchSearch.pause') || 'Pause'}</span>
+                    {isPaused ? (
+                      <Play className="w-3 h-3 fill-amber-400" />
+                    ) : (
+                      <Pause className="w-3 h-3" />
+                    )}
+                    <span>
+                      {isPaused
+                        ? t('batchSearch.resume') || 'Resume'
+                        : t('batchSearch.pause') || 'Pause'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -1550,27 +1657,34 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
             )}
 
             {/* Resume / Continue Incomplete Batch Banner in Tab 3 */}
-            {!isSearching && completedCount > 0 && completedCount < totalQueries && (
-              <div className="p-3.5 rounded-xl border border-stone-200 dark:border-[#2d241c] bg-light-secondary/60 dark:bg-[#16120e] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div className="flex items-center space-x-2 text-stone-600 dark:text-stone-300">
-                  <span className="font-semibold text-black dark:text-stone-100">
-                    {completedCount} / {totalQueries} {t('batchSearch.statusCompleted') || 'completed'}
-                  </span>
-                  <span className="text-stone-400">•</span>
-                  <span>
-                    {totalQueries - completedCount} {t('batchSearch.remaining') || 'queries remaining'}
-                  </span>
+            {!isSearching &&
+              completedCount > 0 &&
+              completedCount < totalQueries && (
+                <div className="p-3.5 rounded-xl border border-stone-200 dark:border-[#2d241c] bg-light-secondary/60 dark:bg-[#16120e] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center space-x-2 text-stone-600 dark:text-stone-300">
+                    <span className="font-semibold text-black dark:text-stone-100">
+                      {completedCount} / {totalQueries}{' '}
+                      {t('batchSearch.statusCompleted') || 'completed'}
+                    </span>
+                    <span className="text-stone-400">•</span>
+                    <span>
+                      {totalQueries - completedCount}{' '}
+                      {t('batchSearch.remaining') || 'queries remaining'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleStartBatchSearch(false)}
+                    className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-medium text-xs shadow-sm flex items-center space-x-1.5 transition self-start sm:self-auto"
+                  >
+                    <Play className="w-3 h-3 fill-white" />
+                    <span>
+                      {t('batchSearch.continueSearch') ||
+                        'Continue remaining queries'}
+                    </span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleStartBatchSearch(false)}
-                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-medium text-xs shadow-sm flex items-center space-x-1.5 transition self-start sm:self-auto"
-                >
-                  <Play className="w-3 h-3 fill-white" />
-                  <span>{t('batchSearch.continueSearch') || 'Continue remaining queries'}</span>
-                </button>
-              </div>
-            )}
+              )}
 
             {completedOrHasResponseItems.length === 0 ? (
               <div className="text-center py-16 border border-dashed border-light-300 dark:border-[#282119] rounded-2xl p-6">
@@ -1579,7 +1693,8 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                   {t('batchSearch.noResultsYet') || 'No notes generated yet'}
                 </h3>
                 <p className="text-xs text-stone-500 max-w-md mx-auto mt-1">
-                  Start the batch search in the &quot;Queue &amp; Run&quot; tab to research questions sequentially.
+                  Start the batch search in the &quot;Queue &amp; Run&quot; tab
+                  to research questions sequentially.
                 </p>
                 <button
                   type="button"
@@ -1616,7 +1731,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                           </span>
                           <button
                             type="button"
-                            onClick={() => setEditingItemIndex(isEditingThis ? null : idx)}
+                            onClick={() =>
+                              setEditingItemIndex(isEditingThis ? null : idx)
+                            }
                             className={cn(
                               'px-2.5 py-1 rounded-lg text-xs font-medium border transition flex items-center space-x-1',
                               isEditingThis
@@ -1624,14 +1741,25 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                                 : 'border-light-300 dark:border-[#2c2219] text-stone-600 dark:text-stone-300 hover:border-[#b8864d]',
                             )}
                           >
-                            {isEditingThis ? <Eye className="w-3 h-3" /> : <Edit3 className="w-3 h-3" />}
-                            <span>{isEditingThis ? 'Preview' : t('batchSearch.editNote') || 'Edit Note'}</span>
+                            {isEditingThis ? (
+                              <Eye className="w-3 h-3" />
+                            ) : (
+                              <Edit3 className="w-3 h-3" />
+                            )}
+                            <span>
+                              {isEditingThis
+                                ? 'Preview'
+                                : t('batchSearch.editNote') || 'Edit Note'}
+                            </span>
                           </button>
                           <button
                             type="button"
                             onClick={() => regenerateSingleQuery(idx)}
                             disabled={isSearching}
-                            title={t('batchSearch.regenerateNote') || 'Regenerate Note'}
+                            title={
+                              t('batchSearch.regenerateNote') ||
+                              'Regenerate Note'
+                            }
                             className="px-2.5 py-1 rounded-lg text-xs font-medium border border-light-300 dark:border-[#2c2219] text-stone-600 dark:text-stone-300 hover:border-[#b8864d] hover:text-[#b8864d] transition flex items-center space-x-1 disabled:opacity-40 cursor-pointer"
                           >
                             {item.status === 'searching' ? (
@@ -1641,8 +1769,10 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                             )}
                             <span>
                               {item.status === 'searching'
-                                ? t('library.regeneratingQuery') || 'Regenerating...'
-                                : t('batchSearch.regenerateNote') || 'Regenerate'}
+                                ? t('library.regeneratingQuery') ||
+                                  'Regenerating...'
+                                : t('batchSearch.regenerateNote') ||
+                                  'Regenerate'}
                             </span>
                           </button>
                         </div>
@@ -1653,24 +1783,33 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                         <div className="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center space-x-2.5 text-cyan-400 text-xs font-medium animate-pulse">
                           <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                           <span>
-                            {t('batchSearch.statusSearching') || 'Searching'} &amp; synthesizing updated research note...
+                            {t('batchSearch.statusSearching') || 'Searching'}{' '}
+                            &amp; synthesizing updated research note...
                           </span>
                         </div>
                       ) : isEditingThis ? (
                         <div className="space-y-2">
                           <textarea
-                            value={(item.response || '').replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '').trim()}
+                            value={(item.response || '')
+                              .replace(
+                                /<(think|thought|thinking)>[\s\S]*?<\/\1>/gi,
+                                '',
+                              )
+                              .trim()}
                             onChange={(e) => {
                               const newResp = e.target.value;
                               setItems((prev) =>
-                                prev.map((it, i) => (i === idx ? { ...it, response: newResp } : it)),
+                                prev.map((it, i) =>
+                                  i === idx ? { ...it, response: newResp } : it,
+                                ),
                               );
                             }}
                             rows={8}
                             className="w-full p-3 rounded-xl bg-light-primary dark:bg-[#191410] border border-light-200 dark:border-[#2a221a] text-xs font-mono text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d] transition leading-relaxed"
                           />
                           <p className="text-[11px] text-stone-500">
-                            Edits here update the exported final document instantly.
+                            Edits here update the exported final document
+                            instantly.
                           </p>
                         </div>
                       ) : (
@@ -1689,7 +1828,8 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                                 <div className="flex items-center space-x-1.5">
                                   <BrainCircuit className="w-3.5 h-3.5 text-purple-500 dark:text-purple-400" />
                                   <span className="font-medium text-[11px]">
-                                    {t('chat.thinkingProcess') || 'Thinking Process'}
+                                    {t('chat.thinkingProcess') ||
+                                      'Thinking Process'}
                                   </span>
                                 </div>
                                 {expandedReasoningIdx === idx ? (
@@ -1708,7 +1848,12 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                           <div className="prose prose-sm dark:prose-invert max-w-none text-xs leading-relaxed text-stone-700 dark:text-stone-300">
                             <Markdown options={noteMarkdownOverrides}>
                               {escapeRawHtmlOutsideCode(
-                                (item.response || '').replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '').trim(),
+                                (item.response || '')
+                                  .replace(
+                                    /<(think|thought|thinking)>[\s\S]*?<\/\1>/gi,
+                                    '',
+                                  )
+                                  .trim(),
                               )}
                             </Markdown>
                           </div>
@@ -1731,7 +1876,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                                 className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md bg-light-200 dark:bg-[#1b1511] hover:bg-[#b8864d]/15 text-[11px] text-stone-600 dark:text-stone-300 hover:text-[#b8864d] transition border border-light-300 dark:border-[#271f18]"
                               >
                                 <Globe className="w-2.5 h-2.5 text-[#b8864d]" />
-                                <span className="max-w-[200px] truncate">{src.title || src.url}</span>
+                                <span className="max-w-[200px] truncate">
+                                  {src.title || src.url}
+                                </span>
                                 <ExternalLink className="w-2.5 h-2.5 opacity-60" />
                               </a>
                             ))}
@@ -1746,7 +1893,11 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                 {completedOrHasResponseItems.length > 10 && (
                   <div className="p-3.5 rounded-xl border border-light-200 dark:border-[#251e18] bg-light-secondary/40 dark:bg-[#140f0c] flex flex-wrap items-center justify-between gap-3 text-xs">
                     <span className="text-stone-500">
-                      Showing {resultsPageSize === 'all' ? 1 : resultsPage * resultsPageSize + 1}–
+                      Showing{' '}
+                      {resultsPageSize === 'all'
+                        ? 1
+                        : resultsPage * resultsPageSize + 1}
+                      –
                       {resultsPageSize === 'all'
                         ? completedOrHasResponseItems.length
                         : Math.min(
@@ -1758,11 +1909,16 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
 
                     <div className="flex items-center space-x-2">
                       <div className="flex items-center space-x-1">
-                        <span className="text-stone-400 text-[11px]">Per page:</span>
+                        <span className="text-stone-400 text-[11px]">
+                          Per page:
+                        </span>
                         <select
                           value={resultsPageSize}
                           onChange={(e) => {
-                            const val = e.target.value === 'all' ? 'all' : parseInt(e.target.value, 10);
+                            const val =
+                              e.target.value === 'all'
+                                ? 'all'
+                                : parseInt(e.target.value, 10);
                             setResultsPageSize(val);
                             setResultsPage(0);
                           }}
@@ -1780,20 +1936,32 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                           <button
                             type="button"
                             disabled={resultsPage === 0}
-                            onClick={() => setResultsPage((p) => Math.max(0, p - 1))}
+                            onClick={() =>
+                              setResultsPage((p) => Math.max(0, p - 1))
+                            }
                             className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 transition"
                           >
                             <ChevronLeft className="w-4 h-4" />
                           </button>
                           <span className="font-mono text-stone-500 px-1">
-                            {resultsPage + 1} / {Math.ceil(completedOrHasResponseItems.length / resultsPageSize)}
+                            {resultsPage + 1} /{' '}
+                            {Math.ceil(
+                              completedOrHasResponseItems.length /
+                                resultsPageSize,
+                            )}
                           </span>
                           <button
                             type="button"
-                            disabled={(resultsPage + 1) * resultsPageSize >= completedOrHasResponseItems.length}
+                            disabled={
+                              (resultsPage + 1) * resultsPageSize >=
+                              completedOrHasResponseItems.length
+                            }
                             onClick={() =>
                               setResultsPage((p) =>
-                                (p + 1) * resultsPageSize < completedOrHasResponseItems.length ? p + 1 : p,
+                                (p + 1) * resultsPageSize <
+                                completedOrHasResponseItems.length
+                                  ? p + 1
+                                  : p,
                               )
                             }
                             className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 transition"
@@ -1820,16 +1988,23 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
               <div className="space-y-2">
                 <h3 className="text-sm font-bold text-black dark:text-stone-100 flex items-center space-x-2">
                   <Download className="w-4 h-4 text-[#b8864d]" />
-                  <span>{t('batchSearch.finalDocumentTitle') || 'Compiled Research Document'}</span>
+                  <span>
+                    {t('batchSearch.finalDocumentTitle') ||
+                      'Compiled Research Document'}
+                  </span>
                 </h3>
 
                 {/* Formatting toggles */}
                 <div className="flex flex-wrap items-center gap-4 text-xs">
                   <div className="flex items-center space-x-1.5">
-                    <span className="text-stone-500">{t('batchSearch.headerFormat') || 'Header'}:</span>
+                    <span className="text-stone-500">
+                      {t('batchSearch.headerFormat') || 'Header'}:
+                    </span>
                     <select
                       value={headerFormat}
-                      onChange={(e) => setHeaderFormat(e.target.value as HeaderFormatType)}
+                      onChange={(e) =>
+                        setHeaderFormat(e.target.value as HeaderFormatType)
+                      }
                       className="px-2 py-1 rounded bg-light-primary dark:bg-[#191410] border border-light-200 dark:border-[#282119] text-xs focus:outline-none focus:border-[#b8864d]"
                     >
                       <option value="query_number">
@@ -1848,7 +2023,10 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                       onChange={(e) => setIncludeSources(e.target.checked)}
                       className="rounded text-[#b8864d] focus:ring-[#b8864d] border-light-300 dark:border-[#2e2319] dark:bg-[#191410]"
                     />
-                    <span>{t('batchSearch.includeSources') || 'Include source links'}</span>
+                    <span>
+                      {t('batchSearch.includeSources') ||
+                        'Include source links'}
+                    </span>
                   </label>
                 </div>
               </div>
@@ -1861,7 +2039,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                   className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#b8864d] to-[#d4a373] text-[#0c0a09] font-medium text-xs shadow-sm hover:brightness-110 active:scale-95 transition flex items-center space-x-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{t('batchSearch.downloadMarkdown') || 'Markdown (.md)'}</span>
+                  <span>
+                    {t('batchSearch.downloadMarkdown') || 'Markdown (.md)'}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -1898,7 +2078,9 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                   ) : (
                     <NotebookPen className="w-3.5 h-3.5" />
                   )}
-                  <span>{t('batchSearch.saveToScratchpad') || 'Save to Scratchpad'}</span>
+                  <span>
+                    {t('batchSearch.saveToScratchpad') || 'Save to Scratchpad'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -1915,7 +2097,8 @@ export const BatchSearchWorkspace: React.FC<BatchSearchWorkspaceProps> = ({
                   </pre>
                 ) : (
                   <div className="text-center py-12 text-xs text-stone-500">
-                    No completed queries to compile. Complete queries in the Queue &amp; Run tab to see the final file.
+                    No completed queries to compile. Complete queries in the
+                    Queue &amp; Run tab to see the final file.
                   </div>
                 )}
               </div>

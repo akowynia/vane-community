@@ -69,7 +69,9 @@ export async function GET(req: NextRequest) {
   // 3. Subscribe to queue events
   const onQueueEvent = (event: QueueManagerEvent) => {
     const providerType = event.state?.providerType || event.task?.providerType;
-    if (!canViewQueueProvider(user, instanceMode, event.providerId, providerType)) {
+    if (
+      !canViewQueueProvider(user, instanceMode, event.providerId, providerType)
+    ) {
       return;
     }
 
@@ -88,9 +90,7 @@ export async function GET(req: NextRequest) {
       user,
       instanceMode,
     );
-    safeWrite(
-      `data: ${JSON.stringify({ ...sanitizedEvent, allQueues })}\n\n`,
-    );
+    safeWrite(`data: ${JSON.stringify({ ...sanitizedEvent, allQueues })}\n\n`);
   };
 
   providerQueueManager.on('queue_event', onQueueEvent);

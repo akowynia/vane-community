@@ -2,7 +2,12 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 import db, { ensureScratchpadTables } from '@/lib/db';
-import { scratchpads, scratchpadVersions, scratchpadMessages, waypoints } from '@/lib/db/schema';
+import {
+  scratchpads,
+  scratchpadVersions,
+  scratchpadMessages,
+  waypoints,
+} from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import {
@@ -55,7 +60,9 @@ const chatModelSchema: z.ZodType<ModelWithProvider> = z.object({
 });
 
 const embeddingModelSchema: z.ZodType<ModelWithProvider> = z.object({
-  providerId: z.string({ message: 'Embedding model provider id must be provided' }),
+  providerId: z.string({
+    message: 'Embedding model provider id must be provided',
+  }),
   key: z.string({ message: 'Embedding model key must be provided' }),
 });
 
@@ -138,13 +145,24 @@ function extractPresentationUpdate(rawText: string): string | null {
 
 function extractUsedMetricsAndChartsSummary(slideMd: string): string {
   const highlights: string[] = [];
-  const metricValues = [...slideMd.matchAll(/"value"\s*:\s*"([^"]+)"/g)].map((m) => m[1]);
-  const metricLabels = [...slideMd.matchAll(/"label"\s*:\s*"([^"]+)"/g)].map((m) => m[1]);
-  const chartTitles = [...slideMd.matchAll(/"title"\s*:\s*"([^"]+)"/g)].map((m) => m[1]);
+  const metricValues = [...slideMd.matchAll(/"value"\s*:\s*"([^"]+)"/g)].map(
+    (m) => m[1],
+  );
+  const metricLabels = [...slideMd.matchAll(/"label"\s*:\s*"([^"]+)"/g)].map(
+    (m) => m[1],
+  );
+  const chartTitles = [...slideMd.matchAll(/"title"\s*:\s*"([^"]+)"/g)].map(
+    (m) => m[1],
+  );
 
-  if (chartTitles.length > 0) highlights.push(`blocks: ${chartTitles.slice(0, 2).join(', ')}`);
-  if (metricValues.length > 0) highlights.push(`values already shown: ${metricValues.slice(0, 6).join(', ')}`);
-  else if (metricLabels.length > 0) highlights.push(`labels: ${metricLabels.slice(0, 4).join(', ')}`);
+  if (chartTitles.length > 0)
+    highlights.push(`blocks: ${chartTitles.slice(0, 2).join(', ')}`);
+  if (metricValues.length > 0)
+    highlights.push(
+      `values already shown: ${metricValues.slice(0, 6).join(', ')}`,
+    );
+  else if (metricLabels.length > 0)
+    highlights.push(`labels: ${metricLabels.slice(0, 4).join(', ')}`);
 
   return highlights.length > 0 ? ` [${highlights.join(' | ')}]` : '';
 }
@@ -174,9 +192,7 @@ function detectExplicitSingleSlideTarget(
     );
   if (isGlobalOrStructural) return null;
 
-  const match = lower.match(
-    /\b(?:slide|slajd(?:zie|u)?)\s*#?\s*(\d{1,2})\b/i,
-  );
+  const match = lower.match(/\b(?:slide|slajd(?:zie|u)?)\s*#?\s*(\d{1,2})\b/i);
   if (!match) return null;
   const num = parseInt(match[1], 10);
   if (!Number.isFinite(num) || num < 1 || num > slideCount) return null;
@@ -255,7 +271,10 @@ async function resolveLatestPendingClarification(
       }
     }
   } catch (err) {
-    console.warn('[PresentationClarifier] Failed to resolve pending clarification in DB:', err);
+    console.warn(
+      '[PresentationClarifier] Failed to resolve pending clarification in DB:',
+      err,
+    );
   }
 }
 
@@ -266,7 +285,9 @@ const scratchpadChatSchema = z.object({
   }),
   chatModel: chatModelSchema,
   embeddingModel: embeddingModelSchema,
-  optimizationMode: z.enum(['speed', 'balanced', 'quality']).default('balanced'),
+  optimizationMode: z
+    .enum(['speed', 'balanced', 'quality'])
+    .default('balanced'),
   sources: z.array(z.string()).default([]),
   selectedText: z.string().nullable().optional(),
   currentContent: z.string().default(''),
@@ -307,11 +328,22 @@ export const POST = async (
     });
 
     if (!sketch) {
-      return Response.json({ message: 'Scratchpad not found.' }, { status: 404 });
+      return Response.json(
+        { message: 'Scratchpad not found.' },
+        { status: 404 },
+      );
     }
 
-    if (instanceMode === 'multi' && user && user.role !== 'admin' && sketch.userId !== user.id) {
-      return Response.json({ message: 'You do not have permission to access this scratchpad.' }, { status: 403 });
+    if (
+      instanceMode === 'multi' &&
+      user &&
+      user.role !== 'admin' &&
+      sketch.userId !== user.id
+    ) {
+      return Response.json(
+        { message: 'You do not have permission to access this scratchpad.' },
+        { status: 403 },
+      );
     }
 
     const body = await req.json();
@@ -328,13 +360,28 @@ export const POST = async (
 
     // RBAC & token check
     if (user && user.role !== 'admin') {
-      if (!canAccessProvider(user, data.chatModel.providerId) || !canAccessModel(user, data.chatModel.key)) {
-        return Response.json({ message: 'You do not have permission to use the selected AI model.' }, { status: 403 });
+      if (
+        !canAccessProvider(user, data.chatModel.providerId) ||
+        !canAccessModel(user, data.chatModel.key)
+      ) {
+        return Response.json(
+          {
+            message: 'You do not have permission to use the selected AI model.',
+          },
+          { status: 403 },
+        );
       }
 
       const usage = await checkTokenUsage(user);
-      if (usage.limit5hExceeded || usage.limitWeeklyExceeded || usage.dayLimitExceeded) {
-        return Response.json({ message: 'User token limit exceeded.' }, { status: 429 });
+      if (
+        usage.limit5hExceeded ||
+        usage.limitWeeklyExceeded ||
+        usage.dayLimitExceeded
+      ) {
+        return Response.json(
+          { message: 'User token limit exceeded.' },
+          { status: 429 },
+        );
       }
     }
 
@@ -344,7 +391,10 @@ export const POST = async (
     try {
       [llm, embedding] = await Promise.all([
         registry.loadChatModel(data.chatModel.providerId, data.chatModel.key),
-        registry.loadEmbeddingModel(data.embeddingModel.providerId, data.embeddingModel.key),
+        registry.loadEmbeddingModel(
+          data.embeddingModel.providerId,
+          data.embeddingModel.key,
+        ),
       ]);
     } catch (loadErr: any) {
       return Response.json(
@@ -364,7 +414,7 @@ export const POST = async (
         if (wp?.systemInstructions) {
           waypointInstructions = wp.systemInstructions;
         }
-      } catch { }
+      } catch {}
     }
 
     const session = SessionManager.createSession();
@@ -387,15 +437,23 @@ export const POST = async (
       isClosed = true;
       try {
         await writer.close();
-      } catch { }
+      } catch {}
     };
 
     const disconnect = session.subscribe((event: string, eventData: any) => {
       if (event === 'data') {
         if (eventData.type === 'block') {
-          safeWrite(JSON.stringify({ type: 'block', block: eventData.block }) + '\n');
+          safeWrite(
+            JSON.stringify({ type: 'block', block: eventData.block }) + '\n',
+          );
         } else if (eventData.type === 'updateBlock') {
-          safeWrite(JSON.stringify({ type: 'updateBlock', blockId: eventData.blockId, patch: eventData.patch }) + '\n');
+          safeWrite(
+            JSON.stringify({
+              type: 'updateBlock',
+              blockId: eventData.blockId,
+              patch: eventData.patch,
+            }) + '\n',
+          );
         } else if (eventData.type === 'researchComplete') {
           safeWrite(JSON.stringify({ type: 'researchComplete' }) + '\n');
         }
@@ -408,7 +466,8 @@ export const POST = async (
       const now = new Date().toISOString();
 
       try {
-        const isPresentation = sketch.type === 'presentation' || data.isPresentation;
+        const isPresentation =
+          sketch.type === 'presentation' || data.isPresentation;
         const rawMetadata =
           typeof sketch.metadata === 'string'
             ? JSON.parse(sketch.metadata || '{}')
@@ -416,15 +475,15 @@ export const POST = async (
 
         const cleanConfig = data.presentationConfig
           ? Object.fromEntries(
-            Object.entries(data.presentationConfig).filter(
-              ([k, v]) =>
-                v !== undefined &&
-                k !== 'currentClarificationRound' &&
-                k !== 'clarifications' &&
-                k !== 'plan' &&
-                k !== 'planStatus',
-            ),
-          )
+              Object.entries(data.presentationConfig).filter(
+                ([k, v]) =>
+                  v !== undefined &&
+                  k !== 'currentClarificationRound' &&
+                  k !== 'clarifications' &&
+                  k !== 'plan' &&
+                  k !== 'planStatus',
+              ),
+            )
           : {};
 
         const metadata = {
@@ -436,7 +495,8 @@ export const POST = async (
           ...cleanConfig,
         };
 
-        const baseTopic = metadata.topic || sketch.title || data.message.content;
+        const baseTopic =
+          metadata.topic || sketch.title || data.message.content;
 
         // =========================================================================
         // PRESENTATION MODE WORKFLOW (V2)
@@ -455,22 +515,27 @@ export const POST = async (
             metadata.researchIntensity === 'speed' ||
             metadata.researchIntensity === 'quality'
               ? metadata.researchIntensity
-              : data.optimizationMode === 'speed' || data.optimizationMode === 'quality'
+              : data.optimizationMode === 'speed' ||
+                  data.optimizationMode === 'quality'
                 ? data.optimizationMode
                 : 'balanced';
 
           const effectiveTokenCap =
             Number(metadata.tokenBudgetCap) ||
-            (intensity === 'quality' ? 75000 : intensity === 'speed' ? 15000 : 35000);
+            (intensity === 'quality'
+              ? 75000
+              : intensity === 'speed'
+                ? 15000
+                : 35000);
 
           const maxResearchQueries =
             intensity === 'speed' ? 2 : intensity === 'quality' ? 6 : 4;
 
           const isPlanApproved = Boolean(
             data.planApproved ||
-              (metadata.planStatus === 'approved' &&
-                sketch.content &&
-                sketch.content.includes('---')),
+            (metadata.planStatus === 'approved' &&
+              sketch.content &&
+              sketch.content.includes('---')),
           );
 
           // PHASE 1 & 2: Clarification Loop, Plan Revision, and Plan Generation
@@ -480,8 +545,11 @@ export const POST = async (
                 ? Number(metadata.maxClarificationRounds)
                 : 2;
 
-            let currentRound = Number(rawMetadata.currentClarificationRound) || 0;
-            let recordedClarifications = Array.isArray(rawMetadata.clarifications)
+            let currentRound =
+              Number(rawMetadata.currentClarificationRound) || 0;
+            let recordedClarifications = Array.isArray(
+              rawMetadata.clarifications,
+            )
               ? [...rawMetadata.clarifications]
               : [];
 
@@ -511,11 +579,11 @@ export const POST = async (
 
             const isPlanRevision = Boolean(
               !data.clarificationResponse &&
-                !data.skipClarification &&
-                metadata.planStatus === 'pending' &&
-                metadata.plan &&
-                Array.isArray(metadata.plan.slides) &&
-                metadata.plan.slides.length > 0,
+              !data.skipClarification &&
+              metadata.planStatus === 'pending' &&
+              metadata.plan &&
+              Array.isArray(metadata.plan.slides) &&
+              metadata.plan.slides.length > 0,
             );
 
             const shouldSkipClarification =
@@ -531,10 +599,11 @@ export const POST = async (
                 total: maxRounds,
               });
 
-              const previousMessages = await db.query.scratchpadMessages.findMany({
-                where: eq(scratchpadMessages.scratchpadId, id),
-                orderBy: [scratchpadMessages.id],
-              });
+              const previousMessages =
+                await db.query.scratchpadMessages.findMany({
+                  where: eq(scratchpadMessages.scratchpadId, id),
+                  orderBy: [scratchpadMessages.id],
+                });
 
               const formattedHistory = previousMessages.map((m) => {
                 let text = m.query || '';
@@ -544,7 +613,9 @@ export const POST = async (
                     b.type === 'presentation_clarification' ||
                     b.type === 'clarification'
                   ) {
-                    text = b.data?.question ? `AI Question: ${b.data.question}` : '';
+                    text = b.data?.question
+                      ? `AI Question: ${b.data.question}`
+                      : '';
                   } else if (typeof b.data === 'string') {
                     text = b.data;
                   }
@@ -568,7 +639,10 @@ export const POST = async (
                 modelKey: data.chatModel.key,
               });
 
-              if (clarifEval.needsClarification && clarifEval.options.length >= 2) {
+              if (
+                clarifEval.needsClarification &&
+                clarifEval.options.length >= 2
+              ) {
                 const clarificationId = crypto.randomUUID();
                 const clarificationData = {
                   id: clarificationId,
@@ -645,7 +719,9 @@ export const POST = async (
               researchIntensity: intensity,
               clarifications: recordedClarifications,
               existingPlan: isPlanRevision ? metadata.plan : undefined,
-              revisionRequest: isPlanRevision ? data.message.content : undefined,
+              revisionRequest: isPlanRevision
+                ? data.message.content
+                : undefined,
               llm,
               providerId: data.chatModel.providerId,
               modelKey: data.chatModel.key,
@@ -711,7 +787,11 @@ export const POST = async (
             queriesToRun: string[],
             maxQueries: number,
           ): Promise<any[]> => {
-            if (!data.sources || data.sources.length === 0 || queriesToRun.length === 0) {
+            if (
+              !data.sources ||
+              data.sources.length === 0 ||
+              queriesToRun.length === 0
+            ) {
               return [];
             }
             const researcher = new Researcher();
@@ -761,7 +841,11 @@ export const POST = async (
                   }
                 }
               } catch (resErr) {
-                console.warn('[PresentationResearch] Query error:', query, resErr);
+                console.warn(
+                  '[PresentationResearch] Query error:',
+                  query,
+                  resErr,
+                );
               }
             }
 
@@ -868,7 +952,8 @@ export const POST = async (
             ): Promise<void> => {
               if (sliceSlides.length === 0 || req.signal?.aborted) return;
               const startNum = sliceSlides[0]?.slideNumber || 1;
-              const endNum = sliceSlides[sliceSlides.length - 1]?.slideNumber || startNum;
+              const endNum =
+                sliceSlides[sliceSlides.length - 1]?.slideNumber || startNum;
 
               await emitProgress({
                 phase: 'generating_slides',
@@ -993,7 +1078,12 @@ Remember:
                     slideNumber: i + 1,
                     title: `${baseTopic} — Part ${i + 1}`,
                     goal: 'Deliver concrete insights and evidence',
-                    layout: i === 0 ? 'hero' : i === targetSlideCount - 1 ? 'closing' : 'split',
+                    layout:
+                      i === 0
+                        ? 'hero'
+                        : i === targetSlideCount - 1
+                          ? 'closing'
+                          : 'split',
                     visualType: i === 0 ? 'hero' : 'bullet_summary',
                     visualDescription: 'Structured visual layout',
                     keyPoints: [],
@@ -1057,7 +1147,10 @@ Remember:
                   const s = extractPresentationSuggestions(summaryRes.content);
                   if (s.length > 0) parsedSuggestions = s;
                   const cleanSummary = stripReasoningOutput(summaryRes.content)
-                    .replace(/<presentation_suggestions[\s\S]*?(?:<\/presentation_suggestions>|$)/gi, '')
+                    .replace(
+                      /<presentation_suggestions[\s\S]*?(?:<\/presentation_suggestions>|$)/gi,
+                      '',
+                    )
                     .trim();
                   if (cleanSummary.length > 10) chatDisplayText = cleanSummary;
                 }
@@ -1068,7 +1161,10 @@ Remember:
 
             const durationMs = Math.round(performance.now() - streamStartTime);
             const completionTokens = getTokenCount(finalContent);
-            const promptTokens = Math.max(0, accumulatedRawTokens - completionTokens);
+            const promptTokens = Math.max(
+              0,
+              accumulatedRawTokens - completionTokens,
+            );
             const metricsData = {
               providerId: data.chatModel.providerId,
               modelKey: data.chatModel.key,
@@ -1094,7 +1190,10 @@ Remember:
             });
 
             const finalTitle = data.currentTitle || sketch.title;
-            const mergedSources = [...existingSources, ...collectedSources].filter(
+            const mergedSources = [
+              ...existingSources,
+              ...collectedSources,
+            ].filter(
               (s, idx, self) =>
                 idx ===
                 self.findIndex(
@@ -1110,7 +1209,11 @@ Remember:
                 title: finalTitle,
                 content: finalContent,
                 type: 'presentation',
-                metadata: { ...metadata, plan: activePlan, planStatus: 'approved' },
+                metadata: {
+                  ...metadata,
+                  plan: activePlan,
+                  planStatus: 'approved',
+                },
                 sources: mergedSources,
                 waypointId: activeWaypointId || null,
                 updatedAt: now,
@@ -1149,7 +1252,11 @@ Remember:
             });
 
             const assistantBlocks: any[] = [
-              { id: activeResponseBlockId, type: 'text', data: chatDisplayText },
+              {
+                id: activeResponseBlockId,
+                type: 'text',
+                data: chatDisplayText,
+              },
             ];
             if (mergedSources.length > 0) {
               assistantBlocks.push({
@@ -1220,7 +1327,10 @@ Remember:
           if (shouldResearchFollowUp) {
             const followUpQueries = isSingleSlideEdit
               ? [`${baseTopic} ${data.message.content}`.slice(0, 140)]
-              : [data.message.content.slice(0, 140), `${baseTopic} ${data.message.content}`.slice(0, 140)];
+              : [
+                  data.message.content.slice(0, 140),
+                  `${baseTopic} ${data.message.content}`.slice(0, 140),
+                ];
             collectedSources = await runControlledResearch(
               followUpQueries,
               isSingleSlideEdit ? 1 : 2,
@@ -1229,7 +1339,10 @@ Remember:
 
           safeWrite(JSON.stringify({ type: 'researchComplete' }) + '\n');
 
-          const mergedSources = [...existingSources, ...collectedSources].filter(
+          const mergedSources = [
+            ...existingSources,
+            ...collectedSources,
+          ].filter(
             (s, idx, self) =>
               idx ===
               self.findIndex(
@@ -1267,11 +1380,15 @@ Remember:
 
             const prevHeading =
               resolvedTargetIdx > 0
-                ? existingSlides[resolvedTargetIdx - 1].match(/^#\s+(.+)$/m)?.[1] || ''
+                ? existingSlides[resolvedTargetIdx - 1].match(
+                    /^#\s+(.+)$/m,
+                  )?.[1] || ''
                 : '';
             const nextHeading =
               resolvedTargetIdx < existingSlides.length - 1
-                ? existingSlides[resolvedTargetIdx + 1].match(/^#\s+(.+)$/m)?.[1] || ''
+                ? existingSlides[resolvedTargetIdx + 1].match(
+                    /^#\s+(.+)$/m,
+                  )?.[1] || ''
                 : '';
 
             presentationSystemPrompt = `${presentationSlideEditorPrompt}
@@ -1364,7 +1481,9 @@ ${waypointInstructions ? `MASTER INSTRUCTIONS:\n${waypointInstructions}` : ''}`.
           }
 
           const durationMs = Math.round(performance.now() - streamStartTime);
-          const promptTokens = getTokenCount(presentationSystemPrompt + '\n' + promptForLlm);
+          const promptTokens = getTokenCount(
+            presentationSystemPrompt + '\n' + promptForLlm,
+          );
           const completionTokens = getTokenCount(fullResponseText);
           const totalTokens = promptTokens + completionTokens;
 
@@ -1383,7 +1502,9 @@ ${waypointInstructions ? `MASTER INSTRUCTIONS:\n${waypointInstructions}` : ''}`.
             providerId: data.chatModel.providerId,
             modelKey: data.chatModel.key,
             query: data.message.content,
-            step: isSingleSlideEdit ? 'presentation_slide_editor' : 'presentation_generator',
+            step: isSingleSlideEdit
+              ? 'presentation_slide_editor'
+              : 'presentation_generator',
             promptTokens,
             completionTokens,
             totalTokens,
@@ -1392,8 +1513,10 @@ ${waypointInstructions ? `MASTER INSTRUCTIONS:\n${waypointInstructions}` : ''}`.
             status: 'success',
           });
 
-          const updatedSlideOrDeck = extractPresentationUpdate(fullResponseText);
-          const parsedSuggestions = extractPresentationSuggestions(fullResponseText);
+          const updatedSlideOrDeck =
+            extractPresentationUpdate(fullResponseText);
+          const parsedSuggestions =
+            extractPresentationSuggestions(fullResponseText);
 
           const finalTitle = data.currentTitle || sketch.title;
           let finalContent = currentDeckRaw;
@@ -1448,8 +1571,14 @@ ${waypointInstructions ? `MASTER INSTRUCTIONS:\n${waypointInstructions}` : ''}`.
           });
 
           const strippedResponseText = stripReasoningOutput(fullResponseText)
-            .replace(/<(?:presentation_update|note_update)[\s\S]*?<\/(?:presentation_update|note_update)>/gi, '')
-            .replace(/<(?:presentation_suggestions|note_suggestions)[\s\S]*?<\/(?:presentation_suggestions|note_suggestions)>/gi, '')
+            .replace(
+              /<(?:presentation_update|note_update)[\s\S]*?<\/(?:presentation_update|note_update)>/gi,
+              '',
+            )
+            .replace(
+              /<(?:presentation_suggestions|note_suggestions)[\s\S]*?<\/(?:presentation_suggestions|note_suggestions)>/gi,
+              '',
+            )
             .trim();
 
           const chatDisplayText =
@@ -1533,17 +1662,23 @@ ${waypointInstructions ? `MASTER INSTRUCTIONS:\n${waypointInstructions}` : ''}`.
         let activeQueryIndex = data.activeQueryIndex ?? null;
         let activeQueryNumber = data.activeQueryNumber || null;
         let activeQueryTitle = data.activeQueryTitle || null;
-        const baseFullDocument = data.fullDocumentContent || sketch.content || '';
+        const baseFullDocument =
+          data.fullDocumentContent || sketch.content || '';
         let targetContent = data.currentContent || sketch.content || '';
 
         // Auto-detect and guardrail against huge context payloads (>15,000 tokens)
         const estimatedRawTokens = getTokenCount(targetContent);
         if (estimatedRawTokens > 15000 && !isBatchScoped) {
-          const parsedSections = parseBatchSections(baseFullDocument || targetContent);
+          const parsedSections = parseBatchSections(
+            baseFullDocument || targetContent,
+          );
           if (parsedSections.length >= 2) {
             let matchedIdx = -1;
             if (data.selectedText) {
-              matchedIdx = findSectionIndexBySnippet(parsedSections, data.selectedText);
+              matchedIdx = findSectionIndexBySnippet(
+                parsedSections,
+                data.selectedText,
+              );
             }
             if (matchedIdx !== -1) {
               isBatchScoped = true;
@@ -1562,7 +1697,8 @@ ${waypointInstructions ? `MASTER INSTRUCTIONS:\n${waypointInstructions}` : ''}`.
         }
 
         // Step 0: Clarification & Disambiguation Evaluation
-        const shouldEvaluateClarification = !data.skipClarification && !data.clarificationResponse;
+        const shouldEvaluateClarification =
+          !data.skipClarification && !data.clarificationResponse;
 
         if (shouldEvaluateClarification) {
           const clarifEvaluation = await evaluateScratchpadClarification({
@@ -1575,7 +1711,10 @@ ${waypointInstructions ? `MASTER INSTRUCTIONS:\n${waypointInstructions}` : ''}`.
             modelKey: data.chatModel.key,
           });
 
-          if (clarifEvaluation.needsClarification && clarifEvaluation.options.length >= 2) {
+          if (
+            clarifEvaluation.needsClarification &&
+            clarifEvaluation.options.length >= 2
+          ) {
             const clarificationId = crypto.randomUUID();
             const clarificationData = {
               id: clarificationId,
@@ -1638,7 +1777,9 @@ ${waypointInstructions ? `MASTER INSTRUCTIONS:\n${waypointInstructions}` : ''}`.
         if (data.clarificationResponse) {
           const parts: string[] = [data.message.content];
           if (data.clarificationResponse.selectedOption) {
-            parts.push(`Direction: ${data.clarificationResponse.selectedOption}`);
+            parts.push(
+              `Direction: ${data.clarificationResponse.selectedOption}`,
+            );
           }
           if (data.clarificationResponse.customText) {
             parts.push(`Details: ${data.clarificationResponse.customText}`);
@@ -1677,7 +1818,10 @@ ${waypointInstructions ? `MASTER INSTRUCTIONS:\n${waypointInstructions}` : ''}`.
             if (searchResults?.searchFindings?.length) {
               collectedSources = searchResults.searchFindings;
               searchFindingsText = searchResults.searchFindings
-                .map((f, i) => `<result index=${i + 1} title="${f.metadata?.title || 'Source'}">${f.content}</result>`)
+                .map(
+                  (f, i) =>
+                    `<result index=${i + 1} title="${f.metadata?.title || 'Source'}">${f.content}</result>`,
+                )
                 .join('\n');
 
               safeWrite(
@@ -1717,29 +1861,32 @@ CURRENT QUERY NOTE CONTENT:
 ${targetContent || '(Empty query note)'}
 \`\`\`
 
-${data.selectedText
-              ? `IMPORTANT: The user has selected this specific snippet in this query note for focused refinement:
+${
+  data.selectedText
+    ? `IMPORTANT: The user has selected this specific snippet in this query note for focused refinement:
 <selected_text>
 ${data.selectedText}
 </selected_text>
 Your task is to modify, rewrite, or expand upon this specific selection while seamlessly integrating with this query note.`
-              : ''
-            }
+    : ''
+}
 
 ${clarificationSection}
 
-${searchFindingsText
-              ? `<search_results note="Factual information found on the web. Cite these using [1], [2] notation where appropriate">
+${
+  searchFindingsText
+    ? `<search_results note="Factual information found on the web. Cite these using [1], [2] notation where appropriate">
 ${searchFindingsText}
 </search_results>`
-              : ''
-            }
+    : ''
+}
 
-${waypointInstructions
-              ? `USER MASTERPROMPT / SPACE INSTRUCTIONS:
+${
+  waypointInstructions
+    ? `USER MASTERPROMPT / SPACE INSTRUCTIONS:
 ${waypointInstructions}`
-              : ''
-            }
+    : ''
+}
 
 ### CRITICAL INSTRUCTIONS FOR TARGET QUERY NOTE:
 1. Always respond in the same language as the user query. If the language is ambiguous, default to English.
@@ -1770,29 +1917,32 @@ CURRENT DOCUMENT CONTENT:
 ${targetContent || '(Pusty dokument)'}
 \`\`\`
 
-${data.selectedText
-              ? `IMPORTANT: The user has selected this specific snippet in the editor for focused refinement:
+${
+  data.selectedText
+    ? `IMPORTANT: The user has selected this specific snippet in the editor for focused refinement:
 <selected_text>
 ${data.selectedText}
 </selected_text>
 Your task is to modify, rewrite, or expand upon this specific selection while seamlessly integrating with the overall document.`
-              : ''
-            }
+    : ''
+}
 
 ${clarificationSection}
 
-${searchFindingsText
-              ? `<search_results note="Factual information found on the web. Cite these using [1], [2] notation where appropriate">
+${
+  searchFindingsText
+    ? `<search_results note="Factual information found on the web. Cite these using [1], [2] notation where appropriate">
 ${searchFindingsText}
 </search_results>`
-              : ''
-            }
+    : ''
+}
 
-${waypointInstructions
-              ? `USER MASTERPROMPT / SPACE INSTRUCTIONS:
+${
+  waypointInstructions
+    ? `USER MASTERPROMPT / SPACE INSTRUCTIONS:
 ${waypointInstructions}`
-              : ''
-            }
+    : ''
+}
 
 ### CRITICAL INSTRUCTIONS:
 1. Always respond in the same language as the user query. If the language is ambiguous, default to English.
@@ -1897,14 +2047,18 @@ ${waypointInstructions}`
         // Step 3: Parse <note_update> and update database
         let updatedNoteContent: string | null = null;
 
-        const updateMatch = fullResponseText.match(/<note_update(?:\s+title="[^"]*")?>([\s\S]*?)<\/note_update>/i);
+        const updateMatch = fullResponseText.match(
+          /<note_update(?:\s+title="[^"]*")?>([\s\S]*?)<\/note_update>/i,
+        );
         if (updateMatch) {
           updatedNoteContent = updateMatch[1]?.trim() || null;
         }
 
         // Step 4: Parse <note_suggestions>
         let parsedSuggestions: string[] = [];
-        const suggestionsMatch = fullResponseText.match(/<note_suggestions>([\s\S]*?)<\/note_suggestions>/i);
+        const suggestionsMatch = fullResponseText.match(
+          /<note_suggestions>([\s\S]*?)<\/note_suggestions>/i,
+        );
         if (suggestionsMatch && suggestionsMatch[1]) {
           parsedSuggestions = suggestionsMatch[1]
             .split('\n')
@@ -1913,11 +2067,23 @@ ${waypointInstructions}`
         }
 
         const finalTitle = data.currentTitle || sketch.title;
-        let finalSectionContent = updatedNoteContent !== null ? updatedNoteContent : targetContent;
-        let finalContent = updatedNoteContent !== null ? updatedNoteContent : (targetContent || sketch.content);
+        let finalSectionContent =
+          updatedNoteContent !== null ? updatedNoteContent : targetContent;
+        let finalContent =
+          updatedNoteContent !== null
+            ? updatedNoteContent
+            : targetContent || sketch.content;
 
-        if (isBatchScoped && activeQueryIndex !== null && activeQueryIndex !== undefined) {
-          finalContent = replaceBatchSection(baseFullDocument, activeQueryIndex, finalSectionContent);
+        if (
+          isBatchScoped &&
+          activeQueryIndex !== null &&
+          activeQueryIndex !== undefined
+        ) {
+          finalContent = replaceBatchSection(
+            baseFullDocument,
+            activeQueryIndex,
+            finalSectionContent,
+          );
         }
 
         // Merge accumulated sources
@@ -1928,7 +2094,12 @@ ${waypointInstructions}`
             : [];
         const mergedSources = [...existingSources, ...collectedSources].filter(
           (s, idx, self) =>
-            idx === self.findIndex((o) => (o.metadata?.url && o.metadata.url === s.metadata?.url) || o.metadata?.title === s.metadata?.title),
+            idx ===
+            self.findIndex(
+              (o) =>
+                (o.metadata?.url && o.metadata.url === s.metadata?.url) ||
+                o.metadata?.title === s.metadata?.title,
+            ),
         );
 
         // Update scratchpad
@@ -1957,12 +2128,12 @@ ${waypointInstructions}`
             : '1');
 
         let versionSummary = data.selectedText
-          ? (isBatchScoped
+          ? isBatchScoped
             ? `AI edit to selection in query #${queryLabel}: "${data.selectedText.slice(0, 40)}..."`
-            : `AI edit to selection: "${data.selectedText.slice(0, 40)}..."`)
-          : (isBatchScoped
+            : `AI edit to selection: "${data.selectedText.slice(0, 40)}..."`
+          : isBatchScoped
             ? `AI update to query #${queryLabel} [${activeQueryTitle || ''}]`
-            : `AI update (${data.message.content.slice(0, 50)})`);
+            : `AI update (${data.message.content.slice(0, 50)})`;
 
         await db.insert(scratchpadVersions).values({
           id: crypto.randomUUID(),
@@ -1978,10 +2149,11 @@ ${waypointInstructions}`
         });
 
         // Clean conversational response text for chat display
-        const chatDisplayText = fullResponseText
-          .replace(/<note_update[\s\S]*?<\/note_update>/gi, '')
-          .replace(/<note_suggestions[\s\S]*?<\/note_suggestions>/gi, '')
-          .trim() || 'Updated the note content in the editor.';
+        const chatDisplayText =
+          fullResponseText
+            .replace(/<note_update[\s\S]*?<\/note_update>/gi, '')
+            .replace(/<note_suggestions[\s\S]*?<\/note_suggestions>/gi, '')
+            .trim() || 'Updated the note content in the editor.';
 
         // Save messages in scratchpad_messages
         await db.insert(scratchpadMessages).values({
@@ -2055,7 +2227,9 @@ ${waypointInstructions}`
         safeWrite(
           JSON.stringify({
             type: 'error',
-            data: err?.message || 'An error occurred while generating the response.',
+            data:
+              err?.message ||
+              'An error occurred while generating the response.',
           }) + '\n',
         );
       } finally {
@@ -2096,7 +2270,10 @@ export const DELETE = async (
     });
 
     if (!sketch) {
-      return Response.json({ message: 'Scratchpad not found.' }, { status: 404 });
+      return Response.json(
+        { message: 'Scratchpad not found.' },
+        { status: 404 },
+      );
     }
 
     if (instanceMode === 'multi') {
@@ -2112,7 +2289,9 @@ export const DELETE = async (
     }
 
     db.transaction((tx) => {
-      tx.delete(scratchpadMessages).where(eq(scratchpadMessages.scratchpadId, id)).run();
+      tx.delete(scratchpadMessages)
+        .where(eq(scratchpadMessages.scratchpadId, id))
+        .run();
     });
 
     return Response.json({

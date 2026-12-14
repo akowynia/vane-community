@@ -134,7 +134,9 @@ export async function createChatArtifact(input: {
   const mode: ArtifactMode = input.mode || 'general';
   const modeCfg = getArtifactModeConfig(mode);
   const targetFormat =
-    input.targetFormat !== undefined ? input.targetFormat : modeCfg.defaultFormat;
+    input.targetFormat !== undefined
+      ? input.targetFormat
+      : modeCfg.defaultFormat;
 
   const styleConfig: DocxStyleConfig = {
     pageSize: 'A4',
@@ -241,14 +243,18 @@ export async function updateChatArtifactWithVersion(input: {
   const nextKind = (input.kind || existing.kind) as ArtifactKind;
   const nextMode = (input.mode || existing.mode || 'general') as ArtifactMode;
   const nextTargetFormat =
-    input.targetFormat !== undefined ? input.targetFormat : existing.targetFormat;
+    input.targetFormat !== undefined
+      ? input.targetFormat
+      : existing.targetFormat;
   const nextLanguage =
     input.language !== undefined ? input.language : existing.language;
   const nextContent = stripThinkingFromArtifact(input.content);
   const nextMimeType = getMimeTypeForArtifact(nextKind, nextLanguage);
   const nextSlug = slugifyArtifactTitle(nextTitle);
 
-  const existingSources = Array.isArray(existing.sources) ? existing.sources : [];
+  const existingSources = Array.isArray(existing.sources)
+    ? existing.sources
+    : [];
   const incomingSources = Array.isArray(input.sources) ? input.sources : [];
   const mergedSources = [...existingSources, ...incomingSources].filter(
     (s, idx, arr) =>
@@ -358,7 +364,9 @@ export async function updateChatArtifactMetadata(input: {
   const nextKind = (input.kind || existing.kind) as ArtifactKind;
   const nextMode = (input.mode || existing.mode || 'general') as ArtifactMode;
   const nextTargetFormat =
-    input.targetFormat !== undefined ? input.targetFormat : existing.targetFormat;
+    input.targetFormat !== undefined
+      ? input.targetFormat
+      : existing.targetFormat;
   const nextLanguage =
     input.language !== undefined ? input.language : existing.language;
   const nextMimeType = getMimeTypeForArtifact(nextKind, nextLanguage);

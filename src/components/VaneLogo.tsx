@@ -16,12 +16,26 @@ const VaneLogo: React.FC<VaneLogoProps> = ({ className = '', size = 26 }) => {
       className={className}
     >
       <defs>
-        <linearGradient id="vaneGoldGrad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="vaneGoldGrad"
+          x1="4"
+          y1="4"
+          x2="28"
+          y2="28"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#f3d5ab" />
           <stop offset="45%" stopColor="#d4a373" />
           <stop offset="100%" stopColor="#9c6d3a" />
         </linearGradient>
-        <linearGradient id="vaneDarkWing" x1="16" y1="12" x2="16" y2="28" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="vaneDarkWing"
+          x1="16"
+          y1="12"
+          x2="16"
+          y2="28"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#b8864d" />
           <stop offset="100%" stopColor="#7a542a" />
         </linearGradient>
@@ -38,10 +52,7 @@ const VaneLogo: React.FC<VaneLogoProps> = ({ className = '', size = 26 }) => {
         fillOpacity="0.4"
       />
       {/* Right upward flaring wing of the V */}
-      <path
-        d="M16 26L26 8H21.5L14.5 22L16 26Z"
-        fill="url(#vaneGoldGrad)"
-      />
+      <path d="M16 26L26 8H21.5L14.5 22L16 26Z" fill="url(#vaneGoldGrad)" />
       {/* Subtle highlight dot / compass jewel at top right */}
       <circle cx="26" cy="7" r="1.5" fill="#f3d5ab" fillOpacity="0.85" />
     </svg>

@@ -104,10 +104,14 @@ class ActionRegistry {
     if (!action) {
       // Check if this is an external MCP tool invocation
       if (name.startsWith('mcp_') || name.includes('_')) {
-        const rawToolName = name.startsWith('mcp_') ? name.replace(/^mcp_/, '') : name;
+        const rawToolName = name.startsWith('mcp_')
+          ? name.replace(/^mcp_/, '')
+          : name;
         try {
           const tools = await mcpClientManager.listAllTools();
-          const targetTool = tools.find((t) => t.name === rawToolName || t.name === name);
+          const targetTool = tools.find(
+            (t) => t.name === rawToolName || t.name === name,
+          );
           if (targetTool && targetTool.serverId) {
             const mcpResult = await mcpClientManager.callTool(
               targetTool.serverId,
@@ -133,7 +137,10 @@ class ActionRegistry {
             };
           }
         } catch (mcpErr) {
-          console.warn(`[ActionRegistry] Failed to execute MCP tool "${name}":`, mcpErr);
+          console.warn(
+            `[ActionRegistry] Failed to execute MCP tool "${name}":`,
+            mcpErr,
+          );
         }
       }
 

@@ -1,5 +1,12 @@
 import db from '@/lib/db';
-import { chatArtifacts, chatArtifactVersions, chats, messages, modelStats, waypoints } from '@/lib/db/schema';
+import {
+  chatArtifacts,
+  chatArtifactVersions,
+  chats,
+  messages,
+  modelStats,
+  waypoints,
+} from '@/lib/db/schema';
 import { eq, inArray } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { resolveRequestUser } from '@/lib/security/rbac';
@@ -32,7 +39,11 @@ export const GET = async (
       if (!user) {
         return Response.json({ message: 'Forbidden' }, { status: 403 });
       }
-      if (user.role !== 'admin' && chatExists.userId && chatExists.userId !== user.id) {
+      if (
+        user.role !== 'admin' &&
+        chatExists.userId &&
+        chatExists.userId !== user.id
+      ) {
         return Response.json({ message: 'Forbidden' }, { status: 403 });
       }
     }
@@ -66,7 +77,9 @@ export const GET = async (
           }
         }
 
-        const blocks = Array.isArray(msg.responseBlocks) ? [...msg.responseBlocks] : [];
+        const blocks = Array.isArray(msg.responseBlocks)
+          ? [...msg.responseBlocks]
+          : [];
         if (!blocks.some((b: any) => b.type === 'metrics')) {
           const stat = chatStats.find(
             (s) => s.messageId === msg.messageId && s.step === 'answer',
@@ -167,13 +180,18 @@ export const PATCH = async (
       if (!user) {
         return Response.json({ message: 'Forbidden' }, { status: 403 });
       }
-      if (user.role !== 'admin' && chatExists.userId && chatExists.userId !== user.id) {
+      if (
+        user.role !== 'admin' &&
+        chatExists.userId &&
+        chatExists.userId !== user.id
+      ) {
         return Response.json({ message: 'Forbidden' }, { status: 403 });
       }
     }
 
     const body = await req.json().catch(() => ({}));
-    const waypointId = body.waypointId !== undefined ? body.waypointId : undefined;
+    const waypointId =
+      body.waypointId !== undefined ? body.waypointId : undefined;
 
     if (waypointId !== undefined) {
       if (waypointId) {
@@ -181,7 +199,10 @@ export const PATCH = async (
           where: eq(waypoints.id, waypointId),
         });
         if (!wp) {
-          return Response.json({ message: 'Waypoint not found' }, { status: 404 });
+          return Response.json(
+            { message: 'Waypoint not found' },
+            { status: 404 },
+          );
         }
       }
 

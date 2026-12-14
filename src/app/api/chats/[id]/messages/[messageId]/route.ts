@@ -52,9 +52,7 @@ export const DELETE = async (
     // Delete this message and any later messages in this thread
     db.transaction((tx) => {
       tx.delete(messages)
-        .where(
-          and(eq(messages.chatId, id), gte(messages.id, targetMessage.id)),
-        )
+        .where(and(eq(messages.chatId, id), gte(messages.id, targetMessage.id)))
         .run();
 
       const remainingMessages = tx

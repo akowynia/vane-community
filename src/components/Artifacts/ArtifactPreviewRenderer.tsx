@@ -39,7 +39,9 @@ interface NormalizedArtifactSource {
   snippet: string;
 }
 
-function normalizeArtifactSources(rawSources: any[]): NormalizedArtifactSource[] {
+function normalizeArtifactSources(
+  rawSources: any[],
+): NormalizedArtifactSource[] {
   if (!Array.isArray(rawSources)) return [];
   const list: NormalizedArtifactSource[] = [];
   rawSources.forEach((s, idx) => {
@@ -484,7 +486,9 @@ export const ArtifactPreviewRenderer: React.FC<{
             type="text"
             value={tableFilter}
             onChange={(e) => setTableFilter(e.target.value)}
-            placeholder={t('artifacts.filterRowsPlaceholder') || 'Filter rows...'}
+            placeholder={
+              t('artifacts.filterRowsPlaceholder') || 'Filter rows...'
+            }
             className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-light-200 dark:border-[#2a231c] bg-light-primary dark:bg-[#0d0b09] text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
           />
         </div>
@@ -653,15 +657,16 @@ export const ArtifactPreviewRenderer: React.FC<{
             </p>
           </div>
         </div>
-        {!isStreaming && (artifact.kind === 'docx' || artifact.kind === 'pdf') && (
-          <a
-            href={`/api/artifacts/${artifact.id}/download?format=docx`}
-            className="px-2.5 py-1 rounded-lg bg-[#b8864d] text-stone-950 text-[11px] font-semibold hover:brightness-110 transition shrink-0 inline-flex items-center gap-1"
-          >
-            <Download className="w-3 h-3" />
-            <span>.docx</span>
-          </a>
-        )}
+        {!isStreaming &&
+          (artifact.kind === 'docx' || artifact.kind === 'pdf') && (
+            <a
+              href={`/api/artifacts/${artifact.id}/download?format=docx`}
+              className="px-2.5 py-1 rounded-lg bg-[#b8864d] text-stone-950 text-[11px] font-semibold hover:brightness-110 transition shrink-0 inline-flex items-center gap-1"
+            >
+              <Download className="w-3 h-3" />
+              <span>.docx</span>
+            </a>
+          )}
       </div>
 
       {isStreaming && !content.trim() ? (

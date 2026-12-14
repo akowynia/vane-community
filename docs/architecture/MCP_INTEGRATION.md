@@ -5,6 +5,7 @@
 The **Model Context Protocol (MCP) Integration** aligns the platform with the open industry standard for connecting AI assistants to external tools, databases, and contextual environments.
 
 The architecture provides comprehensive **bi-directional** MCP support:
+
 1. **Platform as MCP Client**: Connects to third-party MCP servers (local filesystems, GitHub, PostgreSQL, Docker, Home Assistant, custom enterprise APIs), allowing the research agent to discover and invoke external tools dynamically during chat and research sessions.
 2. **Platform as MCP Server**: Exposes the platform's private meta-search engine, web scraper, and deep research pipelines as standard MCP tools to external clients such as Claude Desktop, Cursor, and other AI IDEs.
 
@@ -37,6 +38,7 @@ flowchart TD
 ```
 
 ### Key Client Capabilities:
+
 1. **Dual Transport Protocols**:
    - **stdio Transport**: Spawns and manages local process-based MCP servers with strict execution sandboxing and lifecycle monitoring.
    - **Server-Sent Events (SSE) Transport**: Connects to remote or containerized MCP servers over secure HTTP/HTTPS streams.
@@ -46,7 +48,7 @@ flowchart TD
    - Discovered tools, input schemas, and resource templates are registered dynamically into the core research tool catalog without requiring platform restarts.
 
 3. **User Approval & Permission Controls**:
-   - Configurable execution modes per server: *Always Allow*, *Ask for Approval*, or *Read-Only*.
+   - Configurable execution modes per server: _Always Allow_, _Ask for Approval_, or _Read-Only_.
    - Interactive UI prompt requesting user confirmation before executing tools that perform side effects (such as file writes or database updates).
 
 4. **Telemetry & Execution Diagnostics**:
@@ -62,7 +64,7 @@ The platform exposes its privacy-focused search and scraping capabilities as a s
 flowchart LR
     A["External AI Client\n(Claude Desktop / Cursor / IDE)"] -->|"MCP Protocol (SSE / stdio)"| B["Platform MCP Server Endpoint"]
     B --> C["API Key Authentication & Rate Limiter"]
-    
+
     subgraph "Exposed Platform Tools"
         D["search_web\n(Private Meta-Search via SearXNG)"]
         E["scrape_page\n(SSRF-Protected Content Extractor)"]
@@ -75,6 +77,7 @@ flowchart LR
 ```
 
 ### Exposed Server Tools:
+
 1. **`search_web`**:
    - Executes anonymous queries across configured search engines.
    - Supports source filtering (Web, Academic, Discussions), time range restrictions, and domain constraints.
@@ -116,6 +119,7 @@ The MCP management interface—including server catalogs, transport configuratio
 To provide transparency, security monitoring, and usage tracking across both inbound and outbound MCP operations, a specialized activity logging subsystem records every invocation.
 
 ### Key Tracking Dimensions:
+
 1. **Directionality**:
    - **Inbound**: Invocations of the platform's exposed tools (`search_web`, `scrape_page`, `deep_research`) by external AI clients (Claude Desktop, Cursor, API integrations).
    - **Outbound**: Invocations of third-party MCP server tools by the platform's autonomous search and research agents.
@@ -144,6 +148,7 @@ To provide transparency, security monitoring, and usage tracking across both inb
 To support operational agility without requiring manual deletion or redeployment, the MCP subsystem supports in-place server modification and hot session invalidation.
 
 ### Key Lifecycle Capabilities:
+
 1. **In-Place Server Modification**:
    - Existing server definitions can be edited directly from the management interface or individual preset cards.
    - Editable attributes include server name, transport type, executable command and arguments for local processes, target URL for SSE connections, and scoped environment variables.
@@ -182,8 +187,8 @@ To ensure seamless connectivity when the platform runs inside Docker containers:
 2. **Native Self-Hosted Scraper Support**:
    - **Crawl4AI Adapter**: Health probe against `/health` and direct scraping against `/crawl_direct`.
    - **Firecrawl Dual Mode**:
-     - *Local REST API*: Connects directly to self-hosted instances on port 3002, probing `/v0/health/readiness` and extracting clean markdown via `/v1/scrape`.
-     - *Standard MCP Process*: Spawns the official MCP server over `stdio` pointing to `FIRECRAWL_API_URL`.
+     - _Local REST API_: Connects directly to self-hosted instances on port 3002, probing `/v0/health/readiness` and extracting clean markdown via `/v1/scrape`.
+     - _Standard MCP Process_: Spawns the official MCP server over `stdio` pointing to `FIRECRAWL_API_URL`.
 
 3. **Actionable Diagnostics**:
    - Network timeouts, firewall drops, or missing port bindings are intercepted and surfaced with actionable troubleshooting guidance rather than generic abort exceptions.
@@ -191,8 +196,3 @@ To ensure seamless connectivity when the platform runs inside Docker containers:
 4. **Mutually Exclusive Scraper Routing**:
    - Only a single external scraper engine (such as Crawl4AI or Firecrawl) can be active at any given time.
    - Activating or toggling on any external scraper automatically disables and unloads previously active scrapers, preventing duplicate execution paths, ambiguous badge statuses, and conflicting scraping policies.
-
-
-
-
-

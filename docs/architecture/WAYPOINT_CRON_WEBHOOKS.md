@@ -2,7 +2,7 @@
 
 ## 1. Overview and Purpose
 
-The **Waypoint Cron Webhooks & Proactive Notifications** module extends the scheduled research engine by adding automated outbound notification dispatching. 
+The **Waypoint Cron Webhooks & Proactive Notifications** module extends the scheduled research engine by adding automated outbound notification dispatching.
 
 Previously, background cron jobs executed searches and created chat threads within Waypoint spaces, requiring users to log into the web application to view findings. With outbound notification channels, Waypoint Crons proactively transmit synthesized intelligence digests, news monitoring updates, and research alerts directly to team communication platforms, mobile messengers, and automated workflow pipelines.
 
@@ -62,15 +62,15 @@ flowchart TD
     A["Cron Scheduler Trigger"] --> B["Cron Execution Engine"]
     B --> C["AI Research & Meta-Search Pipeline"]
     C --> D["Synthesized Research Report"]
-    
+
     D --> E["Chat Thread Persistence"]
     D --> F["Webhook Notification Dispatcher"]
-    
+
     subgraph "Credential Vault & Security"
         G["Encrypted Credential Vault"] -.->|"Decrypted Webhook Secrets"| F
         H["SSRF Protection Guard"] -.->|"Outbound URL Validation"| F
     end
-    
+
     subgraph "Outbound Channels"
         F --> I["Telegram Bot API"]
         F --> J["Discord Webhook"]
@@ -78,7 +78,7 @@ flowchart TD
         F --> L["Generic HTTP Webhook (HMAC-SHA256)"]
         F --> M["SMTP Email Service"]
     end
-    
+
     F --> N["Delivery Audit Logger & Run Telemetry"]
 ```
 
@@ -102,4 +102,3 @@ flowchart TD
 ## 6. Multi-language Localization
 
 All user interface components—including channel setup dialogs, test dispatch feedback, error notifications, delivery badges, and payload templates—are fully localized across all 12 supported platform languages (`en`, `pl`, `de`, `es`, `fr`, `it`, `pt`, `ru`, `uk`, `zh`, `ja`, `ko`).
-

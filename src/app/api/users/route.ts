@@ -110,7 +110,12 @@ export const POST = async (req: NextRequest) => {
       status: 'active',
       allowedProviders,
       allowedModels,
-      modelLimits: typeof modelLimits === 'object' && modelLimits !== null && !Array.isArray(modelLimits) ? modelLimits : {},
+      modelLimits:
+        typeof modelLimits === 'object' &&
+        modelLimits !== null &&
+        !Array.isArray(modelLimits)
+          ? modelLimits
+          : {},
       tokenLimit5h:
         tokenLimit5h !== undefined && tokenLimit5h !== null
           ? Number(tokenLimit5h)

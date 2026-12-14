@@ -63,15 +63,23 @@ const slideVisualTypeEnum = z.enum([
 const slideSchema = z.object({
   slideNumber: z.number().describe('1-indexed slide number.'),
   title: z.string().describe('Action-oriented slide title.'),
-  goal: z.string().describe('Primary takeaway or decision goal for this slide.'),
+  goal: z
+    .string()
+    .describe('Primary takeaway or decision goal for this slide.'),
   keyTakeaway: z
     .string()
     .optional()
     .describe('One concise synthesis sentence summarizing the core claim.'),
-  layout: slideLayoutEnum.optional().describe('16:9 canvas layout for this slide.'),
+  layout: slideLayoutEnum
+    .optional()
+    .describe('16:9 canvas layout for this slide.'),
   visualType: slideVisualTypeEnum,
-  visualDescription: z.string().describe('Description of the visual element or chart.'),
-  keyPoints: z.array(z.string()).describe('Concrete bullet arguments or data points.'),
+  visualDescription: z
+    .string()
+    .describe('Description of the visual element or chart.'),
+  keyPoints: z
+    .array(z.string())
+    .describe('Concrete bullet arguments or data points.'),
 });
 
 const schema = z.object({
@@ -108,7 +116,9 @@ function inferDefaultLayout(
   }
 }
 
-function getQueryTargetCount(intensity?: 'speed' | 'balanced' | 'quality'): number {
+function getQueryTargetCount(
+  intensity?: 'speed' | 'balanced' | 'quality',
+): number {
   if (intensity === 'speed') return 2;
   if (intensity === 'quality') return 6;
   return 4;
@@ -127,9 +137,13 @@ function normalizePlannedSlides(
     keyTakeaway: s.keyTakeaway?.trim() || undefined,
     layout: s.layout,
     visualType: s.visualType || 'bullet_summary',
-    visualDescription: (s.visualDescription || '').trim() || 'Structured visual summary',
+    visualDescription:
+      (s.visualDescription || '').trim() || 'Structured visual summary',
     keyPoints: Array.isArray(s.keyPoints)
-      ? s.keyPoints.map((k) => String(k).trim()).filter(Boolean).slice(0, 4)
+      ? s.keyPoints
+          .map((k) => String(k).trim())
+          .filter(Boolean)
+          .slice(0, 4)
       : [],
   }));
 
@@ -141,14 +155,37 @@ function normalizePlannedSlides(
       const closing = adjusted[adjusted.length - 1];
       adjusted = [...head, closing];
     } else if (adjusted.length < targetCount && adjusted.length > 0) {
-      const closing =
-        adjusted.length >= 2 ? adjusted.pop()! : null;
-      const rotation: Array<{ visualType: SlideVisualType; layout: SlideLayout; desc: string }> = [
-        { visualType: 'chart', layout: 'split', desc: 'Quantitative comparison from verified sources' },
-        { visualType: 'mermaid', layout: 'diagram', desc: 'System architecture and interaction flow' },
-        { visualType: 'table', layout: 'table', desc: 'Structured feature and trade-off matrix' },
-        { visualType: 'metrics', layout: 'kpi', desc: 'Key performance and impact indicators' },
-        { visualType: 'process', layout: 'timeline', desc: 'Step-by-step execution workflow' },
+      const closing = adjusted.length >= 2 ? adjusted.pop()! : null;
+      const rotation: Array<{
+        visualType: SlideVisualType;
+        layout: SlideLayout;
+        desc: string;
+      }> = [
+        {
+          visualType: 'chart',
+          layout: 'split',
+          desc: 'Quantitative comparison from verified sources',
+        },
+        {
+          visualType: 'mermaid',
+          layout: 'diagram',
+          desc: 'System architecture and interaction flow',
+        },
+        {
+          visualType: 'table',
+          layout: 'table',
+          desc: 'Structured feature and trade-off matrix',
+        },
+        {
+          visualType: 'metrics',
+          layout: 'kpi',
+          desc: 'Key performance and impact indicators',
+        },
+        {
+          visualType: 'process',
+          layout: 'timeline',
+          desc: 'Step-by-step execution workflow',
+        },
       ];
       let step = 0;
       const targetBeforeClosing = closing ? targetCount - 1 : targetCount;
@@ -176,7 +213,10 @@ function normalizePlannedSlides(
   }
 
   const finalTotal = adjusted.length;
-  const diversifyPalette: Array<{ layout: SlideLayout; visualType: SlideVisualType }> = [
+  const diversifyPalette: Array<{
+    layout: SlideLayout;
+    visualType: SlideVisualType;
+  }> = [
     { layout: 'split', visualType: 'chart' },
     { layout: 'table', visualType: 'table' },
     { layout: 'diagram', visualType: 'mermaid' },

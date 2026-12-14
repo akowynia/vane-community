@@ -7,9 +7,10 @@ The **Waypoint Crons** feature lets users automatically run recurring searches a
 In addition, a dedicated **Schedules (Crons)** card is available in the **Library** view (`/library`), providing a global overview and management of every scheduled job across every space.
 
 ### Key principles:
+
 1. **Linked to a Waypoint space**: a scheduled job is assigned to a specific Waypoint. Every run creates a new chat thread within that space, preserving context and the Masterprompt's rules.
 2. **Flexible scheduling**:
-   - Ready-made presets: *Daily at a chosen time*, *On weekdays (Mon-Fri)*, *Every Monday*, *Hourly*, *Every 12 hours*.
+   - Ready-made presets: _Daily at a chosen time_, _On weekdays (Mon-Fri)_, _Every Monday_, _Hourly_, _Every 12 hours_.
    - Advanced mode: a standard 5-field cron expression (e.g. `0 8 * * 1-5`).
 3. **Complete query settings**:
    - The prompt/query text for the recurring research.
@@ -19,7 +20,7 @@ In addition, a dedicated **Schedules (Crons)** card is available in the **Librar
    - Optional additional system instructions extending the Masterprompt.
 4. **State management and on-demand triggering**:
    - An active/paused toggle.
-   - A *Run now* action to test a job on demand at any time.
+   - A _Run now_ action to test a job on demand at any time.
    - Logging the status of the last run (Success, Error, Running), along with the time and a link to the generated chat.
 5. **Dedicated view in the Library (`/library`)**:
    - A tab presenting a unified list of every schedule.
@@ -30,6 +31,7 @@ In addition, a dedicated **Schedules (Crons)** card is available in the **Librar
 ## 2. Data Model (SQLite Database / Drizzle ORM)
 
 ### `waypoint_crons` table
+
 ```ts
 export const waypointCrons = sqliteTable('waypoint_crons', {
   id: text('id').primaryKey(),
@@ -66,11 +68,13 @@ export const waypointCrons = sqliteTable('waypoint_crons', {
 ## 3. Background Engine Architecture (`src/lib/cron/`)
 
 ### 1. Schedule Parser and Calculator with Time Zone Support (`src/lib/cron/parser.ts`)
+
 - Validates and interprets cron expressions (minute, hour, day of month, month, day of week).
 - Supports IANA time zones (e.g. `Europe/Warsaw`, `UTC`): `computeNextRun(schedule, fromDate, timezone)` computes the next real-world point in time (a UTC timestamp) taking the user's local time zone into account.
-- `describeSchedule(schedule, locale)`: generates a human-readable description of the schedule in the selected language (e.g. *"Daily at 08:30"*).
+- `describeSchedule(schedule, locale)`: generates a human-readable description of the schedule in the selected language (e.g. _"Daily at 08:30"_).
 
 ### 2. Job Executor (`src/lib/cron/executor.ts`)
+
 - The `executeCronJob(cronId)` function:
   - Sets the job status to `running`.
   - Fetches the job configuration and the associated Waypoint with its Masterprompt.
@@ -82,6 +86,7 @@ export const waypointCrons = sqliteTable('waypoint_crons', {
   - On failure, safely sets `lastStatus = 'error'`, `lastError = message`, and schedules the next run.
 
 ### 3. Background Scheduler Worker (`src/lib/cron/scheduler.ts`)
+
 - Started automatically on server startup, in `src/instrumentation.ts`.
 - Periodically (every 30-60 seconds) queries the database for active jobs (`enabled = true`) whose `nextRunAt <= now` and `lastStatus != 'running'`.
 - Runs jobs asynchronously, preventing the server's main thread from being blocked.
@@ -91,28 +96,35 @@ export const waypointCrons = sqliteTable('waypoint_crons', {
 ## 4. API Architecture
 
 ### 1. `GET /api/crons`
+
 - Returns the list of scheduled jobs available to the user, enriched with Waypoint information (`waypointName`, `waypointIcon`, `isPublic`).
 - Supports an optional `?waypointId=...` query parameter.
 
 ### 2. `POST /api/crons`
+
 - Creates a new scheduled job.
 - Fields: `waypointId`, `name`, `schedule`, `prompt`, `sources`, `optimizationMode`, `chatModelProvider`, `chatModelKey`, `embeddingModelProvider`, `embeddingModelKey`, `systemInstructions`, `enabled`.
 - Automatically computes the initial `nextRunAt` time.
 
 ### 3. `GET /api/crons/[id]`
+
 - Fetches the details of a single scheduled job.
 
 ### 4. `PUT /api/crons/[id]`
+
 - Updates the job's configuration and recomputes `nextRunAt`.
 
 ### 5. `DELETE /api/crons/[id]`
+
 - Removes a scheduled job from the database.
 
 ### 6. `POST /api/crons/[id]/run`
-- Forces the job to run immediately (*Run now*), independent of its schedule.
+
+- Forces the job to run immediately (_Run now_), independent of its schedule.
 - Returns the id of the created chat (`chatId`).
 
 ### 7. `PATCH /api/crons/[id]/toggle`
+
 - Toggles the job's active state (`enabled: true/false`).
 
 ---

@@ -54,7 +54,8 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
   onClickSource,
 }) => {
   const { t } = useTranslation();
-  const IconComponent = data.icon && iconMap[data.icon] ? iconMap[data.icon] : Sparkles;
+  const IconComponent =
+    data.icon && iconMap[data.icon] ? iconMap[data.icon] : Sparkles;
 
   const containerClass = isLightTheme
     ? 'bg-white/90 border-slate-200 text-slate-900 shadow-sm'
@@ -96,7 +97,9 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
         : 'grid-cols-1 sm:grid-cols-3';
 
   return (
-    <div className={`my-2 p-4 sm:p-5 rounded-2xl border flex flex-col justify-between ${containerClass}`}>
+    <div
+      className={`my-2 p-4 sm:p-5 rounded-2xl border flex flex-col justify-between ${containerClass}`}
+    >
       {/* Visual Header */}
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="flex items-start space-x-2.5 min-w-0">
@@ -107,7 +110,9 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
             <IconComponent className="w-4 h-4" style={{ color: accentColor }} />
           </div>
           <div className="min-w-0">
-            <h4 className={`text-xs sm:text-sm font-bold tracking-wide truncate ${headingClass}`}>
+            <h4
+              className={`text-xs sm:text-sm font-bold tracking-wide truncate ${headingClass}`}
+            >
               {data.title}
             </h4>
             {data.description && (
@@ -119,7 +124,9 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
         </div>
 
         {data.badge && (
-          <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-semibold shrink-0 ${subCardClass} ${mutedTextClass}`}>
+          <span
+            className={`px-2.5 py-0.5 rounded-full border text-[10px] font-semibold shrink-0 ${subCardClass} ${mutedTextClass}`}
+          >
             {data.badge}
           </span>
         )}
@@ -134,15 +141,21 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
               className={`p-3.5 rounded-xl border flex flex-col justify-between transition ${subCardClass}`}
             >
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className={`text-[11px] font-semibold uppercase tracking-wide truncate ${mutedTextClass}`}>
+                <span
+                  className={`text-[11px] font-semibold uppercase tracking-wide truncate ${mutedTextClass}`}
+                >
                   {metric.label}
                 </span>
                 {metric.sourceIndex && (
                   <button
                     type="button"
-                    onMouseEnter={() => onHoverSource && onHoverSource(metric.sourceIndex!)}
+                    onMouseEnter={() =>
+                      onHoverSource && onHoverSource(metric.sourceIndex!)
+                    }
                     onMouseLeave={() => onHoverSource && onHoverSource(null)}
-                    onClick={() => onClickSource && onClickSource(metric.sourceIndex!)}
+                    onClick={() =>
+                      onClickSource && onClickSource(metric.sourceIndex!)
+                    }
                     className={`px-1.5 py-0.2 rounded border text-[9px] font-mono font-bold shrink-0 ${sourceBadgeClass}`}
                   >
                     [{metric.sourceIndex}]
@@ -202,18 +215,26 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
                     >
                       {idx + 1}
                     </span>
-                    <span className={`text-xs font-bold truncate ${headingClass}`}>
+                    <span
+                      className={`text-xs font-bold truncate ${headingClass}`}
+                    >
                       {step.label}
                     </span>
                   </div>
                   {idx < steps.length - 1 && (
-                    <ChevronRight className={`w-3.5 h-3.5 hidden sm:block shrink-0 ${mutedTextClass}`} />
+                    <ChevronRight
+                      className={`w-3.5 h-3.5 hidden sm:block shrink-0 ${mutedTextClass}`}
+                    />
                   )}
                 </div>
-                <p className={`text-[11px] leading-snug ${bodyTextClass}`}>{step.desc}</p>
+                <p className={`text-[11px] leading-snug ${bodyTextClass}`}>
+                  {step.desc}
+                </p>
               </div>
               {step.meta && (
-                <span className={`mt-2 text-[10px] font-mono font-semibold ${mutedTextClass}`}>
+                <span
+                  className={`mt-2 text-[10px] font-mono font-semibold ${mutedTextClass}`}
+                >
                   {step.meta}
                 </span>
               )}
@@ -235,7 +256,9 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
               }}
             >
               <div className="flex items-center justify-between gap-2 mb-2">
-                <h5 className={`text-xs sm:text-sm font-bold truncate ${headingClass}`}>
+                <h5
+                  className={`text-xs sm:text-sm font-bold truncate ${headingClass}`}
+                >
                   {col.title}
                 </h5>
                 {col.badge && (
@@ -275,7 +298,9 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
               className={`p-3.5 rounded-xl border flex flex-col justify-between transition shadow-sm ${subCardClass}`}
             >
               <div>
-                <h5 className={`text-xs font-bold mb-1 tracking-wide ${headingClass}`}>
+                <h5
+                  className={`text-xs font-bold mb-1 tracking-wide ${headingClass}`}
+                >
                   {card.title}
                 </h5>
                 {card.description && (
@@ -285,8 +310,13 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
                 )}
               </div>
               {card.impact && (
-                <div className={`mt-2.5 pt-1.5 border-t ${dividerClass} flex items-center space-x-1`}>
-                  <span className="text-[10px] font-mono font-semibold" style={{ color: accentColor }}>
+                <div
+                  className={`mt-2.5 pt-1.5 border-t ${dividerClass} flex items-center space-x-1`}
+                >
+                  <span
+                    className="text-[10px] font-mono font-semibold"
+                    style={{ color: accentColor }}
+                  >
                     {card.impact}
                   </span>
                 </div>
@@ -298,14 +328,16 @@ export const SlideVisualRenderer: React.FC<SlideVisualRendererProps> = ({
 
       {/* License / Legal Attribution Footer */}
       {data.licenseInfo && (
-        <div className={`mt-3 pt-2.5 border-t ${dividerClass} flex items-center justify-between text-[10px] ${mutedTextClass}`}>
+        <div
+          className={`mt-3 pt-2.5 border-t ${dividerClass} flex items-center justify-between text-[10px] ${mutedTextClass}`}
+        >
           <span className="flex items-center space-x-1">
             <CheckCircle2 className="w-3 h-3 text-emerald-500" />
             <span>
-              {(t('presentation.licenseFreeLabel') || 'License: {license} (Royalty-free)').replace(
-                '{license}',
-                data.licenseInfo.license,
-              )}
+              {(
+                t('presentation.licenseFreeLabel') ||
+                'License: {license} (Royalty-free)'
+              ).replace('{license}', data.licenseInfo.license)}
             </span>
           </span>
           {safeLicenseUrl && (

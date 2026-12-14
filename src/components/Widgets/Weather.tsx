@@ -352,14 +352,18 @@ const Weather = ({
               key={idx}
               className="flex flex-col items-center bg-white/50 dark:bg-black/40 backdrop-blur-sm border border-black/10 dark:border-white/10 rounded-md p-2 shadow-sm"
             >
-              <p className="text-xs font-semibold mb-1 text-gray-800 dark:text-white/90">{day.day}</p>
+              <p className="text-xs font-semibold mb-1 text-gray-800 dark:text-white/90">
+                {day.day}
+              </p>
               <img
                 src={`/weather-ico/${day.icon}`}
                 alt=""
                 className="w-8 h-8 mb-1 object-contain"
               />
               <div className="flex items-center gap-1 text-xs">
-                <span className="font-semibold text-gray-900 dark:text-white">{day.high}°</span>
+                <span className="font-semibold text-gray-900 dark:text-white">
+                  {day.high}°
+                </span>
                 <span className="text-gray-600 dark:text-white/70">
                   {day.low}°
                 </span>

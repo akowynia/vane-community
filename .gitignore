@@ -12,6 +12,9 @@ dist-desktop/
 .desktop-cache/
 site/
 
+# TypeScript incremental compilation cache
+*.tsbuildinfo
+
 # IDE/Editor specific
 .vscode/
 .idea/

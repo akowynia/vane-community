@@ -46,7 +46,9 @@ const WaypointsPage = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingWaypoint, setEditingWaypoint] = useState<WaypointItem | null>(null);
+  const [editingWaypoint, setEditingWaypoint] = useState<WaypointItem | null>(
+    null,
+  );
 
   const [currentUser, setCurrentUser] = useState<{
     id: string;
@@ -54,12 +56,16 @@ const WaypointsPage = () => {
     role: string;
     displayName?: string | null;
   } | null>(null);
-  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
+    'single',
+  );
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<WaypointItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [bulkConfirmMode, setBulkConfirmMode] = useState<'selected' | 'all' | null>(null);
+  const [bulkConfirmMode, setBulkConfirmMode] = useState<
+    'selected' | 'all' | null
+  >(null);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [isBulkExportOpen, setIsBulkExportOpen] = useState(false);
 
@@ -92,7 +98,9 @@ const WaypointsPage = () => {
       }
     } catch (err) {
       console.error('Failed to fetch waypoints:', err);
-      toast.error(t('waypoints.fetchListError') || 'Failed to fetch the waypoints list.');
+      toast.error(
+        t('waypoints.fetchListError') || 'Failed to fetch the waypoints list.',
+      );
       setWaypoints([]);
     } finally {
       setLoading(false);
@@ -106,7 +114,10 @@ const WaypointsPage = () => {
 
   const handleOpenCreate = () => {
     if (instanceMode === 'multi' && !currentUser) {
-      toast.error(t('waypoints.createRequiresLoginToast') || 'Creating personalized spaces requires logging in.');
+      toast.error(
+        t('waypoints.createRequiresLoginToast') ||
+          'Creating personalized spaces requires logging in.',
+      );
       setIsLoginOpen(true);
       return;
     }
@@ -135,15 +146,23 @@ const WaypointsPage = () => {
         method: 'DELETE',
       });
       if (res.ok) {
-        toast.success(t('waypoints.deleteSuccess') || 'Waypoint deleted successfully.');
+        toast.success(
+          t('waypoints.deleteSuccess') || 'Waypoint deleted successfully.',
+        );
         setWaypoints((prev) => prev.filter((w) => w.id !== deleteTarget.id));
         setDeleteTarget(null);
       } else {
         const err = await res.json();
-        throw new Error(err?.message || t('waypoints.deleteErrorGeneric') || 'Error deleting');
+        throw new Error(
+          err?.message || t('waypoints.deleteErrorGeneric') || 'Error deleting',
+        );
       }
     } catch (err: any) {
-      toast.error(err?.message || t('waypoints.deleteErrorFallback') || 'Failed to delete the waypoint.');
+      toast.error(
+        err?.message ||
+          t('waypoints.deleteErrorFallback') ||
+          'Failed to delete the waypoint.',
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -196,21 +215,25 @@ const WaypointsPage = () => {
       .map((wp) => ({
         id: wp.id,
         title: wp.name || 'Waypoint Space',
-        date: wp.createdAt ? new Date(wp.createdAt).toLocaleString() : undefined,
+        date: wp.createdAt
+          ? new Date(wp.createdAt).toLocaleString()
+          : undefined,
         subtitle: wp.description || undefined,
-        content: [
-          wp.description ? `**Description**:\n${wp.description}\n` : '',
-          wp.systemInstructions
-            ? `**System Instructions / Masterprompt**:\n\`\`\`\n${wp.systemInstructions}\n\`\`\`\n`
-            : '',
-        ]
-          .filter(Boolean)
-          .join('\n\n') || '*(No description provided)*',
+        content:
+          [
+            wp.description ? `**Description**:\n${wp.description}\n` : '',
+            wp.systemInstructions
+              ? `**System Instructions / Masterprompt**:\n\`\`\`\n${wp.systemInstructions}\n\`\`\`\n`
+              : '',
+          ]
+            .filter(Boolean)
+            .join('\n\n') || '*(No description provided)*',
       }));
   }, [waypoints, selectedIds]);
 
   const handleBulkDeleteConfirm = async () => {
-    const targetIds = bulkConfirmMode === 'all' ? selectableIds : selectedIdsList;
+    const targetIds =
+      bulkConfirmMode === 'all' ? selectableIds : selectedIdsList;
     if (targetIds.length === 0) return;
 
     setIsBulkDeleting(true);
@@ -296,13 +319,17 @@ const WaypointsPage = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('waypoints.searchPlaceholder') || 'Search spaces...'}
+              placeholder={
+                t('waypoints.searchPlaceholder') || 'Search spaces...'
+              }
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-light-200 dark:border-[#282119] bg-light-primary dark:bg-[#14110e] text-xs sm:text-sm text-black dark:text-stone-200 placeholder:text-black/40 dark:placeholder:text-stone-500 focus:outline-none focus:border-[#b8864d]/60 transition"
             />
           </div>
           <div className="text-xs text-black/50 dark:text-stone-400 self-end sm:self-center">
             {t('waypoints.totalSpaces') || 'Total spaces:'}{' '}
-            <span className="font-semibold text-[#b8864d]">{waypoints.length}</span>
+            <span className="font-semibold text-[#b8864d]">
+              {waypoints.length}
+            </span>
           </div>
         </div>
       )}
@@ -362,8 +389,12 @@ const WaypointsPage = () => {
         /* Waypoints Grid */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pt-4">
           {filteredWaypoints.map((wp) => {
-            const hasMasterprompt = Boolean(wp.systemInstructions && wp.systemInstructions.trim());
-            const promptLength = wp.systemInstructions ? wp.systemInstructions.trim().length : 0;
+            const hasMasterprompt = Boolean(
+              wp.systemInstructions && wp.systemInstructions.trim(),
+            );
+            const promptLength = wp.systemInstructions
+              ? wp.systemInstructions.trim().length
+              : 0;
             const isSelected = selectedIds.has(wp.id);
             const canSelectWp = Boolean(wp.isOwner);
 
@@ -400,7 +431,8 @@ const WaypointsPage = () => {
                           checked={isSelected}
                           disabled={!canSelectWp}
                           disabledTooltip={
-                            t('bulkDelete.notOwnerTooltip') || 'Only the owner or an administrator can delete this item.'
+                            t('bulkDelete.notOwnerTooltip') ||
+                            'Only the owner or an administrator can delete this item.'
                           }
                           onToggle={(shiftKey) => toggleItem(wp.id, shiftKey)}
                         />
@@ -446,7 +478,9 @@ const WaypointsPage = () => {
                     {wp.name}
                   </h3>
                   <p className="text-xs text-black/60 dark:text-stone-400 line-clamp-2 leading-relaxed min-h-[32px]">
-                    {wp.description || t('waypoints.noDescription') || 'No description for this waypoint.'}
+                    {wp.description ||
+                      t('waypoints.noDescription') ||
+                      'No description for this waypoint.'}
                   </p>
 
                   {/* Masterprompt status pill */}
@@ -463,7 +497,9 @@ const WaypointsPage = () => {
                             return (
                               <>
                                 {prefix}
-                                <span className="text-[#b8864d] font-semibold">{promptLength}</span>
+                                <span className="text-[#b8864d] font-semibold">
+                                  {promptLength}
+                                </span>
                                 {suffix}
                               </>
                             );
@@ -471,7 +507,8 @@ const WaypointsPage = () => {
                         </span>
                       ) : (
                         <span className="text-black/40 dark:text-stone-500 italic">
-                          {t('waypoints.defaultInstructions') || 'Default instructions'}
+                          {t('waypoints.defaultInstructions') ||
+                            'Default instructions'}
                         </span>
                       )}
                     </div>
@@ -492,7 +529,10 @@ const WaypointsPage = () => {
 
                   <div className="flex items-center gap-1 group-hover:text-[#b8864d] transition duration-200 font-medium text-[11px]">
                     <span>{t('waypoints.openWaypoint') || 'Open space'}</span>
-                    <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight
+                      size={13}
+                      className="group-hover:translate-x-0.5 transition-transform"
+                    />
                   </div>
                 </div>
               </div>
@@ -574,7 +614,8 @@ const WaypointsPage = () => {
               >
                 <DialogPanel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-light-primary dark:bg-[#14110f] border border-light-200 dark:border-[#2e261e] p-6 text-left align-middle shadow-2xl transition-all">
                   <DialogTitle className="text-base font-semibold text-black dark:text-stone-100">
-                    {t('waypoints.confirmDeleteTitle') || 'Are you sure you want to delete this waypoint?'}
+                    {t('waypoints.confirmDeleteTitle') ||
+                      'Are you sure you want to delete this waypoint?'}
                   </DialogTitle>
                   <p className="mt-2 text-xs text-black/60 dark:text-stone-400 leading-relaxed">
                     {t('waypoints.confirmDeleteDesc') ||
@@ -595,7 +636,9 @@ const WaypointsPage = () => {
                       onClick={confirmDelete}
                       className="px-4 py-2 text-xs font-medium rounded-xl bg-red-500 hover:bg-red-600 text-white transition active:scale-95 disabled:opacity-50"
                     >
-                      {isDeleting ? t('waypoints.deletingLabel') || 'Deleting...' : t('common.delete') || 'Delete'}
+                      {isDeleting
+                        ? t('waypoints.deletingLabel') || 'Deleting...'
+                        : t('common.delete') || 'Delete'}
                     </button>
                   </div>
                 </DialogPanel>

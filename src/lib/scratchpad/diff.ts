@@ -20,7 +20,9 @@ export interface DiffStats {
 function lcs<T>(a: T[], b: T[], equals = (x: T, y: T) => x === y): number[][] {
   const m = a.length;
   const n = b.length;
-  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  const dp: number[][] = Array.from({ length: m + 1 }, () =>
+    new Array(n + 1).fill(0),
+  );
 
   for (let i = 0; i < m; i++) {
     for (let j = 0; j < n; j++) {

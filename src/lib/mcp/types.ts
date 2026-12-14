@@ -58,4 +58,3 @@ export interface MCPServerStatus {
   error?: string;
   toolsCount: number;
 }
-

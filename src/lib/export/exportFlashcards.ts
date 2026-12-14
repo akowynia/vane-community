@@ -63,9 +63,7 @@ export function buildFlashcardsAnkiTsv(deck: FlashcardSetData): string {
   const rows = deck.cards.map((card: FlashcardItem) => {
     const front = formatAnkiTsvField(card.front);
     const back = formatAnkiTsvField(card.back);
-    const tags = (card.tags || [])
-      .map((t) => t.replace(/\s+/g, '_'))
-      .join(' ');
+    const tags = (card.tags || []).map((t) => t.replace(/\s+/g, '_')).join(' ');
     return `${front}\t${back}\t${tags}`;
   });
   return [...headers, ...rows].join('\n');
@@ -138,7 +136,9 @@ export function exportFlashcardsFile(
     case 'tsv': {
       const content = buildFlashcardsAnkiTsv(deck);
       downloadBlob(
-        new Blob([content], { type: 'text/tab-separated-values;charset=utf-8' }),
+        new Blob([content], {
+          type: 'text/tab-separated-values;charset=utf-8',
+        }),
         `${baseName}_anki.txt`,
       );
       break;

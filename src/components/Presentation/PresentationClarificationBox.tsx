@@ -33,12 +33,9 @@ interface PresentationClarificationBoxProps {
   disabled?: boolean;
 }
 
-export const PresentationClarificationBox: React.FC<PresentationClarificationBoxProps> = ({
-  data,
-  onAnswer,
-  onSkipToPlan,
-  disabled = false,
-}) => {
+export const PresentationClarificationBox: React.FC<
+  PresentationClarificationBoxProps
+> = ({ data, onAnswer, onSkipToPlan, disabled = false }) => {
   const { t } = useTranslation();
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [customText, setCustomText] = useState('');
@@ -54,14 +51,22 @@ export const PresentationClarificationBox: React.FC<PresentationClarificationBox
             {t('presentation.clarificationRoundHeader', {
               round: data.round,
               max: data.maxRounds,
-            }) || `Clarifying Requirements (Round ${data.round} of ${data.maxRounds})`}
+            }) ||
+              `Clarifying Requirements (Round ${data.round} of ${data.maxRounds})`}
           </span>
         </div>
-        <p className="text-stone-600 dark:text-stone-400 mb-2 font-medium">{data.question}</p>
+        <p className="text-stone-600 dark:text-stone-400 mb-2 font-medium">
+          {data.question}
+        </p>
         <div className="px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-1.5">
-          <span>{t('presentation.clarificationSelectedLabel') || 'Selected:'}</span>
+          <span>
+            {t('presentation.clarificationSelectedLabel') || 'Selected:'}
+          </span>
           <span className="text-amber-500">
-            {data.selectedOption || data.customText || t('presentation.clarificationSkippedValue') || 'Skipped'}
+            {data.selectedOption ||
+              data.customText ||
+              t('presentation.clarificationSkippedValue') ||
+              'Skipped'}
           </span>
         </div>
       </div>
@@ -91,7 +96,8 @@ export const PresentationClarificationBox: React.FC<PresentationClarificationBox
             {t('presentation.clarificationRoundHeader', {
               round: data.round,
               max: data.maxRounds,
-            }) || `Clarifying Requirements (Round ${data.round} of ${data.maxRounds})`}
+            }) ||
+              `Clarifying Requirements (Round ${data.round} of ${data.maxRounds})`}
           </span>
         </div>
 
@@ -101,7 +107,9 @@ export const PresentationClarificationBox: React.FC<PresentationClarificationBox
           onClick={onSkipToPlan}
           className="flex items-center space-x-1.5 text-[11px] font-semibold text-stone-400 hover:text-amber-500 dark:hover:text-amber-400 transition"
         >
-          <span>{t('presentation.skipToPlanBtn') || 'Skip Directly to Planning'}</span>
+          <span>
+            {t('presentation.skipToPlanBtn') || 'Skip Directly to Planning'}
+          </span>
           <FastForward className="w-3 h-3" />
         </button>
       </div>
@@ -135,7 +143,9 @@ export const PresentationClarificationBox: React.FC<PresentationClarificationBox
                     : 'border-stone-400 dark:border-stone-600'
                 }`}
               >
-                {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-stone-950" />}
+                {isSelected && (
+                  <div className="w-1.5 h-1.5 rounded-full bg-stone-950" />
+                )}
               </div>
             </button>
           );

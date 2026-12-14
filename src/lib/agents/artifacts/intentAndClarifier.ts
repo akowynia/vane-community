@@ -71,14 +71,18 @@ const artifactIntentSchema = z.object({
   targetArtifactId: z
     .string()
     .nullable()
-    .describe('ID of the existing artifact to update when intent is update, or null.'),
+    .describe(
+      'ID of the existing artifact to update when intent is update, or null.',
+    ),
   suggestedTitle: z
     .string()
     .describe('Concise, descriptive artifact title in the user language.'),
   language: z
     .string()
     .nullable()
-    .describe('Programming, data, or diagram language when kind is code, data, or diagram, else null.'),
+    .describe(
+      'Programming, data, or diagram language when kind is code, data, or diagram, else null.',
+    ),
   needsResearch: z
     .boolean()
     .describe(
@@ -91,10 +95,14 @@ const artifactIntentSchema = z.object({
     ),
   question: z
     .string()
-    .describe('Concise clarifying question in the exact language of the user query.'),
+    .describe(
+      'Concise clarifying question in the exact language of the user query.',
+    ),
   options: z
     .array(z.string())
-    .describe('2 to 4 concrete selectable options in the exact language of the user query.'),
+    .describe(
+      '2 to 4 concrete selectable options in the exact language of the user query.',
+    ),
 });
 
 /**
@@ -259,7 +267,9 @@ export async function evaluateArtifactIntentAndClarification(params: {
           .join('\n')
       : '(No artifacts exist in this chat yet)';
 
-  const explicitModeCfg = explicitMode ? getArtifactModeConfig(explicitMode) : null;
+  const explicitModeCfg = explicitMode
+    ? getArtifactModeConfig(explicitMode)
+    : null;
 
   const userPayload = `
 USER QUERY: "${query}"
@@ -370,7 +380,10 @@ ${(recentHistoryText || '(No prior turns)').slice(-1800)}
       targetFormat: resolvedFormat,
       tone: resolvedTone,
       targetArtifactId: resolvedTargetId,
-      suggestedTitle: (output.suggestedTitle || 'Untitled Artifact').slice(0, 120),
+      suggestedTitle: (output.suggestedTitle || 'Untitled Artifact').slice(
+        0,
+        120,
+      ),
       language: output.language || null,
       needsResearch: true,
       needsClarification: canClarify,
@@ -392,14 +405,18 @@ ${(recentHistoryText || '(No prior turns)').slice(-1800)}
       errorMessage: err?.message || 'Artifact intent error',
     });
 
-    if (targetArtifactId && existingArtifacts.some((a) => a.id === targetArtifactId)) {
+    if (
+      targetArtifactId &&
+      existingArtifacts.some((a) => a.id === targetArtifactId)
+    ) {
       const target = existingArtifacts.find((a) => a.id === targetArtifactId)!;
       const modeCfg = getArtifactModeConfig(explicitMode || target.mode);
       return {
         intent: 'update',
         kind: explicitKind || target.kind,
         mode: (explicitMode || target.mode || 'general') as ArtifactMode,
-        targetFormat: explicitFormat || target.targetFormat || modeCfg.defaultFormat,
+        targetFormat:
+          explicitFormat || target.targetFormat || modeCfg.defaultFormat,
         tone: explicitTone || modeCfg.defaultTone,
         targetArtifactId: target.id,
         suggestedTitle: target.title,
@@ -437,7 +454,9 @@ ${(recentHistoryText || '(No prior turns)').slice(-1800)}
 
     const isDocx = /\b(docx|\.docx|word|sprawozdani|raport)\b/i.test(query);
     const isXlsx = /\b(xlsx|\.xlsx|excel|arkusz)\b/i.test(query);
-    const isPptx = /\b(pptx|\.pptx|powerpoint|prezentacj|slides|deck)\b/i.test(query);
+    const isPptx = /\b(pptx|\.pptx|powerpoint|prezentacj|slides|deck)\b/i.test(
+      query,
+    );
 
     const fallbackKind: ArtifactKind = isXlsx
       ? 'spreadsheet'
@@ -655,7 +674,9 @@ export function stripArtifactTagForDisplay(rawText: string): string {
       if (/^<(?:think|thought|thinking)>/i.test(part)) {
         return part;
       }
-      return part.replace(/<artifact_update\b[\s\S]*?(?:<\/artifact_update>|$)/gi, '').trim();
+      return part
+        .replace(/<artifact_update\b[\s\S]*?(?:<\/artifact_update>|$)/gi, '')
+        .trim();
     })
     .filter(Boolean);
   return cleaned.join('\n\n').trim();
@@ -677,7 +698,8 @@ export function extractLiveArtifactDraft(
   const outsideThink = stripThinkingForArtifactExtraction(rawText);
   if (!outsideThink.trim()) return null;
 
-  const tagRegex = /<artifact_update([^>]*)>([\s\S]*?)(<\/artifact_update>|$)/gi;
+  const tagRegex =
+    /<artifact_update([^>]*)>([\s\S]*?)(<\/artifact_update>|$)/gi;
   let lastValidMatch: RegExpExecArray | null = null;
   let match: RegExpExecArray | null;
 
@@ -704,7 +726,11 @@ export function extractLiveArtifactDraft(
     ? parsedKindRaw
     : fallback.kind;
 
-  const parsedModeRaw = (attr('mode') || fallback.mode || 'general').toLowerCase();
+  const parsedModeRaw = (
+    attr('mode') ||
+    fallback.mode ||
+    'general'
+  ).toLowerCase();
   const mode: ArtifactMode = isValidArtifactMode(parsedModeRaw)
     ? parsedModeRaw
     : fallback.mode || 'general';
@@ -715,7 +741,9 @@ export function extractLiveArtifactDraft(
     kind === 'data' ||
     kind === 'html'
   ) {
-    const fenceMatch = content.match(/^```[a-zA-Z0-9_-]*\n([\s\S]*?)(?:\n```)?$/);
+    const fenceMatch = content.match(
+      /^```[a-zA-Z0-9_-]*\n([\s\S]*?)(?:\n```)?$/,
+    );
     if (fenceMatch && fenceMatch[1]) {
       content = fenceMatch[1].trim();
     }
@@ -758,7 +786,8 @@ export function extractArtifactUpdate(
   const draft = extractLiveArtifactDraft(rawText, fallback);
   if (draft) {
     const chatDisplayText =
-      stripArtifactTagForDisplay(rawText) || `Updated artifact "${draft.title}".`;
+      stripArtifactTagForDisplay(rawText) ||
+      `Updated artifact "${draft.title}".`;
     return {
       title: draft.title,
       kind: draft.kind,
@@ -789,8 +818,7 @@ export function extractArtifactUpdate(
       const thinkingOnly = (rawText.match(THINK_BLOCK_SPLIT_REGEX) || [])
         .filter((seg) => /^<(?:think|thought|thinking)>/i.test(seg))
         .join('\n\n');
-      const visibleNote =
-        preamble || `Created artifact "${fallback.title}".`;
+      const visibleNote = preamble || `Created artifact "${fallback.title}".`;
 
       return {
         title: fallback.title,
@@ -799,7 +827,9 @@ export function extractArtifactUpdate(
         language: fallback.language || null,
         summary: 'Generated document',
         content: docContent,
-        chatDisplayText: [thinkingOnly, visibleNote].filter(Boolean).join('\n\n'),
+        chatDisplayText: [thinkingOnly, visibleNote]
+          .filter(Boolean)
+          .join('\n\n'),
       };
     }
   }

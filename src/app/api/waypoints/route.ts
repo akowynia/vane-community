@@ -100,7 +100,10 @@ export const GET = async (req: Request) => {
   } catch (err: any) {
     console.error('Error fetching waypoints:', err);
     return Response.json(
-      { message: err?.message || 'Failed to fetch the waypoint list.', waypoints: [] },
+      {
+        message: err?.message || 'Failed to fetch the waypoint list.',
+        waypoints: [],
+      },
       { status: 500 },
     );
   }
@@ -204,7 +207,11 @@ export const DELETE = async (req: Request) => {
 
     if (existingWaypoints.length === 0) {
       return Response.json(
-        { message: 'No matching waypoints found.', deletedIds: [], deletedCount: 0 },
+        {
+          message: 'No matching waypoints found.',
+          deletedIds: [],
+          deletedCount: 0,
+        },
         { status: 404 },
       );
     }
@@ -222,7 +229,8 @@ export const DELETE = async (req: Request) => {
     if (deletableIds.length === 0) {
       return Response.json(
         {
-          message: 'You do not have permission to delete the selected waypoints.',
+          message:
+            'You do not have permission to delete the selected waypoints.',
           deletedIds: [],
           deletedCount: 0,
         },

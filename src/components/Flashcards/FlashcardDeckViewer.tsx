@@ -82,7 +82,9 @@ const FlashcardDeckViewer: React.FC<FlashcardDeckViewerProps> = ({
       }
     } catch (err: any) {
       toast.error(
-        err?.message || t('flashcards.saveError') || 'Failed to save flashcards.',
+        err?.message ||
+          t('flashcards.saveError') ||
+          'Failed to save flashcards.',
       );
     } finally {
       setSaving(false);
@@ -351,7 +353,9 @@ const FlashcardDeckViewer: React.FC<FlashcardDeckViewerProps> = ({
           <button
             type="button"
             onClick={onOpenEditor}
-            title={t('flashcards.regenerateTooltip') || 'Adjust focus & regenerate'}
+            title={
+              t('flashcards.regenerateTooltip') || 'Adjust focus & regenerate'
+            }
             className="p-1.5 rounded-lg text-black/65 dark:text-stone-300 hover:bg-black/5 dark:hover:bg-white/5 transition"
           >
             <SlidersHorizontal className="w-4 h-4" />

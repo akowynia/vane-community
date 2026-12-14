@@ -165,7 +165,9 @@ export const DEFAULT_THEME: ThemeId = 'dark';
 export const isThemeDark = (themeId?: string): boolean => {
   if (!themeId) return true;
   const theme = THEMES.find((item) => item.id === themeId);
-  return theme ? theme.isDark : themeId !== 'light' && themeId !== 'vintage-paper';
+  return theme
+    ? theme.isDark
+    : themeId !== 'light' && themeId !== 'vintage-paper';
 };
 
 export const getThemeById = (id?: string): ThemeMetadata => {

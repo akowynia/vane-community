@@ -66,8 +66,12 @@ const Sources = ({ position = 'bottom', align = 'right' }: SourcesProps) => {
                   className={cn(
                     'flex flex-col bg-light-primary dark:bg-dark-primary border rounded-lg border-light-200 dark:border-dark-200 w-full p-1 max-h-[200px] md:max-h-none overflow-y-auto shadow-xl',
                     position === 'top'
-                      ? (align === 'left' ? 'origin-bottom-left' : 'origin-bottom-right')
-                      : (align === 'left' ? 'origin-top-left' : 'origin-top-right'),
+                      ? align === 'left'
+                        ? 'origin-bottom-left'
+                        : 'origin-bottom-right'
+                      : align === 'left'
+                        ? 'origin-top-left'
+                        : 'origin-top-right',
                   )}
                 >
                   {sourcesList.map((source, i) => (

@@ -163,7 +163,10 @@ export const PATCH = async (
     let nextLastSearchedAt = existing.lastSearchedAt;
 
     if (promptOrCountryChanged) {
-      const rate = checkDiscoverRateLimit(actor.rateLimitKey, 'discover_search');
+      const rate = checkDiscoverRateLimit(
+        actor.rateLimitKey,
+        'discover_search',
+      );
       if (!rate.allowed) {
         return Response.json(
           { message: 'Too many search requests.' },

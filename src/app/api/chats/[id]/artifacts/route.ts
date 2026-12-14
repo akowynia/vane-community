@@ -110,8 +110,7 @@ export const GET = async (
     const visibleArtifacts =
       instanceMode === 'multi' && user && user.role !== 'admin'
         ? artifacts.filter(
-            (a) =>
-              a.userId === user.id || (chat && chat.userId === user.id),
+            (a) => a.userId === user.id || (chat && chat.userId === user.id),
           )
         : artifacts;
 
@@ -144,7 +143,10 @@ export const POST = async (
 
     if (!chat) {
       return Response.json(
-        { message: 'Chat must have at least one message before adding artifacts.' },
+        {
+          message:
+            'Chat must have at least one message before adding artifacts.',
+        },
         { status: 404 },
       );
     }

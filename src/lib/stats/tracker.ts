@@ -28,7 +28,14 @@ export interface LLMMetricInput {
   providerId: string;
   modelKey: string;
   query?: string;
-  step?: 'answer' | 'classifier' | 'researcher' | 'suggestions' | 'widget' | 'scraper' | string;
+  step?:
+    | 'answer'
+    | 'classifier'
+    | 'researcher'
+    | 'suggestions'
+    | 'widget'
+    | 'scraper'
+    | string;
   promptText?: string;
   promptTokens?: number;
   completionText?: string;
@@ -70,7 +77,9 @@ export interface StatsFilterOptions {
 /**
  * Record an LLM execution event in the database
  */
-export const recordLlmMetric = async (metric: LLMMetricInput): Promise<void> => {
+export const recordLlmMetric = async (
+  metric: LLMMetricInput,
+): Promise<void> => {
   try {
     const promptTokens =
       metric.promptTokens !== undefined
@@ -92,8 +101,13 @@ export const recordLlmMetric = async (metric: LLMMetricInput): Promise<void> => 
         : promptTokens + completionTokens;
 
     let tokensPerSecond = metric.tokensPerSecond;
-    if (tokensPerSecond === undefined && metric.durationMs > 0 && completionTokens > 0) {
-      tokensPerSecond = Math.round((completionTokens / (metric.durationMs / 1000)) * 10) / 10;
+    if (
+      tokensPerSecond === undefined &&
+      metric.durationMs > 0 &&
+      completionTokens > 0
+    ) {
+      tokensPerSecond =
+        Math.round((completionTokens / (metric.durationMs / 1000)) * 10) / 10;
     }
 
     await db.insert(modelStats).values({
@@ -125,7 +139,9 @@ export const recordLlmMetric = async (metric: LLMMetricInput): Promise<void> => 
 /**
  * Record a web scraping extraction event in the database
  */
-export const recordScrapeMetric = async (metric: ScrapeMetricInput): Promise<void> => {
+export const recordScrapeMetric = async (
+  metric: ScrapeMetricInput,
+): Promise<void> => {
   try {
     let domain = metric.domain;
     if (!domain && metric.url) {
@@ -136,7 +152,9 @@ export const recordScrapeMetric = async (metric: ScrapeMetricInput): Promise<voi
       }
     }
 
-    const tokenCount = metric.contentLength ? Math.round(metric.contentLength / 4) : 0;
+    const tokenCount = metric.contentLength
+      ? Math.round(metric.contentLength / 4)
+      : 0;
 
     await db.insert(modelStats).values({
       chatId: metric.chatId || null,
@@ -208,10 +226,15 @@ export const ensureStatsBackfill = async (): Promise<void> => {
       const promptTokens = getTokenCount(msg.query);
       const completionTokens = getTokenCount(textBlocks);
       const totalTokens = promptTokens + completionTokens;
-      const durationMs = Math.max(800, completionTokens * 25 + Math.floor(Math.random() * 500));
+      const durationMs = Math.max(
+        800,
+        completionTokens * 25 + Math.floor(Math.random() * 500),
+      );
       const ttftMs = Math.floor(durationMs * 0.2);
       const tokensPerSecond =
-        durationMs > 0 ? Math.round((completionTokens / (durationMs / 1000)) * 10) / 10 : 35;
+        durationMs > 0
+          ? Math.round((completionTokens / (durationMs / 1000)) * 10) / 10
+          : 35;
 
       await db.insert(modelStats).values({
         chatId: msg.chatId,
@@ -254,18 +277,29 @@ export const getStatsSummary = async (options: StatsFilterOptions = {}) => {
   const allUsers = await db.query.users.findMany();
   const allApiKeys = await db.query.apiKeys.findMany();
 
-  const userMapDb = new Map<string, { username: string; displayName?: string | null }>();
+  const userMapDb = new Map<
+    string,
+    { username: string; displayName?: string | null }
+  >();
   for (const u of allUsers) {
     userMapDb.set(u.id, { username: u.username, displayName: u.displayName });
   }
 
-  const apiKeyMapDb = new Map<string, { name: string; keyPrefix: string; userId: string }>();
+  const apiKeyMapDb = new Map<
+    string,
+    { name: string; keyPrefix: string; userId: string }
+  >();
   for (const k of allApiKeys) {
-    apiKeyMapDb.set(k.id, { name: k.name, keyPrefix: k.keyPrefix, userId: k.userId });
+    apiKeyMapDb.set(k.id, {
+      name: k.name,
+      keyPrefix: k.keyPrefix,
+      userId: k.userId,
+    });
   }
 
   // Load configured providers to resolve friendly names
-  let configuredProviders: Array<{ id: string; name: string; type: string }> = [];
+  let configuredProviders: Array<{ id: string; name: string; type: string }> =
+    [];
   try {
     configuredProviders = getConfiguredModelProviders() || [];
   } catch (err) {
@@ -276,13 +310,13 @@ export const getStatsSummary = async (options: StatsFilterOptions = {}) => {
     if (!pId) return 'Unknown';
     // 1. Direct match with configured provider id
     const foundById = configuredProviders.find(
-      (p) => p.id === pId || p.id.toLowerCase() === pId.toLowerCase()
+      (p) => p.id === pId || p.id.toLowerCase() === pId.toLowerCase(),
     );
     if (foundById && foundById.name) return foundById.name;
 
     // 2. Match with configured provider type
     const foundByType = configuredProviders.find(
-      (p) => p.type === pId || p.type.toLowerCase() === pId.toLowerCase()
+      (p) => p.type === pId || p.type.toLowerCase() === pId.toLowerCase(),
     );
     if (foundByType && foundByType.name) return foundByType.name;
 
@@ -293,7 +327,11 @@ export const getStatsSummary = async (options: StatsFilterOptions = {}) => {
     }
 
     // 4. UUID fallback (e.g. deleted custom provider)
-    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pId)) {
+    if (
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        pId,
+      )
+    ) {
       return `Provider (${pId.slice(0, 8)})`;
     }
 
@@ -512,7 +550,8 @@ export const getStatsSummary = async (options: StatsFilterOptions = {}) => {
     const userInfo = userMapDb.get(userId);
     const existingUserUsage = userUsageMap.get(userId) || {
       userId,
-      username: userInfo?.username || (userId === 'admin' ? 'Administrator' : userId),
+      username:
+        userInfo?.username || (userId === 'admin' ? 'Administrator' : userId),
       displayName: userInfo?.displayName || null,
       requests: 0,
       totalTokens: 0,
@@ -548,7 +587,10 @@ export const getStatsSummary = async (options: StatsFilterOptions = {}) => {
       existingKeyUsage.promptTokens += row.promptTokens;
       existingKeyUsage.completionTokens += row.completionTokens;
       existingKeyUsage.totalDurationMs += row.durationMs;
-      if (!existingKeyUsage.lastUsedAt || row.createdAt > existingKeyUsage.lastUsedAt) {
+      if (
+        !existingKeyUsage.lastUsedAt ||
+        row.createdAt > existingKeyUsage.lastUsedAt
+      ) {
         existingKeyUsage.lastUsedAt = row.createdAt;
       }
       apiKeyUsageMap.set(row.apiKeyId, existingKeyUsage);
@@ -593,67 +635,101 @@ export const getStatsSummary = async (options: StatsFilterOptions = {}) => {
   }
 
   const totalRequests = rows.length;
-  const avgDurationMs = totalRequests > 0 ? Math.round(totalDurationMs / totalRequests) : 0;
+  const avgDurationMs =
+    totalRequests > 0 ? Math.round(totalDurationMs / totalRequests) : 0;
   const avgTtftMs = ttftCount > 0 ? Math.round(totalTtftMs / ttftCount) : 0;
   const avgTokensPerSecond =
     tpsCount > 0 ? Math.round((totalTokensPerSecond / tpsCount) * 10) / 10 : 0;
   const avgTokensPerRequest =
     totalRequests > 0 ? Math.round(totalTokens / totalRequests) : 0;
   const successRate =
-    totalRequests > 0 ? Math.round((successCount / totalRequests) * 1000) / 10 : 100;
+    totalRequests > 0
+      ? Math.round((successCount / totalRequests) * 1000) / 10
+      : 100;
 
   const modelBreakdown = Array.from(modelMap.values())
     .map((m) => ({
       ...m,
-      avgDurationMs: m.requests > 0 ? Math.round(m.totalDurationMs / m.requests) : 0,
-      errorRate: m.requests > 0 ? Math.round((m.errorCount / m.requests) * 1000) / 10 : 0,
-      percentage: totalTokens > 0 ? Math.round((m.totalTokens / totalTokens) * 1000) / 10 : 0,
+      avgDurationMs:
+        m.requests > 0 ? Math.round(m.totalDurationMs / m.requests) : 0,
+      errorRate:
+        m.requests > 0
+          ? Math.round((m.errorCount / m.requests) * 1000) / 10
+          : 0,
+      percentage:
+        totalTokens > 0
+          ? Math.round((m.totalTokens / totalTokens) * 1000) / 10
+          : 0,
     }))
     .sort((a, b) => b.requests - a.requests);
 
   const providerBreakdown = Array.from(providerMap.values())
     .map((p) => ({
       ...p,
-      percentage: totalTokens > 0 ? Math.round((p.totalTokens / totalTokens) * 1000) / 10 : 0,
+      percentage:
+        totalTokens > 0
+          ? Math.round((p.totalTokens / totalTokens) * 1000) / 10
+          : 0,
     }))
     .sort((a, b) => b.requests - a.requests);
 
   const stepBreakdown = Array.from(stepMap.values())
     .map((s) => ({
       ...s,
-      avgDurationMs: s.requests > 0 ? Math.round(s.totalDurationMs / s.requests) : 0,
-      percentage: totalRequests > 0 ? Math.round((s.requests / totalRequests) * 1000) / 10 : 0,
+      avgDurationMs:
+        s.requests > 0 ? Math.round(s.totalDurationMs / s.requests) : 0,
+      percentage:
+        totalRequests > 0
+          ? Math.round((s.requests / totalRequests) * 1000) / 10
+          : 0,
     }))
     .sort((a, b) => b.requests - a.requests);
 
   const modeBreakdown = Array.from(modeMap.values())
     .map((m) => ({
       ...m,
-      percentage: totalRequests > 0 ? Math.round((m.requests / totalRequests) * 1000) / 10 : 0,
+      percentage:
+        totalRequests > 0
+          ? Math.round((m.requests / totalRequests) * 1000) / 10
+          : 0,
     }))
     .sort((a, b) => b.requests - a.requests);
 
   const userBreakdown = Array.from(userUsageMap.values())
     .map((u) => ({
       ...u,
-      avgDurationMs: u.requests > 0 ? Math.round(u.totalDurationMs / u.requests) : 0,
-      percentage: totalTokens > 0 ? Math.round((u.totalTokens / totalTokens) * 1000) / 10 : 0,
+      avgDurationMs:
+        u.requests > 0 ? Math.round(u.totalDurationMs / u.requests) : 0,
+      percentage:
+        totalTokens > 0
+          ? Math.round((u.totalTokens / totalTokens) * 1000) / 10
+          : 0,
     }))
     .sort((a, b) => b.totalTokens - a.totalTokens);
 
   const apiKeyBreakdown = Array.from(apiKeyUsageMap.values())
     .map((k) => ({
       ...k,
-      avgDurationMs: k.requests > 0 ? Math.round(k.totalDurationMs / k.requests) : 0,
-      percentage: totalTokens > 0 ? Math.round((k.totalTokens / totalTokens) * 1000) / 10 : 0,
+      avgDurationMs:
+        k.requests > 0 ? Math.round(k.totalDurationMs / k.requests) : 0,
+      percentage:
+        totalTokens > 0
+          ? Math.round((k.totalTokens / totalTokens) * 1000) / 10
+          : 0,
     }))
     .sort((a, b) => b.totalTokens - a.totalTokens);
 
   const sourceBreakdown = Array.from(sourceUsageMap.values())
     .map((s) => ({
       ...s,
-      percentage: totalRequests > 0 ? Math.round((s.requests / totalRequests) * 1000) / 10 : 0,
-      tokenPercentage: totalTokens > 0 ? Math.round((s.totalTokens / totalTokens) * 1000) / 10 : 0,
+      percentage:
+        totalRequests > 0
+          ? Math.round((s.requests / totalRequests) * 1000) / 10
+          : 0,
+      tokenPercentage:
+        totalTokens > 0
+          ? Math.round((s.totalTokens / totalTokens) * 1000) / 10
+          : 0,
     }))
     .sort((a, b) => b.requests - a.requests);
 
@@ -661,7 +737,8 @@ export const getStatsSummary = async (options: StatsFilterOptions = {}) => {
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
     .map((t) => ({
       ...t,
-      avgDurationMs: t.requests > 0 ? Math.round(t.totalDurationMs / t.requests) : 0,
+      avgDurationMs:
+        t.requests > 0 ? Math.round(t.totalDurationMs / t.requests) : 0,
     }));
 
   const enrichedLogs = rows.slice(0, 1000).map((r) => {
@@ -672,7 +749,9 @@ export const getStatsSummary = async (options: StatsFilterOptions = {}) => {
       providerName: resolveProviderDisplayName(r.providerId),
       keyName: keyInfo?.name || null,
       keyPrefix: keyInfo?.keyPrefix || null,
-      username: userInfo?.username || (r.userId === 'admin' ? 'Administrator' : r.userId),
+      username:
+        userInfo?.username ||
+        (r.userId === 'admin' ? 'Administrator' : r.userId),
       effectiveSource: r.source || (r.apiKeyId ? 'api' : 'ui'),
     };
   });
@@ -744,7 +823,9 @@ export const getStatsSummary = async (options: StatsFilterOptions = {}) => {
 
   const topModel = modelBreakdown[0]?.modelKey || 'N/A';
   const topProvider = providerBreakdown[0]?.providerId || 'N/A';
-  const topProviderName = providerBreakdown[0]?.providerName || resolveProviderDisplayName(topProvider);
+  const topProviderName =
+    providerBreakdown[0]?.providerName ||
+    resolveProviderDisplayName(topProvider);
 
   return {
     kpi: {
@@ -774,8 +855,12 @@ export const getStatsSummary = async (options: StatsFilterOptions = {}) => {
     sourceBreakdown,
     scraperStats,
     recentLogs: enrichedLogs,
-    availableModels: Array.from(new Set(allRows.map((r) => r.modelKey))).filter(Boolean),
-    availableProviders: Array.from(new Set(allRows.map((r) => r.providerId))).filter(Boolean),
+    availableModels: Array.from(new Set(allRows.map((r) => r.modelKey))).filter(
+      Boolean,
+    ),
+    availableProviders: Array.from(
+      new Set(allRows.map((r) => r.providerId)),
+    ).filter(Boolean),
   };
 };
 

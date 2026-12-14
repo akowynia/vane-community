@@ -4,7 +4,16 @@ import {
   UIConfigSections,
 } from '@/lib/config/types';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, User, Users, Globe, Lock, Shield } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  User,
+  Users,
+  Globe,
+  Lock,
+  Shield,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import AddProvider from '../Settings/Sections/Models/AddProviderDialog';
@@ -28,7 +37,9 @@ const SetupConfig = ({
   const [isFinishing, setIsFinishing] = useState(false);
 
   // Step 1: Mode & Network exposure state
-  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
+    'single',
+  );
   const [exposeToNetwork, setExposeToNetwork] = useState(false);
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
@@ -76,24 +87,36 @@ const SetupConfig = ({
         return;
       }
       if (!/^[a-z0-9_-]+$/.test(trimmedUser)) {
-        toast.error('Username can only contain lowercase letters, numbers, "_" and "-".');
+        toast.error(
+          'Username can only contain lowercase letters, numbers, "_" and "-".',
+        );
         return;
       }
       if (adminPassword.length < 8) {
-        toast.error(t('setup.adminPasswordMinLength') || 'Administrator password must be at least 8 characters');
+        toast.error(
+          t('setup.adminPasswordMinLength') ||
+            'Administrator password must be at least 8 characters',
+        );
         return;
       }
       if (adminPassword !== confirmAdminPassword) {
-        toast.error(t('setup.passwordsDoNotMatch') || 'Passwords do not match.');
+        toast.error(
+          t('setup.passwordsDoNotMatch') || 'Passwords do not match.',
+        );
         return;
       }
     } else if (exposeToNetwork || adminPassword) {
       if (adminPassword.length < 8) {
-        toast.error(t('setup.adminPasswordMinLength') || 'Administrator password must be at least 8 characters');
+        toast.error(
+          t('setup.adminPasswordMinLength') ||
+            'Administrator password must be at least 8 characters',
+        );
         return;
       }
       if (confirmAdminPassword && adminPassword !== confirmAdminPassword) {
-        toast.error(t('setup.passwordsDoNotMatch') || 'Passwords do not match.');
+        toast.error(
+          t('setup.passwordsDoNotMatch') || 'Passwords do not match.',
+        );
         return;
       }
     }
@@ -189,7 +212,11 @@ const SetupConfig = ({
       {setupState === 2 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: 0.5, delay: 0.1 } }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: { duration: 0.5, delay: 0.1 },
+          }}
           className="w-full h-[calc(95vh-80px)] bg-light-primary dark:bg-[#0f0d0a] border border-light-200 dark:border-[#261f18] rounded-2xl shadow-sm flex flex-col overflow-hidden"
         >
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 py-6 space-y-6">
@@ -198,7 +225,8 @@ const SetupConfig = ({
                 {t('setup.stepModeTitle') || 'Choose Operating Mode'}
               </h3>
               <p className="text-xs sm:text-sm text-black/60 dark:text-stone-400 mt-1">
-                {t('setup.stepModeDesc') || 'Configure how access and authentication should be handled.'}
+                {t('setup.stepModeDesc') ||
+                  'Configure how access and authentication should be handled.'}
               </p>
             </div>
 
@@ -246,7 +274,8 @@ const SetupConfig = ({
                   </div>
                   <div>
                     <h4 className="text-sm font-semibold text-black dark:text-stone-100">
-                      {t('setup.multiUserMode') || 'Multi-User (Team / Organization)'}
+                      {t('setup.multiUserMode') ||
+                        'Multi-User (Team / Organization)'}
                     </h4>
                   </div>
                 </div>
@@ -293,7 +322,8 @@ const SetupConfig = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs text-black/70 dark:text-stone-300">
-                      {t('setup.adminPassword') || 'Admin Password (min. 8 chars)'}
+                      {t('setup.adminPassword') ||
+                        'Admin Password (min. 8 chars)'}
                     </label>
                     <input
                       type="password"
@@ -329,7 +359,8 @@ const SetupConfig = ({
                 </div>
                 <div>
                   <h4 className="text-xs sm:text-sm font-semibold text-black dark:text-stone-100">
-                    {t('setup.exposeNetworkCheckbox') || 'Expose instance to the network'}
+                    {t('setup.exposeNetworkCheckbox') ||
+                      'Expose instance to the network'}
                   </h4>
                   <p className="text-[11px] text-black/60 dark:text-stone-400 mt-0.5">
                     {t('setup.exposeNetworkNotice') ||
@@ -355,7 +386,11 @@ const SetupConfig = ({
       {setupState === 3 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: 0.5, delay: 0.1 } }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: { duration: 0.5, delay: 0.1 },
+          }}
           className="w-full h-[calc(95vh-80px)] bg-light-primary dark:bg-dark-primary border border-light-200 dark:border-dark-200 rounded-xl shadow-sm flex flex-col overflow-hidden"
         >
           <div className="flex-1 overflow-y-auto px-3 sm:px-4 md:px-6 py-4 md:py-6">
@@ -413,7 +448,11 @@ const SetupConfig = ({
       {setupState === 4 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: 0.5, delay: 0.1 } }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: { duration: 0.5, delay: 0.1 },
+          }}
           className="w-full h-[calc(95vh-80px)] bg-light-primary dark:bg-dark-primary border border-light-200 dark:border-dark-200 rounded-xl shadow-sm flex flex-col overflow-hidden"
         >
           <div className="flex-1 overflow-y-auto px-3 sm:px-4 md:px-6 py-4 md:py-6">
@@ -478,7 +517,9 @@ const SetupConfig = ({
             disabled={!hasProviders || isLoading || isFinishing}
             className="flex flex-row items-center gap-2 px-5 py-2.5 rounded-xl bg-[#b8864d] text-white hover:bg-[#a37540] active:scale-95 transition-all font-semibold text-xs shadow-md disabled:bg-stone-700 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <span>{isFinishing ? t('setup.finishing') : t('setup.finish')}</span>
+            <span>
+              {isFinishing ? t('setup.finishing') : t('setup.finish')}
+            </span>
             <Check size={16} />
           </motion.button>
         )}
@@ -488,4 +529,3 @@ const SetupConfig = ({
 };
 
 export default SetupConfig;
-

@@ -83,7 +83,9 @@ const SourcesManagerModal = ({
   const [url, setUrl] = useState('');
   const [sourceType, setSourceType] = useState<'rss' | 'domain'>('rss');
   const [topic, setTopic] = useState<DiscoverCategoryTopic>('tech');
-  const [scopeCountry, setScopeCountry] = useState<'current' | 'GLOBAL'>('current');
+  const [scopeCountry, setScopeCountry] = useState<'current' | 'GLOBAL'>(
+    'current',
+  );
   const [submitting, setSubmitting] = useState(false);
 
   const healthMap = new Map(sourcesHealth.map((h) => [h.sourceId, h]));
@@ -141,8 +143,7 @@ const SourcesManagerModal = ({
           title={t('discover.healthEmpty') || 'No recent items'}
           className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-          0
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />0
         </span>
       );
     }
@@ -152,8 +153,7 @@ const SourcesManagerModal = ({
         title={t('discover.healthError') || 'Fetch error'}
         className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20"
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-        !
+        <span className="w-1.5 h-1.5 rounded-full bg-red-500" />!
       </span>
     );
   };
@@ -162,7 +162,11 @@ const SourcesManagerModal = ({
 
   return (
     <Transition appear show={isOpen} as={Fragment}>
-      <Dialog as="div" className="relative z-50" onClose={() => setIsOpen(false)}>
+      <Dialog
+        as="div"
+        className="relative z-50"
+        onClose={() => setIsOpen(false)}
+      >
         <TransitionChild
           as={Fragment}
           enter="ease-out duration-200"
@@ -190,7 +194,9 @@ const SourcesManagerModal = ({
                 <div>
                   <DialogTitle className="text-lg font-bold text-black dark:text-stone-100 flex items-center gap-2">
                     <span>{countryMeta.flag}</span>
-                    <span>{t('discover.manageSourcesTitle') || 'Watched Sources'}</span>
+                    <span>
+                      {t('discover.manageSourcesTitle') || 'Watched Sources'}
+                    </span>
                   </DialogTitle>
                   <p className="text-xs text-black/60 dark:text-stone-400 mt-0.5">
                     {t('discover.manageSourcesSubtitle') ||

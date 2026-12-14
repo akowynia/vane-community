@@ -5,6 +5,7 @@
 The SearXNG search engine aggregates queries across many public search engines (Google, Bing, DuckDuckGo, Brave, etc.). External engines periodically impose blocks (e.g. Cloudflare CAPTCHA on DuckDuckGo, HTTP 429 Too Many Requests on Brave Search, 403 Access Denied errors, or timeouts).
 
 So that both the user and the agent have full visibility into the reasons behind a possible lack of results or other limitations, Vane automatically:
+
 1. Captures and categorizes the `unresponsive_engines` list from the SearXNG response.
 2. Emits `search_warning` sub-steps in the research block (`ResearchBlock.data.subSteps`).
 3. Displays real-time warnings in the `AssistantSteps` component with a dedicated icon (`AlertTriangle`), warning colors (amber), and badges for the blocked engines.
@@ -57,6 +58,7 @@ export type ResearchBlockSubStep =
 ## 4. Error Classification (`src/lib/searxng.ts`)
 
 The function `classifyEngineError(error: string)` analyzes the content of the error message returned by SearXNG:
+
 - **`captcha`**: errors containing the keyword `captcha` (e.g. `CAPTCHA (us-en)` from DuckDuckGo).
 - **`rate_limit`**: errors containing `too many request`, `429`, `rate limit`, `ratelimit`.
 - **`blocked`**: codes `403`, `access denied`, `forbidden`, `blocked`.
@@ -79,6 +81,7 @@ The function `classifyEngineError(error: string)` analyzes the content of the er
 ## 6. Multi-language Support (i18n)
 
 All messages are implemented in 12 locale files (`src/lib/i18n/locales/*.ts`):
+
 - `pl` (Polish)
 - `en` (English)
 - `de` (German)

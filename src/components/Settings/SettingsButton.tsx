@@ -10,7 +10,9 @@ interface SettingsButtonProps {
 
 const SettingsButton = ({ className, children }: SettingsButtonProps) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
-  const [initialSection, setInitialSection] = useState<string | undefined>(undefined);
+  const [initialSection, setInitialSection] = useState<string | undefined>(
+    undefined,
+  );
 
   useEffect(() => {
     const handleOpenSettings = (e: Event) => {
@@ -24,7 +26,8 @@ const SettingsButton = ({ className, children }: SettingsButtonProps) => {
     };
 
     window.addEventListener('open-settings', handleOpenSettings);
-    return () => window.removeEventListener('open-settings', handleOpenSettings);
+    return () =>
+      window.removeEventListener('open-settings', handleOpenSettings);
   }, []);
 
   return (

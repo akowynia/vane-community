@@ -52,4 +52,3 @@ export const SelectionCheckbox: React.FC<SelectionCheckboxProps> = ({
 };
 
 export default SelectionCheckbox;
-

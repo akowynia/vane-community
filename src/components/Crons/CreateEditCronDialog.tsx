@@ -134,13 +134,17 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
   const [selectedWaypointId, setSelectedWaypointId] = useState<string>('');
   const [name, setName] = useState('');
   const [prompt, setPrompt] = useState('');
-  const [preset, setPreset] = useState<'daily' | 'weekdays' | 'weekly' | 'hourly' | 'custom'>('daily');
+  const [preset, setPreset] = useState<
+    'daily' | 'weekdays' | 'weekly' | 'hourly' | 'custom'
+  >('daily');
   const [hour, setHour] = useState('08');
   const [minute, setMinute] = useState('00');
   const [customCron, setCustomCron] = useState('0 8 * * *');
   const [timezone, setTimezone] = useState<string>(userTimeZone);
   const [sources, setSources] = useState<string[]>(['web']);
-  const [optimizationMode, setOptimizationMode] = useState<'speed' | 'balanced' | 'quality' | 'deep'>('balanced');
+  const [optimizationMode, setOptimizationMode] = useState<
+    'speed' | 'balanced' | 'quality' | 'deep'
+  >('balanced');
   const [chatModelProvider, setChatModelProvider] = useState('');
   const [chatModelKey, setChatModelKey] = useState('');
   const [systemInstructions, setSystemInstructions] = useState('');
@@ -165,17 +169,26 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
 
         if (wpRes.ok) {
           const wpData = await wpRes.json();
-          setWaypointsList(Array.isArray(wpData.waypoints) ? wpData.waypoints : []);
+          setWaypointsList(
+            Array.isArray(wpData.waypoints) ? wpData.waypoints : [],
+          );
         }
 
         if (provRes.ok) {
           const provData = await provRes.json();
-          const pList: MinimalProvider[] = Array.isArray(provData.providers) ? provData.providers : [];
+          const pList: MinimalProvider[] = Array.isArray(provData.providers)
+            ? provData.providers
+            : [];
           setProviders(pList);
 
           // If no model selected, select default
           if (!chatModelProvider || !chatModelKey) {
-            const firstWithModel = pList.find((p) => p.chatModels && p.chatModels.length > 0 && p.chatModels[0].key !== 'error');
+            const firstWithModel = pList.find(
+              (p) =>
+                p.chatModels &&
+                p.chatModels.length > 0 &&
+                p.chatModels[0].key !== 'error',
+            );
             if (firstWithModel) {
               setChatModelProvider(firstWithModel.id);
               setChatModelKey(firstWithModel.chatModels[0].key);
@@ -198,7 +211,11 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
       setSelectedWaypointId(cron.waypointId);
       setName(cron.name || '');
       setPrompt(cron.prompt || '');
-      setSources(Array.isArray(cron.sources) && cron.sources.length > 0 ? cron.sources : ['web']);
+      setSources(
+        Array.isArray(cron.sources) && cron.sources.length > 0
+          ? cron.sources
+          : ['web'],
+      );
       setOptimizationMode(cron.optimizationMode || 'balanced');
       setChatModelProvider(cron.chatModelProvider || '');
       setChatModelKey(cron.chatModelKey || '');
@@ -214,14 +231,25 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
       const parts = sched.split(/\s+/);
       if (parts.length === 5) {
         const [mStr, hStr, domStr, monStr, dowStr] = parts;
-        if (/^\d+$/.test(mStr) && /^\d+$/.test(hStr) && domStr === '*' && monStr === '*') {
+        if (
+          /^\d+$/.test(mStr) &&
+          /^\d+$/.test(hStr) &&
+          domStr === '*' &&
+          monStr === '*'
+        ) {
           setHour(hStr.padStart(2, '0'));
           setMinute(mStr.padStart(2, '0'));
           if (dowStr === '*') setPreset('daily');
           else if (dowStr === '1-5') setPreset('weekdays');
           else if (dowStr === '1') setPreset('weekly');
           else setPreset('custom');
-        } else if (mStr === '0' && hStr === '*' && domStr === '*' && monStr === '*' && dowStr === '*') {
+        } else if (
+          mStr === '0' &&
+          hStr === '*' &&
+          domStr === '*' &&
+          monStr === '*' &&
+          dowStr === '*'
+        ) {
           setPreset('hourly');
           setMinute('00');
         } else {
@@ -271,13 +299,16 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
     const desc = describeSchedule(activeCronExpression, locale);
     const nextDate = computeNextRun(activeCronExpression, new Date(), timezone);
     if (!nextDate) return desc;
-    return `${desc} (${t('crons.nextRunPrefix') || 'Next'}: ${nextDate.toLocaleString(locale, {
-      timeZone: timezone,
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })})`;
+    return `${desc} (${t('crons.nextRunPrefix') || 'Next'}: ${nextDate.toLocaleString(
+      locale,
+      {
+        timeZone: timezone,
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      },
+    )})`;
   }, [activeCronExpression, locale, timezone, t]);
 
   const toggleSource = (sourceId: string) => {
@@ -295,7 +326,10 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
 
     const targetWp = fixedWaypointId || selectedWaypointId;
     if (!targetWp) {
-      toast.error(t('crons.selectWaypointRequired') || 'Please select a Waypoint space for this task.');
+      toast.error(
+        t('crons.selectWaypointRequired') ||
+          'Please select a Waypoint space for this task.',
+      );
       return;
     }
 
@@ -310,7 +344,9 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
     }
 
     if (!isValidCron(activeCronExpression)) {
-      toast.error(t('crons.invalidScheduleError') || 'The provided schedule is invalid.');
+      toast.error(
+        t('crons.invalidScheduleError') || 'The provided schedule is invalid.',
+      );
       return;
     }
 
@@ -364,10 +400,18 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
         setIsOpen(false);
       } else {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err?.message || t('crons.saveErrorGeneric') || 'Error saving the task');
+        throw new Error(
+          err?.message ||
+            t('crons.saveErrorGeneric') ||
+            'Error saving the task',
+        );
       }
     } catch (err: any) {
-      toast.error(err?.message || t('crons.saveErrorFallback') || 'Failed to save the schedule.');
+      toast.error(
+        err?.message ||
+          t('crons.saveErrorFallback') ||
+          'Failed to save the schedule.',
+      );
     } finally {
       setIsSaving(false);
     }
@@ -386,9 +430,16 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        toast.success(t('crons.webhookTestSuccess') || 'Test notification sent successfully!');
+        toast.success(
+          t('crons.webhookTestSuccess') ||
+            'Test notification sent successfully!',
+        );
       } else {
-        toast.error(data.error || t('crons.webhookTestFailed') || 'Failed to dispatch test notification.');
+        toast.error(
+          data.error ||
+            t('crons.webhookTestFailed') ||
+            'Failed to dispatch test notification.',
+        );
       }
     } catch (err: any) {
       toast.error(err?.message || 'Network error while testing webhook.');
@@ -399,7 +450,11 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
 
   return (
     <Transition appear show={isOpen} as={Fragment}>
-      <Dialog as="div" className="relative z-50" onClose={() => setIsOpen(false)}>
+      <Dialog
+        as="div"
+        className="relative z-50"
+        onClose={() => setIsOpen(false)}
+      >
         <DialogBackdrop className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity" />
 
         <div className="fixed inset-0 overflow-y-auto">
@@ -453,10 +508,15 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                         onChange={(e) => setSelectedWaypointId(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-light-200 dark:border-[#2d251d] bg-light-secondary/60 dark:bg-[#1b1713] text-xs sm:text-sm text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]/70 transition"
                       >
-                        <option value="">{t('crons.selectWaypoint') || 'Select space...'}</option>
+                        <option value="">
+                          {t('crons.selectWaypoint') || 'Select space...'}
+                        </option>
                         {waypointsList.map((wp) => (
                           <option key={wp.id} value={wp.id}>
-                            {wp.name} {wp.userId === null ? t('crons.sharedTag') || '(Shared)' : ''}
+                            {wp.name}{' '}
+                            {wp.userId === null
+                              ? t('crons.sharedTag') || '(Shared)'
+                              : ''}
                           </option>
                         ))}
                       </select>
@@ -541,19 +601,36 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                             onChange={(e) => setHour(e.target.value)}
                             className="px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#2b231b] bg-light-primary dark:bg-[#181411] text-xs text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
                           >
-                            {Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0')).map((h) => (
+                            {Array.from({ length: 24 }, (_, i) =>
+                              i.toString().padStart(2, '0'),
+                            ).map((h) => (
                               <option key={h} value={h}>
                                 {h}
                               </option>
                             ))}
                           </select>
-                          <span className="text-sm font-bold text-black/50 dark:text-stone-400">:</span>
+                          <span className="text-sm font-bold text-black/50 dark:text-stone-400">
+                            :
+                          </span>
                           <select
                             value={minute}
                             onChange={(e) => setMinute(e.target.value)}
                             className="px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#2b231b] bg-light-primary dark:bg-[#181411] text-xs text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
                           >
-                            {['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map((m) => (
+                            {[
+                              '00',
+                              '05',
+                              '10',
+                              '15',
+                              '20',
+                              '25',
+                              '30',
+                              '35',
+                              '40',
+                              '45',
+                              '50',
+                              '55',
+                            ].map((m) => (
                               <option key={m} value={m}>
                                 {m}
                               </option>
@@ -570,7 +647,10 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                           type="text"
                           value={customCron}
                           onChange={(e) => setCustomCron(e.target.value)}
-                          placeholder={t('crons.customCronPlaceholder') || 'e.g. 0 8 * * 1-5'}
+                          placeholder={
+                            t('crons.customCronPlaceholder') ||
+                            'e.g. 0 8 * * 1-5'
+                          }
                           className="w-full px-3 py-2 rounded-xl border border-light-200 dark:border-[#2b231b] bg-light-primary dark:bg-[#181411] text-xs font-mono text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
                         />
                         <p className="text-[10.5px] text-black/50 dark:text-stone-400 mt-1">
@@ -583,7 +663,10 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                     {/* Schedule Preview Bar */}
                     <div className="text-[11.5px] text-black/70 dark:text-stone-300 flex flex-wrap items-center justify-between gap-1.5 pt-1">
                       <div className="flex items-center gap-1.5">
-                        <Sparkles size={13} className="text-[#b8864d] shrink-0" />
+                        <Sparkles
+                          size={13}
+                          className="text-[#b8864d] shrink-0"
+                        />
                         <span>{schedulePreview}</span>
                       </div>
                       <span className="text-[10px] text-black/45 dark:text-stone-500 font-mono bg-light-secondary/60 dark:bg-[#181411] px-2 py-0.5 rounded-md border border-light-200/50 dark:border-[#2b231b]">
@@ -613,7 +696,10 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                             {(p.chatModels || [])
                               .filter((m) => m && m.key && m.key !== 'error')
                               .map((m) => (
-                                <option key={m.key} value={`${p.id}:::${m.key}`}>
+                                <option
+                                  key={m.key}
+                                  value={`${p.id}:::${m.key}`}
+                                >
                                   {m.name || m.key}
                                 </option>
                               ))}
@@ -628,7 +714,9 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                         {t('crons.optimizationMode') || 'Optimization Mode'}
                       </label>
                       <div className="flex items-center gap-1.5">
-                        {(['speed', 'balanced', 'quality', 'deep'] as const).map((mode) => (
+                        {(
+                          ['speed', 'balanced', 'quality', 'deep'] as const
+                        ).map((mode) => (
                           <button
                             key={mode}
                             type="button"
@@ -645,7 +733,8 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                                 ? t('optimization.balancedTitle')
                                 : mode === 'quality'
                                   ? t('optimization.qualityTitle')
-                                  : (t('optimization.deepTitle') || 'Deep Research')}
+                                  : t('optimization.deepTitle') ||
+                                    'Deep Research'}
                           </button>
                         ))}
                       </div>
@@ -682,7 +771,8 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                   {/* Additional System Instructions (Optional) */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-[#b8864d] mb-1.5">
-                      {t('crons.systemInstructions') || 'Additional Instructions (optional)'}
+                      {t('crons.systemInstructions') ||
+                        'Additional Instructions (optional)'}
                     </label>
                     <TextareaAutosize
                       minRows={2}
@@ -703,7 +793,8 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                       <div className="flex items-center gap-2">
                         <Bell size={15} className="text-[#b8864d]" />
                         <span className="text-xs font-semibold uppercase tracking-wider text-[#b8864d]">
-                          {t('crons.webhooksTitle') || 'Outbound Notifications & Webhooks'}
+                          {t('crons.webhooksTitle') ||
+                            'Outbound Notifications & Webhooks'}
                         </span>
                       </div>
                       <button
@@ -748,7 +839,10 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                                   value={wh.type}
                                   onChange={(e) => {
                                     const updated = [...webhooks];
-                                    updated[idx] = { ...wh, type: e.target.value as any };
+                                    updated[idx] = {
+                                      ...wh,
+                                      type: e.target.value as any,
+                                    };
                                     setWebhooks(updated);
                                   }}
                                   className="px-2.5 py-1 rounded-lg border border-light-200 dark:border-[#2d251d] bg-light-secondary/60 dark:bg-[#1b1713] text-xs font-medium text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
@@ -756,20 +850,29 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                                   <option value="telegram">Telegram</option>
                                   <option value="discord">Discord</option>
                                   <option value="slack">Slack</option>
-                                  <option value="generic">Generic Webhook (HTTP)</option>
+                                  <option value="generic">
+                                    Generic Webhook (HTTP)
+                                  </option>
                                 </select>
 
                                 <select
                                   value={wh.mode || 'summary'}
                                   onChange={(e) => {
                                     const updated = [...webhooks];
-                                    updated[idx] = { ...wh, mode: e.target.value as any };
+                                    updated[idx] = {
+                                      ...wh,
+                                      mode: e.target.value as any,
+                                    };
                                     setWebhooks(updated);
                                   }}
                                   className="px-2 py-1 rounded-lg border border-light-200 dark:border-[#2d251d] bg-light-secondary/60 dark:bg-[#1b1713] text-[11px] text-black/70 dark:text-stone-300 focus:outline-none"
                                 >
-                                  <option value="summary">{t('crons.modeSummary') || 'Summary'}</option>
-                                  <option value="full">{t('crons.modeFull') || 'Full Research'}</option>
+                                  <option value="summary">
+                                    {t('crons.modeSummary') || 'Summary'}
+                                  </option>
+                                  <option value="full">
+                                    {t('crons.modeFull') || 'Full Research'}
+                                  </option>
                                 </select>
                               </div>
 
@@ -779,19 +882,33 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                                   onClick={() => handleTestWebhook(wh)}
                                   disabled={testingWebhookId === wh.id}
                                   className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-black/70 dark:text-stone-300 hover:text-[#b8864d] bg-light-secondary dark:bg-[#221c16] rounded-lg transition border border-light-200 dark:border-[#2d251d]"
-                                  title={t('crons.testNotification') || 'Send test notification'}
+                                  title={
+                                    t('crons.testNotification') ||
+                                    'Send test notification'
+                                  }
                                 >
-                                  <Send size={11} className={testingWebhookId === wh.id ? 'animate-pulse' : ''} />
+                                  <Send
+                                    size={11}
+                                    className={
+                                      testingWebhookId === wh.id
+                                        ? 'animate-pulse'
+                                        : ''
+                                    }
+                                  />
                                   <span>{t('crons.test') || 'Test'}</span>
                                 </button>
 
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setWebhooks(webhooks.filter((_, i) => i !== idx));
+                                    setWebhooks(
+                                      webhooks.filter((_, i) => i !== idx),
+                                    );
                                   }}
                                   className="p-1 text-black/40 dark:text-stone-500 hover:text-red-500 rounded-lg transition"
-                                  title={t('crons.removeWebhook') || 'Remove channel'}
+                                  title={
+                                    t('crons.removeWebhook') || 'Remove channel'
+                                  }
                                 >
                                   <Trash2 size={13} />
                                 </button>
@@ -802,22 +919,34 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input
                                   type="text"
-                                  placeholder={t('crons.telegramTokenPlaceholder') || 'Bot Token (e.g. 123456:ABC-DEF...)'}
+                                  placeholder={
+                                    t('crons.telegramTokenPlaceholder') ||
+                                    'Bot Token (e.g. 123456:ABC-DEF...)'
+                                  }
                                   value={wh.token || ''}
                                   onChange={(e) => {
                                     const updated = [...webhooks];
-                                    updated[idx] = { ...wh, token: e.target.value };
+                                    updated[idx] = {
+                                      ...wh,
+                                      token: e.target.value,
+                                    };
                                     setWebhooks(updated);
                                   }}
                                   className="w-full px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#2d251d] bg-light-secondary/40 dark:bg-[#15110d] text-xs text-black dark:text-stone-100 placeholder:text-black/30 dark:placeholder:text-stone-600 focus:outline-none focus:border-[#b8864d]"
                                 />
                                 <input
                                   type="text"
-                                  placeholder={t('crons.telegramChatIdPlaceholder') || 'Chat ID (e.g. -10012345678)'}
+                                  placeholder={
+                                    t('crons.telegramChatIdPlaceholder') ||
+                                    'Chat ID (e.g. -10012345678)'
+                                  }
                                   value={wh.chatId || ''}
                                   onChange={(e) => {
                                     const updated = [...webhooks];
-                                    updated[idx] = { ...wh, chatId: e.target.value };
+                                    updated[idx] = {
+                                      ...wh,
+                                      chatId: e.target.value,
+                                    };
                                     setWebhooks(updated);
                                   }}
                                   className="w-full px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#2d251d] bg-light-secondary/40 dark:bg-[#15110d] text-xs text-black dark:text-stone-100 placeholder:text-black/30 dark:placeholder:text-stone-600 focus:outline-none focus:border-[#b8864d]"
@@ -827,22 +956,34 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input
                                   type="url"
-                                  placeholder={t('crons.webhookUrlPlaceholder') || 'Target URL (https://...)'}
+                                  placeholder={
+                                    t('crons.webhookUrlPlaceholder') ||
+                                    'Target URL (https://...)'
+                                  }
                                   value={wh.url || ''}
                                   onChange={(e) => {
                                     const updated = [...webhooks];
-                                    updated[idx] = { ...wh, url: e.target.value };
+                                    updated[idx] = {
+                                      ...wh,
+                                      url: e.target.value,
+                                    };
                                     setWebhooks(updated);
                                   }}
                                   className="w-full px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#2d251d] bg-light-secondary/40 dark:bg-[#15110d] text-xs text-black dark:text-stone-100 placeholder:text-black/30 dark:placeholder:text-stone-600 focus:outline-none focus:border-[#b8864d]"
                                 />
                                 <input
                                   type="text"
-                                  placeholder={t('crons.secretPlaceholder') || 'Optional HMAC Secret (X-Vane-Signature)'}
+                                  placeholder={
+                                    t('crons.secretPlaceholder') ||
+                                    'Optional HMAC Secret (X-Vane-Signature)'
+                                  }
                                   value={wh.secret || ''}
                                   onChange={(e) => {
                                     const updated = [...webhooks];
-                                    updated[idx] = { ...wh, secret: e.target.value };
+                                    updated[idx] = {
+                                      ...wh,
+                                      secret: e.target.value,
+                                    };
                                     setWebhooks(updated);
                                   }}
                                   className="w-full px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#2d251d] bg-light-secondary/40 dark:bg-[#15110d] text-xs text-black dark:text-stone-100 placeholder:text-black/30 dark:placeholder:text-stone-600 focus:outline-none focus:border-[#b8864d]"
@@ -854,13 +995,18 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                                   type="url"
                                   placeholder={
                                     wh.type === 'discord'
-                                      ? (t('crons.discordWebhookPlaceholder') || 'Discord Webhook URL (https://discord.com/api/webhooks/...)')
-                                      : (t('crons.slackWebhookPlaceholder') || 'Slack Webhook URL (https://hooks.slack.com/services/...)')
+                                      ? t('crons.discordWebhookPlaceholder') ||
+                                        'Discord Webhook URL (https://discord.com/api/webhooks/...)'
+                                      : t('crons.slackWebhookPlaceholder') ||
+                                        'Slack Webhook URL (https://hooks.slack.com/services/...)'
                                   }
                                   value={wh.url || ''}
                                   onChange={(e) => {
                                     const updated = [...webhooks];
-                                    updated[idx] = { ...wh, url: e.target.value };
+                                    updated[idx] = {
+                                      ...wh,
+                                      url: e.target.value,
+                                    };
                                     setWebhooks(updated);
                                   }}
                                   className="w-full px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#2d251d] bg-light-secondary/40 dark:bg-[#15110d] text-xs text-black dark:text-stone-100 placeholder:text-black/30 dark:placeholder:text-stone-600 focus:outline-none focus:border-[#b8864d]"
@@ -878,14 +1024,18 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                     <span className="text-xs text-black/80 dark:text-stone-300">
                       {t('crons.statusToggleLabel') || 'Schedule status:'}{' '}
                       <span className="font-semibold text-[#b8864d]">
-                        {enabled ? t('crons.enabled') || 'Active' : t('crons.disabled') || 'Paused'}
+                        {enabled
+                          ? t('crons.enabled') || 'Active'
+                          : t('crons.disabled') || 'Paused'}
                       </span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setEnabled(!enabled)}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        enabled ? 'bg-[#b8864d]' : 'bg-stone-300 dark:bg-stone-700'
+                        enabled
+                          ? 'bg-[#b8864d]'
+                          : 'bg-stone-300 dark:bg-stone-700'
                       }`}
                     >
                       <span
@@ -912,7 +1062,9 @@ export const CreateEditCronDialog: React.FC<CreateEditCronDialogProps> = ({
                       onClick={handleSave}
                       className="px-5 py-2 text-xs font-medium rounded-xl bg-gradient-to-r from-[#b8864d] to-[#d4a373] text-[#0c0a09] hover:brightness-110 active:scale-95 transition shadow-sm disabled:opacity-50"
                     >
-                      {isSaving ? t('crons.savingLabel') || 'Saving...' : t('common.save') || 'Save'}
+                      {isSaving
+                        ? t('crons.savingLabel') || 'Saving...'
+                        : t('common.save') || 'Save'}
                     </button>
                   </div>
                 </form>

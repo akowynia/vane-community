@@ -154,8 +154,13 @@ class LemonadeProvider extends BaseModelProvider<LemonadeConfig> {
       );
     }
 
-    const trimmed = (this.config.baseURL || 'http://localhost:13305').trim().replace(/\/+$/, '');
-    const normalizedBase = trimmed.endsWith('/v1') || trimmed.endsWith('/api/v1') ? trimmed : `${trimmed}/v1`;
+    const trimmed = (this.config.baseURL || 'http://localhost:13305')
+      .trim()
+      .replace(/\/+$/, '');
+    const normalizedBase =
+      trimmed.endsWith('/v1') || trimmed.endsWith('/api/v1')
+        ? trimmed
+        : `${trimmed}/v1`;
 
     return new LemonadeLLM({
       apiKey: this.config.apiKey || 'not-needed',
@@ -174,8 +179,13 @@ class LemonadeProvider extends BaseModelProvider<LemonadeConfig> {
       );
     }
 
-    const trimmed = (this.config.baseURL || 'http://localhost:13305').trim().replace(/\/+$/, '');
-    const normalizedBase = trimmed.endsWith('/v1') || trimmed.endsWith('/api/v1') ? trimmed : `${trimmed}/v1`;
+    const trimmed = (this.config.baseURL || 'http://localhost:13305')
+      .trim()
+      .replace(/\/+$/, '');
+    const normalizedBase =
+      trimmed.endsWith('/v1') || trimmed.endsWith('/api/v1')
+        ? trimmed
+        : `${trimmed}/v1`;
 
     return new LemonadeEmbedding({
       apiKey: this.config.apiKey || 'not-needed',
@@ -188,7 +198,9 @@ class LemonadeProvider extends BaseModelProvider<LemonadeConfig> {
     if (!raw || typeof raw !== 'object')
       throw new Error('Invalid config provided. Expected object');
     if (!raw.baseURL || typeof raw.baseURL !== 'string')
-      throw new Error('Invalid config provided. Base URL must be provided as a string');
+      throw new Error(
+        'Invalid config provided. Base URL must be provided as a string',
+      );
 
     const trimmed = raw.baseURL.trim();
     try {

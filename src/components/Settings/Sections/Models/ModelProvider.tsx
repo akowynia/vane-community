@@ -140,38 +140,36 @@ const ModelProvider = ({
               <div className="flex flex-row items-center gap-2 text-xs lg:text-xs text-red-500 dark:text-red-400 rounded-lg bg-red-50 dark:bg-red-950/20 px-3 py-2 border border-red-200 dark:border-red-900/30">
                 <AlertCircle size={16} className="shrink-0" />
                 <span className="break-words">
-                  {
-                    chatModels.find((m) => m && m.key === 'error')
-                      ?.name
-                  }
+                  {chatModels.find((m) => m && m.key === 'error')?.name}
                 </span>
               </div>
-            ) : chatModels.filter((m) => m && m.key !== 'error')
-                .length === 0 && !hasError ? (
+            ) : chatModels.filter((m) => m && m.key !== 'error').length === 0 &&
+              !hasError ? (
               <div className="flex flex-col items-center justify-center py-4 px-4 rounded-lg border-2 border-dashed border-light-200 dark:border-dark-200 bg-light-secondary/20 dark:bg-dark-secondary/20">
                 <p className="text-xs text-black/50 dark:text-white/50 text-center">
                   {t('settings.noChatModelsConfigured')}
                 </p>
               </div>
-            ) : chatModels.filter((m) => m && m.key !== 'error')
-                .length > 0 ? (
+            ) : chatModels.filter((m) => m && m.key !== 'error').length > 0 ? (
               <div className="flex flex-row flex-wrap gap-2">
-                {chatModels.map((model, index) => model && model.key ? (
-                  <div
-                    key={`${modelProvider.id}-chat-${model.key}-${index}`}
-                    className="flex flex-row items-center space-x-1.5 text-xs lg:text-xs text-black/70 dark:text-white/70 rounded-lg bg-light-secondary dark:bg-dark-secondary px-3 py-1.5 border border-light-200 dark:border-dark-200"
-                  >
-                    <span>{model.name || model.key}</span>
-                    <button
-                      onClick={() => {
-                        handleModelDelete('chat', model.key);
-                      }}
-                      className="hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                {chatModels.map((model, index) =>
+                  model && model.key ? (
+                    <div
+                      key={`${modelProvider.id}-chat-${model.key}-${index}`}
+                      className="flex flex-row items-center space-x-1.5 text-xs lg:text-xs text-black/70 dark:text-white/70 rounded-lg bg-light-secondary dark:bg-dark-secondary px-3 py-1.5 border border-light-200 dark:border-dark-200"
                     >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ) : null)}
+                      <span>{model.name || model.key}</span>
+                      <button
+                        onClick={() => {
+                          handleModelDelete('chat', model.key);
+                        }}
+                        className="hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ) : null,
+                )}
               </div>
             ) : null}
           </div>
@@ -195,38 +193,37 @@ const ModelProvider = ({
               <div className="flex flex-row items-center gap-2 text-xs lg:text-xs text-red-500 dark:text-red-400 rounded-lg bg-red-50 dark:bg-red-950/20 px-3 py-2 border border-red-200 dark:border-red-900/30">
                 <AlertCircle size={16} className="shrink-0" />
                 <span className="break-words">
-                  {
-                    embeddingModels.find((m) => m && m.key === 'error')
-                      ?.name
-                  }
+                  {embeddingModels.find((m) => m && m.key === 'error')?.name}
                 </span>
               </div>
-            ) : embeddingModels.filter((m) => m && m.key !== 'error')
-                .length === 0 && !hasError ? (
+            ) : embeddingModels.filter((m) => m && m.key !== 'error').length ===
+                0 && !hasError ? (
               <div className="flex flex-col items-center justify-center py-4 px-4 rounded-lg border-2 border-dashed border-light-200 dark:border-dark-200 bg-light-secondary/20 dark:bg-dark-secondary/20">
                 <p className="text-xs text-black/50 dark:text-white/50 text-center">
                   {t('settings.noEmbeddingModelsConfigured')}
                 </p>
               </div>
-            ) : embeddingModels.filter((m) => m && m.key !== 'error')
-                .length > 0 ? (
+            ) : embeddingModels.filter((m) => m && m.key !== 'error').length >
+              0 ? (
               <div className="flex flex-row flex-wrap gap-2">
-                {embeddingModels.map((model, index) => model && model.key ? (
-                  <div
-                    key={`${modelProvider.id}-embedding-${model.key}-${index}`}
-                    className="flex flex-row items-center space-x-1.5 text-xs lg:text-xs text-black/70 dark:text-white/70 rounded-lg bg-light-secondary dark:bg-dark-secondary px-3 py-1.5 border border-light-200 dark:border-dark-200"
-                  >
-                    <span>{model.name || model.key}</span>
-                    <button
-                      onClick={() => {
-                        handleModelDelete('embedding', model.key);
-                      }}
-                      className="hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                {embeddingModels.map((model, index) =>
+                  model && model.key ? (
+                    <div
+                      key={`${modelProvider.id}-embedding-${model.key}-${index}`}
+                      className="flex flex-row items-center space-x-1.5 text-xs lg:text-xs text-black/70 dark:text-white/70 rounded-lg bg-light-secondary dark:bg-dark-secondary px-3 py-1.5 border border-light-200 dark:border-dark-200"
                     >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ) : null)}
+                      <span>{model.name || model.key}</span>
+                      <button
+                        onClick={() => {
+                          handleModelDelete('embedding', model.key);
+                        }}
+                        className="hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ) : null,
+                )}
               </div>
             ) : null}
           </div>

@@ -5,6 +5,7 @@
 Modern reasoning models (such as DeepSeek-R1, QwQ-32b, OpenAI o1/o3, and Claude models with Extended Thinking) generate internal step-by-step thinking processes (Chain-of-Thought / CoT) prior to synthesizing their final answer.
 
 Depending on the inference engine, API provider, and transport protocol, these internal thoughts may be delivered through:
+
 - Specialized SSE delta fields (e.g. `reasoning_content`, `reasoning`, `thinking`, or `thinking_delta`),
 - Explicit markdown delimiter tags (e.g. `<think>...</think>`, `<thought>...</thought>`, `<thinking>...</thinking>`),
 - Native model token streams.
@@ -24,7 +25,7 @@ flowchart TD
     C --> D["Interactive Chat (`useChat` & `ThinkBox`)"]
     C --> E["Search API (`/api/search`)"]
     C --> F["Scratchpad Copilot Chat"]
-    
+
     D -->|Renders collapsible process pill| G["Interactive Thinking Process Box"]
     E -->|Strips think tags from message & extracts reasoning field| H["Clean Synthesis + Reasoning Payload"]
     H --> I["Batch Search Workspace (`BatchQueryItem`)"]
@@ -62,10 +63,12 @@ Every provider implementation guarantees that internal reasoning is never emitte
 ## 4. Normalization Across Alternative Tags
 
 Different model families use alternative naming conventions. The frontend and utility layers automatically normalize all variations to canonical `<think>`:
+
 - `<thought>...</thought>` → `<think>...</think>`
 - `<thinking>...</thinking>` → `<think>...</think>`
 
 This normalization is applied across:
+
 - Interactive chat block processing,
 - Markdown-to-print and PDF conversion utilities,
 - JSON sanitization and repair parsers,
@@ -92,4 +95,3 @@ Batch Search runs high-throughput conceptual queries for bulk document compilati
 - **Anti-ReDoS Sanitation**: All delimiter matching uses non-greedy expressions without catastrophic backtracking vulnerabilities.
 - **Safety Against Prompt Injection**: Separating internal reasoning from user-facing notes prevents injected reasoning patterns from being displayed as synthesized findings.
 - **Malformed Tag Tolerance**: If a model emits unmatched tags (e.g. an unclosed opening tag due to context truncation), parsers automatically balance the tags to avoid breaking surrounding HTML/Markdown layouts.
-

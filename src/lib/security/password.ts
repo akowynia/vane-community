@@ -22,12 +22,17 @@ export function hashPassword(password: string): string {
   }
 
   const salt = crypto.randomBytes(16).toString('hex');
-  const derivedKey = crypto.scryptSync(password, salt, SCRYPT_CONFIG.keyLength, {
-    N: SCRYPT_CONFIG.N,
-    r: SCRYPT_CONFIG.r,
-    p: SCRYPT_CONFIG.p,
-    maxmem: SCRYPT_CONFIG.maxmem,
-  });
+  const derivedKey = crypto.scryptSync(
+    password,
+    salt,
+    SCRYPT_CONFIG.keyLength,
+    {
+      N: SCRYPT_CONFIG.N,
+      r: SCRYPT_CONFIG.r,
+      p: SCRYPT_CONFIG.p,
+      maxmem: SCRYPT_CONFIG.maxmem,
+    },
+  );
 
   return `scrypt$N=${SCRYPT_CONFIG.N},r=${SCRYPT_CONFIG.r},p=${SCRYPT_CONFIG.p}$${salt}$${derivedKey.toString('hex')}`;
 }
@@ -35,8 +40,16 @@ export function hashPassword(password: string): string {
 /**
  * Verify password against stored scrypt hash using constant-time comparison
  */
-export function verifyPassword(password?: string, storedHash?: string): boolean {
-  if (!password || !storedHash || typeof password !== 'string' || typeof storedHash !== 'string') {
+export function verifyPassword(
+  password?: string,
+  storedHash?: string,
+): boolean {
+  if (
+    !password ||
+    !storedHash ||
+    typeof password !== 'string' ||
+    typeof storedHash !== 'string'
+  ) {
     return false;
   }
 
@@ -64,12 +77,17 @@ export function verifyPassword(password?: string, storedHash?: string): boolean 
     const p = params.p || SCRYPT_CONFIG.p;
 
     const expectedBuffer = Buffer.from(expectedHashHex, 'hex');
-    const derivedKey = crypto.scryptSync(password, salt, expectedBuffer.length, {
-      N,
-      r,
-      p,
-      maxmem: SCRYPT_CONFIG.maxmem,
-    });
+    const derivedKey = crypto.scryptSync(
+      password,
+      salt,
+      expectedBuffer.length,
+      {
+        N,
+        r,
+        p,
+        maxmem: SCRYPT_CONFIG.maxmem,
+      },
+    );
 
     if (derivedKey.length !== expectedBuffer.length) {
       return false;

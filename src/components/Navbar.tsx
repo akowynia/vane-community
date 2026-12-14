@@ -1,4 +1,13 @@
-import { Clock, Edit, Share, Trash, FileText, FileDown, Layers, Files } from 'lucide-react';
+import {
+  Clock,
+  Edit,
+  Share,
+  Trash,
+  FileText,
+  FileDown,
+  Layers,
+  Files,
+} from 'lucide-react';
 import { Message } from './ChatWindow';
 import { useEffect, useState, Fragment } from 'react';
 import { formatTimeDifference } from '@/lib/utils';
@@ -251,7 +260,9 @@ const exportAsMarkdown = (
     if (section.message.responseBlocks.length > 0) {
       let rawText = section.parsedTextBlocks.join('\n\n');
       // Clean think tags (<think>, <thought>, <thinking>)
-      rawText = rawText.replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '').trim();
+      rawText = rawText
+        .replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '')
+        .trim();
       // Clean citation tags with arbitrary attributes to [NUM](URL) or [NUM]
       rawText = rawText.replace(
         /<citation\b([^>]*)>([\s\S]*?)<\/citation>/gi,
@@ -363,8 +374,7 @@ const Navbar = () => {
   const hasUsableFlashcardContent =
     !loading &&
     sections.some(
-      (s) =>
-        s.message.status !== 'answering' && s.parsedTextBlocks.length > 0,
+      (s) => s.message.status !== 'answering' && s.parsedTextBlocks.length > 0,
     );
   const { t, locale } = useTranslation();
   const router = useRouter();
@@ -435,8 +445,13 @@ const Navbar = () => {
                 title={t('waypoints.backToWaypoints') || 'Back to waypoints'}
                 className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#b8864d] hover:brightness-125 transition mb-0.5 bg-[#b8864d]/10 border border-[#b8864d]/30 px-2.5 py-0.5 rounded-full"
               >
-                <WaypointIcon name={waypointInfo?.icon || 'Waypoints'} size={11} />
-                <span className="truncate max-w-[180px]">{waypointInfo?.name || 'Waypoint'}</span>
+                <WaypointIcon
+                  name={waypointInfo?.icon || 'Waypoints'}
+                  size={11}
+                />
+                <span className="truncate max-w-[180px]">
+                  {waypointInfo?.name || 'Waypoint'}
+                </span>
               </Link>
             )}
             <h1 className="text-center text-sm font-medium text-black/80 dark:text-white/90 truncate max-w-full">

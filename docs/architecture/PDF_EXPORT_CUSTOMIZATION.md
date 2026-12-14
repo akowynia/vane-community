@@ -37,6 +37,7 @@ Users can configure how generated PDF documents look through the application set
 ### White-label & Branding Control
 
 In addition to visual style variants, users have explicit control over brand visibility via the independent branding toggle:
+
 - When enabled, official brand marks and attribution are included in supported styles.
 - When disabled, all logos, badges, and attribution text are omitted across all document styles, producing completely neutral white-label documents.
 
@@ -45,14 +46,18 @@ In addition to visual style variants, users have explicit control over brand vis
 ## 2. Technical Architecture
 
 ### Dynamic Stylesheet Generation
+
 The print engine dynamically generates dedicated CSS print stylesheets tailored to the active variant:
+
 - Page geometry (`@page`) configured for standard portrait printing with calibrated margins.
 - Media print rules ensuring crisp high-contrast printing, forced background color rendering, and elimination of non-print UI artifacts.
 - Intelligent break avoidance (`break-inside: avoid` and `break-after: avoid`) applied to code blocks, tables, diagrams, callouts, and message headers to prevent awkward page splits.
 - Variant-specific token injection for fonts, accent colors, container borders, and telemetry badges.
 
 ### Multi-turn Chat & Scratchpad Synthesis
+
 Both multi-turn chat exports and single-note Scratchpad exports utilize the unified styling pipeline:
+
 - Markdown inline formatting (bold, italic, links, inline code, and citation references).
 - Semantic rendering for GitHub-style alert callouts (Note, Tip, Warning, Important, Caution) with crisp SVG icons.
 - Syntax-highlighted code blocks with language indicators.
@@ -60,7 +65,9 @@ Both multi-turn chat exports and single-note Scratchpad exports utilize the unif
 - Automatic bibliography compilation with source numbering, domain chips, and quoted snippets.
 
 ### Settings Integration & Visual Previews
+
 The configuration options are integrated seamlessly into the application preferences:
+
 - **Style Variant Selector**: An interactive visual card grid displaying live miniature page mockups for each variant (header accents, user query bubbles, and typography previews) alongside dropdown selection.
 - **Branding Switch**: A reactive toggle switch allowing users to enable or disable brand elements with immediate persistence.
 - **Client Configuration Sync**: Settings are persisted to client storage and automatically reflected across chat export and Scratchpad print actions.
@@ -70,6 +77,7 @@ The configuration options are integrated seamlessly into the application prefere
 ## 3. Localization (i18n)
 
 All configuration options, descriptions, variant names, badges, and document labels are fully localized across all twelve supported interface languages:
+
 - English
 - Polish
 - German
@@ -82,4 +90,3 @@ All configuration options, descriptions, variant names, badges, and document lab
 - Chinese
 - Japanese
 - Korean
-

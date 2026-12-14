@@ -34,11 +34,15 @@ export async function GET(req: NextRequest) {
           { status: 404 },
         );
       }
-      if (!canViewQueueProvider(user, instanceMode, state.providerId, state.providerType)) {
-        return NextResponse.json(
-          { error: 'Forbidden' },
-          { status: 403 },
-        );
+      if (
+        !canViewQueueProvider(
+          user,
+          instanceMode,
+          state.providerId,
+          state.providerType,
+        )
+      ) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       return NextResponse.json({
         queue: sanitizeQueueStateForUser(state, user, instanceMode),
@@ -62,11 +66,14 @@ export async function POST(req: NextRequest) {
   try {
     const user = await resolveRequestUser(req);
     const instanceMode = configManager.getConfig('instanceMode', 'single');
-    const isAdmin = user?.role === 'admin' || (instanceMode === 'single' && !user);
+    const isAdmin =
+      user?.role === 'admin' || (instanceMode === 'single' && !user);
 
     if (!isAdmin) {
       return NextResponse.json(
-        { error: 'Administrator permissions required to change queue settings' },
+        {
+          error: 'Administrator permissions required to change queue settings',
+        },
         { status: 403 },
       );
     }
@@ -76,7 +83,10 @@ export async function POST(req: NextRequest) {
 
     if (!providerId || typeof enabled !== 'boolean') {
       return NextResponse.json(
-        { error: 'Missing required parameters: providerId (string), enabled (boolean)' },
+        {
+          error:
+            'Missing required parameters: providerId (string), enabled (boolean)',
+        },
         { status: 400 },
       );
     }

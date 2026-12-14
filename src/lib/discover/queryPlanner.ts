@@ -186,7 +186,9 @@ export const extractDeterministicPlan = (
 
   if (
     wordCount <= 4 &&
-    !normalizeTokenForMatch(trimmedCore).includes(normalizeTokenForMatch(suffix))
+    !normalizeTokenForMatch(trimmedCore).includes(
+      normalizeTokenForMatch(suffix),
+    )
   ) {
     queries.push(sanitizeQueryString(`${trimmedCore} ${suffix}`, 120));
   }

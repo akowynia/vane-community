@@ -8,7 +8,10 @@ import {
   PdfExportStyle,
   PrintSourceItem,
 } from '@/lib/utils/printExport';
-import { getPdfExportStyle, getPdfShowBranding } from '@/lib/config/clientRegistry';
+import {
+  getPdfExportStyle,
+  getPdfShowBranding,
+} from '@/lib/config/clientRegistry';
 
 export interface BulkExportItem {
   id: string;
@@ -77,7 +80,10 @@ export function cleanExportText(text: string): string {
 /**
  * Strips or formats citation tags.
  */
-export function processCitations(text: string, includeSources: boolean): string {
+export function processCitations(
+  text: string,
+  includeSources: boolean,
+): string {
   if (!text) return '';
   if (!includeSources) {
     return text.replace(/<citation\b[^>]*>([\s\S]*?)<\/citation>/gi, '').trim();
@@ -114,10 +120,14 @@ function toPrintSourceItems(
 /**
  * Fetches full chat conversation history for multiple chat IDs.
  */
-export async function fetchFullChatsForExport(chatIds: string[]): Promise<BulkExportItem[]> {
+export async function fetchFullChatsForExport(
+  chatIds: string[],
+): Promise<BulkExportItem[]> {
   const items: BulkExportItem[] = [];
 
-  const fetchSingleChat = async (id: string): Promise<BulkExportItem | null> => {
+  const fetchSingleChat = async (
+    id: string,
+  ): Promise<BulkExportItem | null> => {
     try {
       const res = await fetch(`/api/chats/${id}`, {
         method: 'GET',
@@ -129,7 +139,11 @@ export async function fetchFullChatsForExport(chatIds: string[]): Promise<BulkEx
       const messages: any[] = Array.isArray(data.messages) ? data.messages : [];
 
       let conversationContent = '';
-      const aggregatedSources: Array<{ title?: string; url?: string; snippet?: string }> = [];
+      const aggregatedSources: Array<{
+        title?: string;
+        url?: string;
+        snippet?: string;
+      }> = [];
 
       messages.forEach((msg, idx) => {
         const query = (msg.query || '').trim();
@@ -142,7 +156,8 @@ export async function fetchFullChatsForExport(chatIds: string[]): Promise<BulkEx
             } else if (block.type === 'source' && Array.isArray(block.data)) {
               block.data.forEach((s: any) => {
                 const url = s?.metadata?.url || '';
-                const title = s?.metadata?.title || s?.metadata?.fileName || url;
+                const title =
+                  s?.metadata?.title || s?.metadata?.fileName || url;
                 const snippet = s?.pageContent || s?.metadata?.snippet || '';
                 if (url || title) {
                   aggregatedSources.push({ title, url, snippet });
@@ -165,13 +180,16 @@ export async function fetchFullChatsForExport(chatIds: string[]): Promise<BulkEx
 
       // Deduplicate sources by URL
       const uniqueSources = aggregatedSources.filter(
-        (src, sIdx, arr) => arr.findIndex((x) => x.url && x.url === src.url) === sIdx,
+        (src, sIdx, arr) =>
+          arr.findIndex((x) => x.url && x.url === src.url) === sIdx,
       );
 
       return {
         id: chat.id || id,
         title: chat.title || messages[0]?.query || 'Chat Conversation',
-        date: chat.createdAt ? new Date(chat.createdAt).toLocaleString() : undefined,
+        date: chat.createdAt
+          ? new Date(chat.createdAt).toLocaleString()
+          : undefined,
         subtitle: `Model: ${chat.focusMode || 'General'} • Messages: ${messages.length}`,
         content: conversationContent || '*(No messages recorded)*',
         sources: uniqueSources,
@@ -199,10 +217,14 @@ export async function fetchFullChatsForExport(chatIds: string[]): Promise<BulkEx
 /**
  * Fetches full scratchpad notes (content and sources) for multiple scratchpad IDs.
  */
-export async function fetchFullScratchpadsForExport(scratchpadIds: string[]): Promise<BulkExportItem[]> {
+export async function fetchFullScratchpadsForExport(
+  scratchpadIds: string[],
+): Promise<BulkExportItem[]> {
   const items: BulkExportItem[] = [];
 
-  const fetchSingleNote = async (id: string): Promise<BulkExportItem | null> => {
+  const fetchSingleNote = async (
+    id: string,
+  ): Promise<BulkExportItem | null> => {
     try {
       const res = await fetch(`/api/scratchpad/${id}`, {
         method: 'GET',
@@ -222,18 +244,24 @@ export async function fetchFullScratchpadsForExport(scratchpadIds: string[]): Pr
         parsedSources = [];
       }
 
-      const sourcesList = (Array.isArray(parsedSources) ? parsedSources : []).map(
-        (s: any, idx: number) => ({
-          title: s?.metadata?.title || s?.metadata?.fileName || s?.title || `Source ${idx + 1}`,
-          url: s?.metadata?.url || s?.url || '',
-          snippet: s?.pageContent || s?.metadata?.snippet || s?.snippet || '',
-        }),
-      );
+      const sourcesList = (
+        Array.isArray(parsedSources) ? parsedSources : []
+      ).map((s: any, idx: number) => ({
+        title:
+          s?.metadata?.title ||
+          s?.metadata?.fileName ||
+          s?.title ||
+          `Source ${idx + 1}`,
+        url: s?.metadata?.url || s?.url || '',
+        snippet: s?.pageContent || s?.metadata?.snippet || s?.snippet || '',
+      }));
 
       return {
         id: item.id || id,
         title: item.title || 'Untitled Note',
-        date: item.updatedAt ? new Date(item.updatedAt).toLocaleString() : undefined,
+        date: item.updatedAt
+          ? new Date(item.updatedAt).toLocaleString()
+          : undefined,
         subtitle: `Type: ${item.type || 'note'}`,
         content: item.content || '',
         sources: sourcesList,
@@ -260,7 +288,9 @@ export async function fetchFullScratchpadsForExport(scratchpadIds: string[]): Pr
 /**
  * Orchestrates bulk export across DOCX, PDF, Markdown, TXT, HTML, and JSON formats.
  */
-export async function executeBulkExport(options: BulkExportOptions): Promise<boolean> {
+export async function executeBulkExport(
+  options: BulkExportOptions,
+): Promise<boolean> {
   const {
     documentTitle,
     items,
@@ -285,7 +315,9 @@ export async function executeBulkExport(options: BulkExportOptions): Promise<boo
     for (let idx = 0; idx < items.length; idx++) {
       const item = items[idx];
       const itemPrefix = String(idx + 1).padStart(2, '0');
-      const itemBaseName = sanitizeFilename(`${itemPrefix}_${item.title || 'item'}`);
+      const itemBaseName = sanitizeFilename(
+        `${itemPrefix}_${item.title || 'item'}`,
+      );
 
       if (format === 'docx') {
         const docxBlob = await generateDocxBlob({
@@ -336,7 +368,9 @@ export async function executeBulkExport(options: BulkExportOptions): Promise<boo
         const html = await buildNotePrintDocumentHtml({
           title: item.title,
           content: processCitations(item.content, includeSources),
-          sources: includeSources ? toPrintSourceItems(item.sources) : undefined,
+          sources: includeSources
+            ? toPrintSourceItems(item.sources)
+            : undefined,
           includeSources,
           locale,
           sourcesHeading: 'Sources and References',
@@ -396,7 +430,9 @@ export async function executeBulkExport(options: BulkExportOptions): Promise<boo
         sec += processCitations(item.content, includeSources);
         return sec;
       })
-      .join('\n\n<div style="page-break-before: always; break-before: page;"></div>\n\n');
+      .join(
+        '\n\n<div style="page-break-before: always; break-before: page;"></div>\n\n',
+      );
 
     // Aggregate sources for the print document
     const allSources = includeSources
@@ -498,7 +534,9 @@ export async function executeBulkExport(options: BulkExportOptions): Promise<boo
         sec += processCitations(item.content, includeSources);
         return sec;
       })
-      .join('\n\n<hr style="margin: 3rem 0; border: none; border-top: 1px solid #e0d9d0;" />\n\n');
+      .join(
+        '\n\n<hr style="margin: 3rem 0; border: none; border-top: 1px solid #e0d9d0;" />\n\n',
+      );
 
     const allSources = includeSources
       ? toPrintSourceItems(items.flatMap((i) => i.sources || []))

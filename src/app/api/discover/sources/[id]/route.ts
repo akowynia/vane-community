@@ -41,10 +41,7 @@ export const PATCH = async (
       'discover_source_mutate',
     );
     if (!rate.allowed) {
-      return Response.json(
-        { message: 'Too many requests.' },
-        { status: 429 },
-      );
+      return Response.json({ message: 'Too many requests.' }, { status: 429 });
     }
 
     const existing = await db.query.discoverCustomSources.findFirst({
@@ -62,7 +59,10 @@ export const PATCH = async (
     const body = await req.json();
     const parsed = updateSourceSchema.safeParse(body);
     if (!parsed.success) {
-      return Response.json({ message: 'Invalid update payload.' }, { status: 400 });
+      return Response.json(
+        { message: 'Invalid update payload.' },
+        { status: 400 },
+      );
     }
 
     const nextCountry =

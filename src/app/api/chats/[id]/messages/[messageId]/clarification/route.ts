@@ -52,22 +52,33 @@ export const PATCH = async (
     const parsed = resolveSchema.safeParse(body);
     if (!parsed.success) {
       return Response.json(
-        { message: 'Invalid clarification payload', errors: parsed.error.issues },
+        {
+          message: 'Invalid clarification payload',
+          errors: parsed.error.issues,
+        },
         { status: 400 },
       );
     }
 
     const msg = await db.query.messages.findFirst({
-      where: and(eq(messages.chatId, chatId), eq(messages.messageId, messageId)),
+      where: and(
+        eq(messages.chatId, chatId),
+        eq(messages.messageId, messageId),
+      ),
     });
 
     if (!msg) {
       return Response.json({ message: 'Message not found.' }, { status: 404 });
     }
 
-    const blocks = Array.isArray(msg.responseBlocks) ? [...msg.responseBlocks] : [];
+    const blocks = Array.isArray(msg.responseBlocks)
+      ? [...msg.responseBlocks]
+      : [];
     const updatedBlocks = blocks.map((b: any) => {
-      if (b?.type === 'clarification' && b.data?.id === parsed.data.clarificationId) {
+      if (
+        b?.type === 'clarification' &&
+        b.data?.id === parsed.data.clarificationId
+      ) {
         return {
           ...b,
           data: {
@@ -84,7 +95,9 @@ export const PATCH = async (
     await db
       .update(messages)
       .set({ responseBlocks: updatedBlocks })
-      .where(and(eq(messages.chatId, chatId), eq(messages.messageId, messageId)))
+      .where(
+        and(eq(messages.chatId, chatId), eq(messages.messageId, messageId)),
+      )
       .execute();
 
     return Response.json({ success: true }, { status: 200 });

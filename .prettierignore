@@ -4,6 +4,9 @@ node_modules
 # Ignore all files in the .next directory (Next.js build output)
 .next
 
+# Ignore the Next.js generated TypeScript environment file
+next-env.d.ts
+
 # Ignore all files in the .out directory (TypeScript build output)
 .out
 
@@ -21,8 +24,6 @@ dist
 dist-desktop
 .desktop-stage
 .desktop-cache
-dist-desktop
-.desktop-stage
 
 # Ignore all files in the build directory (build output)
 build

@@ -24,9 +24,9 @@
    - **No 403 errors in Docker**: as long as configuration isn't complete (`!setupComplete`), the app always serves the Setup Wizard.
    - **Language selector in the top-right corner**: from the very first second, the user can pick their language (PL, EN, DE, FR, ES, etc.), and the entire app and wizard immediately switch dictionaries.
    - **Step 1 (Mode & Network)**: a simple choice:
-     - *Just me (Single-User)*: no passwords on localhost, instant progression.
-     - *Multiple users (Multi-User)*: an inline expansion of the admin-account form and guest policy.
-     - A network-exposure toggle (*Ollama style*): in Single-User mode, enabling it inline asks for an administrator password.
+     - _Just me (Single-User)_: no passwords on localhost, instant progression.
+     - _Multiple users (Multi-User)_: an inline expansion of the admin-account form and guest policy.
+     - A network-exposure toggle (_Ollama style_): in Single-User mode, enabling it inline asks for an administrator password.
    - **Step 2 (Connections)**: adding providers (including the new **Ollama Cloud** category), the AES-256-GCM vault, and dynamic model fetching.
    - **Step 3 (Models)**: model selection and launch.
 
@@ -49,9 +49,11 @@ export const users = sqliteTable('users', {
   displayName: text('display_name'),
   role: text('role').notNull().default('member'), // 'admin' | 'member'
   status: text('status').notNull().default('active'),
-  allowedProviders: text('allowed_providers', { mode: 'json' }).$type<string[]>(),
+  allowedProviders: text('allowed_providers', { mode: 'json' }).$type<
+    string[]
+  >(),
   allowedModels: text('allowed_models', { mode: 'json' }).$type<string[]>(),
-  tokenLimit5h: integer('token_limit_5h'),         // NEW: 5-hour limit
+  tokenLimit5h: integer('token_limit_5h'), // NEW: 5-hour limit
   tokenLimitWeekly: integer('token_limit_weekly'), // NEW: weekly limit
   tokenLimitPerDay: integer('token_limit_per_day'),
   tokenLimitPerMonth: integer('token_limit_per_month'),
@@ -72,6 +74,7 @@ export const modelStats = sqliteTable('model_stats', {
 ## 3. Time-window Limit Calculation (RBAC)
 
 In `src/lib/security/rbac.ts`:
+
 - `checkTokenUsage(user)` computes:
   1. `tokensLast5h`: the sum of `totalTokens` from `modelStats` where `createdAt >= now - 5 hours` for the given user/guest.
   2. `tokensWeekly`: the sum of `totalTokens` from `modelStats` where `createdAt >= now - 7 days`.
@@ -179,7 +182,7 @@ In `src/lib/security/rbac.ts`:
 
 1. **Root cause**:
    - **Missing `userId` column in the SQLite `chats` table**:
-     In `migrate.ts`, the statement `ALTER TABLE chats ADD COLUMN userId TEXT;` ran *before* the Drizzle migration loop. On a fresh container start, the `chats` table did not yet exist at that point, so the statement failed with an error that was silently swallowed by `catch(e) {}`. The migrations then created the `chats` table without a `userId` column.
+     In `migrate.ts`, the statement `ALTER TABLE chats ADD COLUMN userId TEXT;` ran _before_ the Drizzle migration loop. On a fresh container start, the `chats` table did not yet exist at that point, so the statement failed with an error that was silently swallowed by `catch(e) {}`. The migrations then created the `chats` table without a `userId` column.
      As a result, every Drizzle ORM query against the `chats` table (`db.query.chats.findMany()`, `findFirst()`, `insert()`) threw `SqliteError: no such column: chats.userId`, causing a 500 status from `/api/chats` in both Solo and Multi-User mode, and chats were not being saved to the database at all.
    - **`resolveRequestUser` called on a plain `Request` object**:
      In `rbac.ts`, the `resolveRequestUser` function referenced `req.cookies.get('vane_session')` directly. In route handlers that accept a plain `Request` instead of `NextRequest`, the `cookies` object was `undefined`, throwing a `TypeError`.

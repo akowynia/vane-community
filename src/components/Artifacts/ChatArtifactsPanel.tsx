@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Files,
   FileText,
@@ -258,7 +264,9 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
         setActiveArtifactId(data.artifact.id);
       }
       setViewMode('preview');
-      toast.success(t('artifacts.importedSuccess') || 'File imported as artifact');
+      toast.success(
+        t('artifacts.importedSuccess') || 'File imported as artifact',
+      );
     } catch (err: any) {
       toast.error(err?.message || 'Failed to import file');
     } finally {
@@ -465,7 +473,9 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
             type="button"
             disabled={isAiGenerating || !chatId || importing}
             onClick={() => fileInputRef.current?.click()}
-            title={t('artifacts.importFile') || 'Import File (.docx, .csv, .md...)'}
+            title={
+              t('artifacts.importFile') || 'Import File (.docx, .csv, .md...)'
+            }
             className="p-1.5 rounded-lg text-black/70 dark:text-stone-300 hover:bg-light-200 dark:hover:bg-[#221c16] hover:text-[#b8864d] disabled:opacity-40 transition"
           >
             {importing ? (
@@ -650,9 +660,7 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
                   )}
                 >
                   <Pencil className="w-3 h-3 shrink-0" />
-                  <span className="truncate">
-                    {t('common.edit') || 'Edit'}
-                  </span>
+                  <span className="truncate">{t('common.edit') || 'Edit'}</span>
                 </button>
                 <button
                   type="button"
@@ -888,7 +896,9 @@ export const ChatArtifactsPanel: React.FC<{ mobileDrawer?: boolean }> = ({
                                   className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold bg-[#b8864d]/15 text-[#b8864d] hover:bg-[#b8864d]/25 disabled:opacity-40"
                                 >
                                   <RotateCcw className="w-3 h-3" />
-                                  <span>{t('artifacts.restore') || 'Restore'}</span>
+                                  <span>
+                                    {t('artifacts.restore') || 'Restore'}
+                                  </span>
                                 </button>
                               )}
                             </div>

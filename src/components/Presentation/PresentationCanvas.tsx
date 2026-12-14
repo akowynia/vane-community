@@ -176,7 +176,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
 }) => {
   const { t, locale } = useTranslation();
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
-  const [viewMode, setViewMode] = useState<'slides' | 'markdown' | 'split'>('slides');
+  const [viewMode, setViewMode] = useState<'slides' | 'markdown' | 'split'>(
+    'slides',
+  );
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showSpeakerNotes, setShowSpeakerNotes] = useState(false);
   const [showFilmstrip] = useState(true);
@@ -220,14 +222,22 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
     }
 
     return parseSlidesFromMarkdown(remappedContent, {
-      fallbackTitle: title || t('presentation.newPresentation') || 'Presentation',
-      slideLabelTemplate: t('presentation.slideNumberLabel') || 'Slide {number}',
-      fallbackTopicTemplate: t('presentation.topicNumberFallback') || 'Topic {number}',
-      fallbackIntroTitle: t('presentation.introductionFallback') || 'Introduction',
-      fallbackMetricTitle: t('presentation.visualMetricsFallback') || 'Key Metrics',
-      fallbackCardsTitle: t('presentation.cardsFallbackTitle') || 'Key Concepts',
-      fallbackProcessTitle: t('presentation.visualProcessFallback') || 'Process Flow',
-      fallbackComparisonTitle: t('presentation.visualComparisonFallback') || 'Comparison',
+      fallbackTitle:
+        title || t('presentation.newPresentation') || 'Presentation',
+      slideLabelTemplate:
+        t('presentation.slideNumberLabel') || 'Slide {number}',
+      fallbackTopicTemplate:
+        t('presentation.topicNumberFallback') || 'Topic {number}',
+      fallbackIntroTitle:
+        t('presentation.introductionFallback') || 'Introduction',
+      fallbackMetricTitle:
+        t('presentation.visualMetricsFallback') || 'Key Metrics',
+      fallbackCardsTitle:
+        t('presentation.cardsFallbackTitle') || 'Key Concepts',
+      fallbackProcessTitle:
+        t('presentation.visualProcessFallback') || 'Process Flow',
+      fallbackComparisonTitle:
+        t('presentation.visualComparisonFallback') || 'Comparison',
     });
   }, [remappedContent, title, t]);
 
@@ -294,11 +304,13 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
         includeSpeakerNotes: true,
         includeSources: true,
         labels: {
-          coverBadge: t('presentation.pptxCoverBadge') || 'PRESENTATION • VANE AI',
+          coverBadge:
+            t('presentation.pptxCoverBadge') || 'PRESENTATION • VANE AI',
           slidesLabel: t('presentation.slideCountSuffix') || 'slides',
           slidePrefix: t('presentation.pptxSlidePrefix') || 'SLIDE',
           sourcesPrefix: t('presentation.pptxSourcesPrefix') || 'Sources:',
-          diagramTitle: t('presentation.pptxDiagramTitle') || 'ARCHITECTURE & FLOW',
+          diagramTitle:
+            t('presentation.pptxDiagramTitle') || 'ARCHITECTURE & FLOW',
           bibliographyTitle:
             t('presentation.pptxBibliographyTitle') ||
             'BIBLIOGRAPHY AND RESEARCH SOURCES',
@@ -320,7 +332,8 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
               t('presentation.pptxExportErrorWithMessage') ||
               'Error generating the PPTX file: {message}'
             ).replace('{message}', errMsg)
-          : t('presentation.pptxExportError') || 'Error generating the PPTX file.',
+          : t('presentation.pptxExportError') ||
+              'Error generating the PPTX file.',
       );
     } finally {
       setIsExportingPptx(false);
@@ -356,7 +369,11 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
     const targetIdx =
       direction === 'left' ? activeSlideIndex - 1 : activeSlideIndex + 1;
     if (targetIdx < 0 || targetIdx >= slides.length) return;
-    const nextContent = moveSlideInMarkdown(content, activeSlideIndex, direction);
+    const nextContent = moveSlideInMarkdown(
+      content,
+      activeSlideIndex,
+      direction,
+    );
     onChangeContent(nextContent);
     setActiveSlideIndex(targetIdx);
   };
@@ -391,7 +408,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           component: ({ href, children, ...props }: any) => {
             const safeHref = sanitizeExternalUrl(href);
             if (!safeHref) {
-              return <span className="underline decoration-dotted">{children}</span>;
+              return (
+                <span className="underline decoration-dotted">{children}</span>
+              );
             }
             return (
               <a
@@ -429,7 +448,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
         },
         strong: {
           props: {
-            className: isLight ? 'font-bold text-slate-950' : 'font-bold text-white',
+            className: isLight
+              ? 'font-bold text-slate-950'
+              : 'font-bold text-white',
           },
         },
         table: {
@@ -441,7 +462,10 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
                   : 'border-white/10 bg-black/25'
               }`}
             >
-              <table className="w-full border-collapse text-left text-xs sm:text-sm" {...props}>
+              <table
+                className="w-full border-collapse text-left text-xs sm:text-sm"
+                {...props}
+              >
                 {children}
               </table>
             </div>
@@ -487,7 +511,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           component: ({ children, ...props }: any) => (
             <td
               className={`px-3 py-2 border-r last:border-r-0 align-top ${
-                isLight ? 'border-slate-200/70 text-slate-700' : 'border-white/10 text-stone-200'
+                isLight
+                  ? 'border-slate-200/70 text-slate-700'
+                  : 'border-white/10 text-stone-200'
               }`}
               {...props}
             >
@@ -580,7 +606,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
             {slide.title}
           </h2>
           {slide.subtitle && (
-            <p className={`text-sm sm:text-lg lg:text-xl font-medium max-w-3xl mb-5 ${activeThemeStyle.subtitleClass}`}>
+            <p
+              className={`text-sm sm:text-lg lg:text-xl font-medium max-w-3xl mb-5 ${activeThemeStyle.subtitleClass}`}
+            >
               {slide.subtitle}
             </p>
           )}
@@ -589,7 +617,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
               {renderMarkdownBlock(slide.bodyMarkdown)}
             </div>
           )}
-          {hasVisualLayer && <div className="w-full mt-4">{renderChartsAndVisuals(slide)}</div>}
+          {hasVisualLayer && (
+            <div className="w-full mt-4">{renderChartsAndVisuals(slide)}</div>
+          )}
         </div>
       );
     }
@@ -647,7 +677,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           }) || 'Clarifying requirements...'
         );
       case 'planning':
-        return t('presentation.generatingPlan') || 'Building presentation outline...';
+        return (
+          t('presentation.generatingPlan') || 'Building presentation outline...'
+        );
       case 'researching':
         return (
           t('presentation.progressResearching') ||
@@ -666,7 +698,10 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           'Generating slides ({current}/{total})...'
         )
           .replace('{current}', String(generationProgress.current || 1))
-          .replace('{total}', String(generationProgress.total || slides.length));
+          .replace(
+            '{total}',
+            String(generationProgress.total || slides.length),
+          );
       case 'validating':
         return (
           t('presentation.progressValidating') ||
@@ -678,7 +713,10 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
           'Updating slide {current} of {total}...'
         )
           .replace('{current}', String(generationProgress.current || 1))
-          .replace('{total}', String(generationProgress.total || slides.length));
+          .replace(
+            '{total}',
+            String(generationProgress.total || slides.length),
+          );
       default:
         return t('presentation.generatingSlides') || 'Generating slides...';
     }
@@ -757,7 +795,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
             type="button"
             disabled={activeSlideIndex === slides.length - 1}
             onClick={() =>
-              setActiveSlideIndex((prev) => Math.min(prev + 1, slides.length - 1))
+              setActiveSlideIndex((prev) =>
+                Math.min(prev + 1, slides.length - 1),
+              )
             }
             className="p-1.5 rounded-lg text-stone-400 hover:text-amber-500 hover:bg-black/5 dark:hover:bg-white/5 transition disabled:opacity-30"
             title={t('presentation.nextSlide') || 'Next slide'}
@@ -782,7 +822,11 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
                 className="bg-transparent text-xs font-medium text-stone-700 dark:text-stone-200 focus:outline-none cursor-pointer"
               >
                 {Object.entries(THEME_STYLES).map(([id, cfg]) => (
-                  <option key={id} value={id} className="bg-stone-900 text-stone-100">
+                  <option
+                    key={id}
+                    value={id}
+                    className="bg-stone-900 text-stone-100"
+                  >
                     {t(`presentation.${cfg.labelKey}`) || cfg.defaultLabel}
                   </option>
                 ))}
@@ -947,7 +991,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
                       disabled={activeSlideIndex === 0}
                       onClick={() => handleMoveSlide('left')}
                       className="p-1 rounded-lg bg-black/5 dark:bg-white/5 border border-light-200 dark:border-[#2a241d] text-stone-600 dark:text-stone-300 hover:border-amber-500/40 transition disabled:opacity-30"
-                      title={t('presentation.moveSlideLeft') || 'Move slide left'}
+                      title={
+                        t('presentation.moveSlideLeft') || 'Move slide left'
+                      }
                     >
                       <ArrowLeft className="w-3 h-3" />
                     </button>
@@ -956,7 +1002,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
                       disabled={activeSlideIndex >= slides.length - 1}
                       onClick={() => handleMoveSlide('right')}
                       className="p-1 rounded-lg bg-black/5 dark:bg-white/5 border border-light-200 dark:border-[#2a241d] text-stone-600 dark:text-stone-300 hover:border-amber-500/40 transition disabled:opacity-30"
-                      title={t('presentation.moveSlideRight') || 'Move slide right'}
+                      title={
+                        t('presentation.moveSlideRight') || 'Move slide right'
+                      }
                     >
                       <ArrowRight className="w-3 h-3" />
                     </button>
@@ -1018,9 +1066,15 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
                                 ? 'bg-amber-500 text-stone-950 font-bold'
                                 : activeThemeStyle.pillBgClass
                             }`}
-                            onMouseEnter={() => onHoverCitation && onHoverCitation(c)}
-                            onMouseLeave={() => onHoverCitation && onHoverCitation(null)}
-                            onClick={() => onClickCitation && onClickCitation(c)}
+                            onMouseEnter={() =>
+                              onHoverCitation && onHoverCitation(c)
+                            }
+                            onMouseLeave={() =>
+                              onHoverCitation && onHoverCitation(null)
+                            }
+                            onClick={() =>
+                              onClickCitation && onClickCitation(c)
+                            }
                           >
                             [{c}]
                           </button>
@@ -1095,7 +1149,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
             <textarea
               readOnly={readOnly || isGenerating}
               value={content}
-              onChange={(e) => onChangeContent && onChangeContent(e.target.value)}
+              onChange={(e) =>
+                onChangeContent && onChangeContent(e.target.value)
+              }
               placeholder={
                 t('presentation.markdownEditorPlaceholder') ||
                 'Presentation content in Markdown...'
@@ -1153,7 +1209,9 @@ export const PresentationCanvas: React.FC<PresentationCanvasProps> = ({
                     {idx + 1} • {slide.layout}
                   </span>
                   <span className="flex items-center space-x-0.5">
-                    {slide.charts.length > 0 && <BarChart2 className="w-3 h-3" />}
+                    {slide.charts.length > 0 && (
+                      <BarChart2 className="w-3 h-3" />
+                    )}
                     {slide.mermaidDiagrams.length > 0 && (
                       <Workflow className="w-3 h-3" />
                     )}

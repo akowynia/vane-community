@@ -7,10 +7,7 @@ import db from '@/lib/db';
 import { chats } from '@/lib/db/schema';
 import configManager from '@/lib/config';
 import { resolveRequestUser } from '@/lib/security/rbac';
-import {
-  canAccessArtifact,
-  createChatArtifact,
-} from '@/lib/artifacts/service';
+import { canAccessArtifact, createChatArtifact } from '@/lib/artifacts/service';
 import { importFileToArtifact } from '@/lib/artifacts/importer';
 import { isValidArtifactMode } from '@/lib/artifacts/modes';
 import { ArtifactMode } from '@/lib/types';
@@ -34,7 +31,10 @@ export const POST = async (
 
     if (!chat) {
       return Response.json(
-        { message: 'Chat must have at least one message before importing artifacts.' },
+        {
+          message:
+            'Chat must have at least one message before importing artifacts.',
+        },
         { status: 404 },
       );
     }

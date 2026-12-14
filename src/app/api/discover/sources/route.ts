@@ -50,7 +50,9 @@ export const GET = async (req: Request) => {
     });
 
     const filtered = countryFilter
-      ? rows.filter((r) => r.country === countryFilter || r.country === 'GLOBAL')
+      ? rows.filter(
+          (r) => r.country === countryFilter || r.country === 'GLOBAL',
+        )
       : rows;
 
     return Response.json(
@@ -132,7 +134,9 @@ export const POST = async (req: Request) => {
     let normalizedUrl = parsed.data.url.trim();
     if (parsed.data.sourceType === 'domain') {
       const domainOnly = extractDomainFromUrl(
-        normalizedUrl.includes('://') ? normalizedUrl : `https://${normalizedUrl}`,
+        normalizedUrl.includes('://')
+          ? normalizedUrl
+          : `https://${normalizedUrl}`,
       );
       if (!domainOnly || !domainOnly.includes('.')) {
         return Response.json(

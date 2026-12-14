@@ -2,10 +2,11 @@
 
 ## 1. Introduction and Purpose
 
-The **Waypoints** feature (the equivalent of *Spaces* in Perplexity AI) lets users create dedicated topical or project spaces. Each Waypoint has its own independent **Masterprompt** (**system instructions**) that automatically governs the AI model's behavior for every thread and query conducted within that Waypoint.
+The **Waypoints** feature (the equivalent of _Spaces_ in Perplexity AI) lets users create dedicated topical or project spaces. Each Waypoint has its own independent **Masterprompt** (**system instructions**) that automatically governs the AI model's behavior for every thread and query conducted within that Waypoint.
 
 ### Key principles:
-1. **Multiple independent spaces**: the user can create any number of Waypoints (e.g. *"TypeScript Programming"*, *"Market Research"*, *"Copywriting & Marketing"*, *"Financial Analysis"*).
+
+1. **Multiple independent spaces**: the user can create any number of Waypoints (e.g. _"TypeScript Programming"_, _"Market Research"_, _"Copywriting & Marketing"_, _"Financial Analysis"_).
 2. **Individual masterprompt**: every Waypoint has a unique set of system instructions that define the style, perspective, response formatting, constraints, and AI response preferences.
 3. **Contextual chat sessions**:
    - When the user enters a given Waypoint, they can ask a question directly.
@@ -19,6 +20,7 @@ The **Waypoints** feature (the equivalent of *Spaces* in Perplexity AI) lets use
 ## 2. Data Model (SQLite Database / Drizzle ORM)
 
 ### `waypoints` table
+
 ```ts
 export const waypoints = sqliteTable('waypoints', {
   id: text('id').primaryKey(),
@@ -33,7 +35,9 @@ export const waypoints = sqliteTable('waypoints', {
 ```
 
 ### Relation in the `chats` Table
+
 A `waypointId` column is added to the existing `chats` table:
+
 ```ts
 export const chats = sqliteTable('chats', {
   id: text('id').primaryKey(),
@@ -41,12 +45,17 @@ export const chats = sqliteTable('chats', {
   createdAt: text('createdAt').notNull(),
   userId: text('userId'),
   waypointId: text('waypointId'), // Links the chat to a Waypoint
-  sources: text('sources', { mode: 'json' }).$type<SearchSources[]>().default(sql`'[]'`),
-  files: text('files', { mode: 'json' }).$type<DBFile[]>().default(sql`'[]'`),
+  sources: text('sources', { mode: 'json' })
+    .$type<SearchSources[]>()
+    .default(sql`'[]'`),
+  files: text('files', { mode: 'json' })
+    .$type<DBFile[]>()
+    .default(sql`'[]'`),
 });
 ```
 
 ### Database Migration (`src/lib/db/migrate.ts`)
+
 ```sql
 CREATE TABLE IF NOT EXISTS waypoints (
   id TEXT PRIMARY KEY,
@@ -67,34 +76,42 @@ ALTER TABLE chats ADD COLUMN waypointId TEXT;
 ## 3. API Architecture
 
 ### 1. `GET /api/waypoints`
+
 - Fetches the list of Waypoints for the current user (taking single/multi-user mode into account).
 - Returns the number of chats assigned to each Waypoint (`chatsCount`).
 
 ### 2. `POST /api/waypoints`
+
 - Creates a new Waypoint.
 - Parameters: `name`, `description`, `icon`, `systemInstructions`.
 - Automatically assigns the current user session's `userId`.
 
 ### 3. `GET /api/waypoints/[id]`
+
 - Fetches a Waypoint's details and the list of associated chats (`chats`).
 
 ### 4. `PUT /api/waypoints/[id]`
+
 - Updates a Waypoint's metadata and the `systemInstructions` content (Masterprompt).
 
 ### 5. `DELETE /api/waypoints/[id]`
+
 - Deletes a Waypoint and detaches or removes its associated chats.
 
 ### 6. `PATCH /api/chats/[id]`
+
 - Dynamically assigns or detaches an existing chat to/from a Waypoint space (`{ waypointId: string | null }`).
 - Lets the user switch spaces mid-thread (via the `WaypointSelector` in the bottom bar) without losing history.
 
 ### 7. Masterprompt Injection and Linking in `POST /api/chat`
+
 - The chat request schema carries an optional `waypointId?: string` field.
 - `waypointId` is passed reliably by reference and as a direct parameter, preventing the link from being lost during navigation or chat resets.
 - If `waypointId` is provided, the server fetches that Waypoint's `systemInstructions` from the database and replaces or extends the `systemInstructions` field passed to the `SearchAgent`.
 - `ensureChatExists` reliably and asynchronously saves `waypointId` onto the chat record.
 
 ### 7. Multi-User Permission Model and Security (RBAC)
+
 - **Public spaces (`userId: null`)**:
   - Readable and queryable by all users, including unauthenticated guests.
   - Created and edited/deleted only by the instance administrator (`role: 'admin'`).
@@ -111,6 +128,7 @@ ALTER TABLE chats ADD COLUMN waypointId TEXT;
 ## 4. UI Architecture (UI/UX)
 
 ### 1. Sidebar (`src/components/Sidebar.tsx`)
+
 - A new navigation menu entry was added:
   - Icon: `Waypoints` from the `lucide-react` library.
   - Path: `/waypoints`.
@@ -118,10 +136,11 @@ ALTER TABLE chats ADD COLUMN waypointId TEXT;
   - Available both on the desktop rail and in the bottom bar on mobile devices.
 
 ### 2. Waypoints Home Page (`src/app/waypoints/page.tsx`)
+
 - A neat tile grid representing the user's spaces.
 - Each tile shows:
   - An icon with a gradient background matching Vane's style.
-  - A visibility badge: *Shared* (blue) or *Private* (gold).
+  - A visibility badge: _Shared_ (blue) or _Private_ (gold).
   - A name and short description.
   - Information about the active masterprompt (instruction length / preview).
   - A count of associated chats.
@@ -130,6 +149,7 @@ ALTER TABLE chats ADD COLUMN waypointId TEXT;
 - An informational banner for guests with a quick login action.
 
 ### 3. Space View (`src/app/waypoints/[id]/page.tsx`)
+
 - A header with a back-to-list link, icon, title, visibility badge, and description.
 - Edit and delete actions shown only to authorized users.
 - A Masterprompt preview and edit section:
@@ -148,20 +168,23 @@ ALTER TABLE chats ADD COLUMN waypointId TEXT;
 - The list of threads and chats conducted within that Waypoint.
 
 ### 4. Create/Edit Modal (`CreateEditWaypointDialog.tsx`)
+
 - A form with fields for:
-  - **Space name** (e.g. *Market Analysis*)
+  - **Space name** (e.g. _Market Analysis_)
   - **Short description**
   - **Icon selection** (thematic icons suited to AI use cases)
   - **System instructions (Masterprompt)**: a large multi-line field with an explanation of how the instructions influence the model's response style.
   - **Public space option**: available to instance administrators.
 
 ### 5. Integration with the Chat Window (`Navbar.tsx` & `useChat.tsx`)
+
 - When a chat belongs to a Waypoint, the chat header (`Navbar.tsx`) shows a badge with the Waypoint's name and icon; clicking it takes the user to the space view.
 - In `useChat.tsx`, the `waypointId` state is carried through the stream, ensuring instruction continuity across subsequent messages in the thread.
 
 ---
 
 ## 5. Summary of Benefits
+
 - Full modularity and work organization (similar to Perplexity Spaces).
 - The ability to build specialized AI assistants with dedicated models and system prompts.
 - Full Multi-User mode support (isolation of private spaces, sharing of public spaces, guest login).

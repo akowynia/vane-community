@@ -10,10 +10,14 @@ import { useTranslation } from '@/lib/i18n';
 export const QueueTrigger = () => {
   const { t } = useTranslation();
   const pathname = usePathname();
-  const isScratchpadEditor = pathname ? /^\/scratchpad\/[^/]+/.test(pathname) : false;
+  const isScratchpadEditor = pathname
+    ? /^\/scratchpad\/[^/]+/.test(pathname)
+    : false;
 
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedProviderId, setSelectedProviderId] = useState<string | undefined>(undefined);
+  const [selectedProviderId, setSelectedProviderId] = useState<
+    string | undefined
+  >(undefined);
   const [queues, setQueues] = useState<ProviderQueueState[]>([]);
   const [canViewQueue, setCanViewQueue] = useState(false);
 
@@ -72,8 +76,7 @@ export const QueueTrigger = () => {
           return;
         }
         const data = await res.json();
-        const allowed =
-          data.instanceMode === 'single' || Boolean(data.user);
+        const allowed = data.instanceMode === 'single' || Boolean(data.user);
         if (isDisposed) return;
 
         setCanViewQueue(allowed);
@@ -149,7 +152,10 @@ export const QueueTrigger = () => {
               {totalActive > 0 ? (
                 <Zap size={14} className="text-amber-500 animate-pulse" />
               ) : (
-                <Layers size={14} className="group-hover:scale-110 transition-transform" />
+                <Layers
+                  size={14}
+                  className="group-hover:scale-110 transition-transform"
+                />
               )}
               {totalPending > 0 && (
                 <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-sky-500 ring-1 ring-black" />
@@ -159,17 +165,22 @@ export const QueueTrigger = () => {
             <span className="text-[11px] font-medium tracking-tight">
               {totalTasks > 0 ? (
                 <span className="flex items-center gap-1">
-                  <strong className="font-mono text-amber-500">{totalTasks}</strong>
-                  <span className="hidden sm:inline opacity-80">{t('queue.tasksShort') || 'in queue'}</span>
+                  <strong className="font-mono text-amber-500">
+                    {totalTasks}
+                  </strong>
+                  <span className="hidden sm:inline opacity-80">
+                    {t('queue.tasksShort') || 'in queue'}
+                  </span>
                 </span>
               ) : (
-                <span className="hidden sm:inline">{t('queue.tabQueue') || 'Queue'}</span>
+                <span className="hidden sm:inline">
+                  {t('queue.tabQueue') || 'Queue'}
+                </span>
               )}
             </span>
           </button>
         </div>
       )}
-
 
       <QueueDrawer
         isOpen={isOpen}

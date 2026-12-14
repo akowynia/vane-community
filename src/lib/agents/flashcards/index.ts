@@ -310,10 +310,15 @@ export const generateFlashcards = async (
   );
 
   if (!context) {
-    throw new Error('No conversation content available to generate flashcards.');
+    throw new Error(
+      'No conversation content available to generate flashcards.',
+    );
   }
 
-  const clampedCount = Math.min(Math.max(Math.round(input.cardCount || 10), 1), 30);
+  const clampedCount = Math.min(
+    Math.max(Math.round(input.cardCount || 10), 1),
+    30,
+  );
   const focusList = (input.focusAreas || [])
     .map((f) => f.trim())
     .filter(Boolean);
@@ -384,11 +389,11 @@ ${context}
       throw new Error('The model did not produce any valid flashcards.');
     }
 
-    const deckName =
-      (input.deckName?.trim() || output.deckName?.trim() || 'Study Deck').slice(
-        0,
-        80,
-      );
+    const deckName = (
+      input.deckName?.trim() ||
+      output.deckName?.trim() ||
+      'Study Deck'
+    ).slice(0, 80);
 
     return {
       deckName,

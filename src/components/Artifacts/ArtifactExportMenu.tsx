@@ -181,7 +181,9 @@ export const ArtifactExportMenu: React.FC<ArtifactExportMenuProps> = ({
               }
 
               const fmtQuery =
-                fmt.id === 'native' ? '' : `format=${encodeURIComponent(fmt.id)}`;
+                fmt.id === 'native'
+                  ? ''
+                  : `format=${encodeURIComponent(fmt.id)}`;
               const verQuery = versionId
                 ? `versionId=${encodeURIComponent(versionId)}`
                 : '';

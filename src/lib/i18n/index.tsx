@@ -87,7 +87,11 @@ export const resolveTranslation = (
   // Fallback to English if key path not found in current dictionary
   if (current === undefined || typeof current !== 'string') {
     for (const part of parts) {
-      if (fallbackCurrent && typeof fallbackCurrent === 'object' && part in fallbackCurrent) {
+      if (
+        fallbackCurrent &&
+        typeof fallbackCurrent === 'object' &&
+        part in fallbackCurrent
+      ) {
         fallbackCurrent = fallbackCurrent[part];
       } else {
         fallbackCurrent = undefined;
@@ -162,7 +166,12 @@ export const I18nProvider = ({ children }: { children: ReactNode }) => {
 
   const t = useCallback(
     (keyPath: string, params?: Record<string, any>): string => {
-      return resolveTranslation(dictionary, dictionaries[DEFAULT_LOCALE], keyPath, params);
+      return resolveTranslation(
+        dictionary,
+        dictionaries[DEFAULT_LOCALE],
+        keyPath,
+        params,
+      );
     },
     [dictionary],
   );
@@ -189,7 +198,12 @@ export const useTranslation = () => {
       locale: DEFAULT_LOCALE,
       setLocale: () => {},
       t: (keyPath: string, params?: Record<string, any>) =>
-        resolveTranslation(dictionaries[DEFAULT_LOCALE], dictionaries[DEFAULT_LOCALE], keyPath, params),
+        resolveTranslation(
+          dictionaries[DEFAULT_LOCALE],
+          dictionaries[DEFAULT_LOCALE],
+          keyPath,
+          params,
+        ),
       dictionary: dictionaries[DEFAULT_LOCALE],
       availableLocales: AVAILABLE_LOCALES,
     };

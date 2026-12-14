@@ -47,11 +47,20 @@ const MCPSection = () => {
   const [statuses, setStatuses] = useState<Record<string, MCPServerStatus>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [editingServer, setEditingServer] = useState<MCPServerConfig | null>(null);
+  const [editingServer, setEditingServer] = useState<MCPServerConfig | null>(
+    null,
+  );
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
 
   // Form state
-  const [selectedPreset, setSelectedPreset] = useState<'custom' | 'firecrawl' | 'firecrawl_sse' | 'crawl4ai_sse' | 'crawl4ai_stdio' | 'presenton'>('custom');
+  const [selectedPreset, setSelectedPreset] = useState<
+    | 'custom'
+    | 'firecrawl'
+    | 'firecrawl_sse'
+    | 'crawl4ai_sse'
+    | 'crawl4ai_stdio'
+    | 'presenton'
+  >('custom');
   const [formName, setFormName] = useState('');
   const [formTransport, setFormTransport] = useState<'stdio' | 'sse'>('stdio');
   const [formCommand, setFormCommand] = useState('');
@@ -71,8 +80,12 @@ const MCPSection = () => {
   const [expandedLogId, setExpandedLogId] = useState<number | null>(null);
 
   // Log filters
-  const [directionFilter, setDirectionFilter] = useState<'all' | 'inbound' | 'outbound'>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'success' | 'error'>('all');
+  const [directionFilter, setDirectionFilter] = useState<
+    'all' | 'inbound' | 'outbound'
+  >('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'success' | 'error'>(
+    'all',
+  );
   const [searchQuery, setSearchQuery] = useState('');
 
   const loadServers = async () => {
@@ -127,7 +140,12 @@ const MCPSection = () => {
   }, [activeTab, directionFilter, statusFilter]);
 
   const handleClearLogs = async () => {
-    if (!window.confirm(t('mcp.clearLogsConfirm') || 'Are you sure you want to clear all MCP activity logs?')) {
+    if (
+      !window.confirm(
+        t('mcp.clearLogsConfirm') ||
+          'Are you sure you want to clear all MCP activity logs?',
+      )
+    ) {
       return;
     }
     try {
@@ -153,7 +171,15 @@ const MCPSection = () => {
     );
   };
 
-  const applyPreset = (preset: 'custom' | 'firecrawl' | 'firecrawl_sse' | 'crawl4ai_sse' | 'crawl4ai_stdio' | 'presenton') => {
+  const applyPreset = (
+    preset:
+      | 'custom'
+      | 'firecrawl'
+      | 'firecrawl_sse'
+      | 'crawl4ai_sse'
+      | 'crawl4ai_stdio'
+      | 'presenton',
+  ) => {
     setSelectedPreset(preset);
     if (preset === 'firecrawl') {
       setFormName('Firecrawl');
@@ -195,7 +221,13 @@ const MCPSection = () => {
   };
 
   const openAddModal = (
-    preset: 'custom' | 'firecrawl' | 'firecrawl_sse' | 'crawl4ai_sse' | 'crawl4ai_stdio' | 'presenton' = 'custom',
+    preset:
+      | 'custom'
+      | 'firecrawl'
+      | 'firecrawl_sse'
+      | 'crawl4ai_sse'
+      | 'crawl4ai_stdio'
+      | 'presenton' = 'custom',
   ) => {
     setEditingServer(null);
     applyPreset(preset);
@@ -207,7 +239,9 @@ const MCPSection = () => {
     setIsAddOpen(true);
   };
 
-  const openPreset = (preset: 'firecrawl' | 'firecrawl_sse' | 'crawl4ai_sse' | 'presenton') => {
+  const openPreset = (
+    preset: 'firecrawl' | 'firecrawl_sse' | 'crawl4ai_sse' | 'presenton',
+  ) => {
     openAddModal(preset);
   };
 
@@ -229,14 +263,21 @@ const MCPSection = () => {
       lowerCommand.includes('firecrawl') ||
       lowerUrl.includes(':3002')
     ) {
-      setSelectedPreset(server.transport === 'sse' ? 'firecrawl_sse' : 'firecrawl');
+      setSelectedPreset(
+        server.transport === 'sse' ? 'firecrawl_sse' : 'firecrawl',
+      );
     } else if (
       lowerName.includes('crawl4ai') ||
       lowerCommand.includes('crawl4ai') ||
       lowerUrl.includes(':11235')
     ) {
-      setSelectedPreset(server.transport === 'sse' ? 'crawl4ai_sse' : 'crawl4ai_stdio');
-    } else if (lowerName.includes('presenton') || lowerUrl.includes('presenton')) {
+      setSelectedPreset(
+        server.transport === 'sse' ? 'crawl4ai_sse' : 'crawl4ai_stdio',
+      );
+    } else if (
+      lowerName.includes('presenton') ||
+      lowerUrl.includes('presenton')
+    ) {
       setSelectedPreset('presenton');
     } else {
       setSelectedPreset('custom');
@@ -345,7 +386,8 @@ const MCPSection = () => {
       name: formName.trim(),
       transport: formTransport,
       command: formTransport === 'stdio' ? formCommand.trim() : undefined,
-      args: formTransport === 'stdio' ? formArgs.split(' ').filter(Boolean) : [],
+      args:
+        formTransport === 'stdio' ? formArgs.split(' ').filter(Boolean) : [],
       url: formTransport === 'sse' ? formUrl.trim() : undefined,
       env: parsedEnv,
       autoApprove: formAutoApprove,
@@ -353,7 +395,9 @@ const MCPSection = () => {
     };
 
     try {
-      const endpoint = isEdit ? `/api/mcp/servers/${editingServer!.id}` : '/api/mcp/servers';
+      const endpoint = isEdit
+        ? `/api/mcp/servers/${editingServer!.id}`
+        : '/api/mcp/servers';
       const method = isEdit ? 'PUT' : 'POST';
 
       const res = await fetch(endpoint, {
@@ -378,10 +422,18 @@ const MCPSection = () => {
         loadServers();
       } else {
         const err = await res.json().catch(() => ({}));
-        toast.error(err.message || (isEdit ? 'Failed to update MCP server' : 'Failed to add MCP server'));
+        toast.error(
+          err.message ||
+            (isEdit
+              ? 'Failed to update MCP server'
+              : 'Failed to add MCP server'),
+        );
       }
     } catch (err: any) {
-      toast.error(err?.message || (isEdit ? 'Failed to update MCP server' : 'Failed to add MCP server'));
+      toast.error(
+        err?.message ||
+          (isEdit ? 'Failed to update MCP server' : 'Failed to add MCP server'),
+      );
     }
   };
 
@@ -419,11 +471,16 @@ const MCPSection = () => {
             }),
           );
           toast.success(
-            (t('mcp.activeScraperSwitched') || '{name} set as the active scraper engine').replace('{name}', server.name),
+            (
+              t('mcp.activeScraperSwitched') ||
+              '{name} set as the active scraper engine'
+            ).replace('{name}', server.name),
           );
         } else {
           setServers(
-            servers.map((s) => (s.id === server.id ? { ...s, enabled: willEnable } : s)),
+            servers.map((s) =>
+              s.id === server.id ? { ...s, enabled: willEnable } : s,
+            ),
           );
         }
       }
@@ -437,7 +494,9 @@ const MCPSection = () => {
     const fullUrl = `${origin}/api/mcp`;
     navigator.clipboard.writeText(fullUrl);
     setCopiedEndpoint(true);
-    toast.success(t('mcp.endpointCopied') || 'MCP Server endpoint copied to clipboard');
+    toast.success(
+      t('mcp.endpointCopied') || 'MCP Server endpoint copied to clipboard',
+    );
     setTimeout(() => setCopiedEndpoint(false), 2000);
   };
 
@@ -451,7 +510,8 @@ const MCPSection = () => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-              {t('settings.mcpBannerTitle') || 'Model Context Protocol (MCP) Ecosystem'}
+              {t('settings.mcpBannerTitle') ||
+                'Model Context Protocol (MCP) Ecosystem'}
             </h4>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-600 dark:text-sky-400 font-bold uppercase tracking-wider">
               MCP
@@ -510,7 +570,8 @@ const MCPSection = () => {
                 {t('mcp.serverEndpointTitle') || 'Vane MCP Server Endpoint'}
               </span>
               <p className="text-[11px] text-black/50 dark:text-stone-400 mt-0.5">
-                {t('mcp.serverEndpointDesc') || 'Use this URL in Claude Desktop or Cursor to access Vane search.'}
+                {t('mcp.serverEndpointDesc') ||
+                  'Use this URL in Claude Desktop or Cursor to access Vane search.'}
               </p>
             </div>
             <button
@@ -525,8 +586,12 @@ const MCPSection = () => {
 
           {/* MCP Preset Tool Integrations */}
           {(() => {
-            const firecrawlConfigured = servers.find((s) => s.name.toLowerCase().includes('firecrawl'));
-            const crawl4aiConfigured = servers.find((s) => s.name.toLowerCase().includes('crawl4ai'));
+            const firecrawlConfigured = servers.find((s) =>
+              s.name.toLowerCase().includes('firecrawl'),
+            );
+            const crawl4aiConfigured = servers.find((s) =>
+              s.name.toLowerCase().includes('crawl4ai'),
+            );
             const presentonConfigured = servers.find(
               (s) =>
                 s.name.toLowerCase().includes('presenton') ||
@@ -540,7 +605,10 @@ const MCPSection = () => {
                   <div>
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-black dark:text-stone-200 flex items-center gap-2">
                       <Zap size={14} className="text-[#b8864d]" />
-                      <span>{t('mcp.scraperPresetsTitle') || 'Tool Presets & Integrations'}</span>
+                      <span>
+                        {t('mcp.scraperPresetsTitle') ||
+                          'Tool Presets & Integrations'}
+                      </span>
                     </h4>
                     <p className="text-[11px] text-black/50 dark:text-stone-400 mt-0.5">
                       {t('mcp.scraperPresetsDesc') ||
@@ -559,7 +627,8 @@ const MCPSection = () => {
                             🔥
                           </div>
                           <span className="text-xs font-semibold text-black dark:text-stone-100">
-                            {t('mcp.firecrawlPresetTitle') || 'Firecrawl (Cloud & Anti-Bot)'}
+                            {t('mcp.firecrawlPresetTitle') ||
+                              'Firecrawl (Cloud & Anti-Bot)'}
                           </span>
                         </div>
                         {firecrawlConfigured ? (
@@ -591,7 +660,9 @@ const MCPSection = () => {
                         <div className="flex items-center gap-1.5 w-full">
                           <button
                             type="button"
-                            onClick={() => handleToggleServer(firecrawlConfigured)}
+                            onClick={() =>
+                              handleToggleServer(firecrawlConfigured)
+                            }
                             className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition ${
                               firecrawlConfigured.enabled
                                 ? 'border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
@@ -599,7 +670,8 @@ const MCPSection = () => {
                             }`}
                           >
                             {firecrawlConfigured.enabled
-                              ? t('mcp.clickToDisable') || 'Active (Click to Disable)'
+                              ? t('mcp.clickToDisable') ||
+                                'Active (Click to Disable)'
                               : t('mcp.clickToEnable') || 'Click to Enable'}
                           </button>
                           <button
@@ -618,7 +690,9 @@ const MCPSection = () => {
                           className="w-full py-1.5 px-3 rounded-lg text-xs font-medium bg-[#b8864d] hover:bg-[#a6743b] text-white transition shadow-sm inline-flex items-center justify-center gap-1.5"
                         >
                           <Plus size={13} />
-                          <span>{t('mcp.quickConnect') || 'Quick Connect'}</span>
+                          <span>
+                            {t('mcp.quickConnect') || 'Quick Connect'}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -633,7 +707,8 @@ const MCPSection = () => {
                             ⚡
                           </div>
                           <span className="text-xs font-semibold text-black dark:text-stone-100">
-                            {t('mcp.crawl4aiPresetTitle') || 'Crawl4AI (Local / Self-Hosted)'}
+                            {t('mcp.crawl4aiPresetTitle') ||
+                              'Crawl4AI (Local / Self-Hosted)'}
                           </span>
                         </div>
                         {crawl4aiConfigured ? (
@@ -665,7 +740,9 @@ const MCPSection = () => {
                         <div className="flex items-center gap-1.5 w-full">
                           <button
                             type="button"
-                            onClick={() => handleToggleServer(crawl4aiConfigured)}
+                            onClick={() =>
+                              handleToggleServer(crawl4aiConfigured)
+                            }
                             className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition ${
                               crawl4aiConfigured.enabled
                                 ? 'border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
@@ -673,7 +750,8 @@ const MCPSection = () => {
                             }`}
                           >
                             {crawl4aiConfigured.enabled
-                              ? t('mcp.clickToDisable') || 'Active (Click to Disable)'
+                              ? t('mcp.clickToDisable') ||
+                                'Active (Click to Disable)'
                               : t('mcp.clickToEnable') || 'Click to Enable'}
                           </button>
                           <button
@@ -692,7 +770,9 @@ const MCPSection = () => {
                           className="w-full py-1.5 px-3 rounded-lg text-xs font-medium bg-[#b8864d] hover:bg-[#a6743b] text-white transition shadow-sm inline-flex items-center justify-center gap-1.5"
                         >
                           <Plus size={13} />
-                          <span>{t('mcp.quickConnect') || 'Quick Connect'}</span>
+                          <span>
+                            {t('mcp.quickConnect') || 'Quick Connect'}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -744,7 +824,9 @@ const MCPSection = () => {
                         <div className="flex items-center gap-1.5 w-full">
                           <button
                             type="button"
-                            onClick={() => handleToggleServer(presentonConfigured)}
+                            onClick={() =>
+                              handleToggleServer(presentonConfigured)
+                            }
                             className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition ${
                               presentonConfigured.enabled
                                 ? 'border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
@@ -752,7 +834,8 @@ const MCPSection = () => {
                             }`}
                           >
                             {presentonConfigured.enabled
-                              ? t('mcp.clickToDisable') || 'Active (Click to Disable)'
+                              ? t('mcp.clickToDisable') ||
+                                'Active (Click to Disable)'
                               : t('mcp.clickToEnable') || 'Click to Enable'}
                           </button>
                           <button
@@ -771,7 +854,9 @@ const MCPSection = () => {
                           className="w-full py-1.5 px-3 rounded-lg text-xs font-medium bg-[#b8864d] hover:bg-[#a6743b] text-white transition shadow-sm inline-flex items-center justify-center gap-1.5"
                         >
                           <Plus size={13} />
-                          <span>{t('mcp.quickConnect') || 'Quick Connect'}</span>
+                          <span>
+                            {t('mcp.quickConnect') || 'Quick Connect'}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -788,7 +873,8 @@ const MCPSection = () => {
                 {t('mcp.connectedServers') || 'Configured MCP Servers'}
               </h3>
               <p className="text-xs text-black/50 dark:text-stone-400">
-                {t('mcp.connectedServersDesc') || 'Manage external tool providers and transport connections.'}
+                {t('mcp.connectedServersDesc') ||
+                  'Manage external tool providers and transport connections.'}
               </p>
             </div>
             <button
@@ -805,7 +891,9 @@ const MCPSection = () => {
           {isLoading ? (
             <div className="py-12 flex flex-col items-center justify-center text-black/40 dark:text-stone-500">
               <RefreshCw className="w-5 h-5 animate-spin mb-2" />
-              <span className="text-xs">{t('common.loading') || 'Loading...'}</span>
+              <span className="text-xs">
+                {t('common.loading') || 'Loading...'}
+              </span>
             </div>
           ) : servers.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-light-200 dark:border-[#2d251d] p-8 text-center">
@@ -813,7 +901,8 @@ const MCPSection = () => {
                 <Plug size={18} />
               </div>
               <p className="text-xs text-black/60 dark:text-stone-400 max-w-sm mx-auto">
-                {t('mcp.noServers') || 'No MCP servers configured yet. Add your first server to connect tools.'}
+                {t('mcp.noServers') ||
+                  'No MCP servers configured yet. Add your first server to connect tools.'}
               </p>
             </div>
           ) : (
@@ -827,7 +916,11 @@ const MCPSection = () => {
                   >
                     <div className="flex items-start gap-3.5 min-w-0">
                       <div className="p-2.5 rounded-xl bg-light-primary dark:bg-[#201a15] border border-light-200 dark:border-[#2d251d] text-black/70 dark:text-stone-300 shrink-0">
-                        {server.transport === 'stdio' ? <Terminal size={16} /> : <Globe size={16} />}
+                        {server.transport === 'stdio' ? (
+                          <Terminal size={16} />
+                        ) : (
+                          <Globe size={16} />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -849,7 +942,8 @@ const MCPSection = () => {
                               <span>
                                 {server.enabled
                                   ? t('mcp.activeScraper') || 'Active Scraper'
-                                  : t('mcp.scraperEngineBadge') || 'Scraper Engine'}
+                                  : t('mcp.scraperEngineBadge') ||
+                                    'Scraper Engine'}
                               </span>
                             </span>
                           )}
@@ -863,12 +957,19 @@ const MCPSection = () => {
                           {status?.status === 'connected' ? (
                             <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
                               <CheckCircle2 size={12} />
-                              <span>{status.toolsCount} {t('mcp.toolsAvailable') || 'tools'}</span>
+                              <span>
+                                {status.toolsCount}{' '}
+                                {t('mcp.toolsAvailable') || 'tools'}
+                              </span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400">
                               <AlertCircle size={12} />
-                              <span>{status?.error || t('mcp.disconnected') || 'Unavailable'}</span>
+                              <span>
+                                {status?.error ||
+                                  t('mcp.disconnected') ||
+                                  'Unavailable'}
+                              </span>
                             </span>
                           )}
                         </div>
@@ -885,7 +986,9 @@ const MCPSection = () => {
                             : 'border-black/10 dark:border-white/10 text-black/40 dark:text-stone-500 bg-black/5 dark:bg-white/5'
                         }`}
                       >
-                        {server.enabled ? t('common.enabled') || 'Active' : t('common.disabled') || 'Disabled'}
+                        {server.enabled
+                          ? t('common.enabled') || 'Active'
+                          : t('common.disabled') || 'Disabled'}
                       </button>
                       <button
                         type="button"
@@ -928,7 +1031,10 @@ const MCPSection = () => {
                   {stats.totalCalls}
                 </div>
                 <div className="text-[10px] text-black/40 dark:text-stone-500 mt-1">
-                  ↓ {stats.inboundCalls} {t('mcp.directionInbound') || 'Inbound'} • ↑ {stats.outboundCalls} {t('mcp.directionOutbound') || 'Outbound'}
+                  ↓ {stats.inboundCalls}{' '}
+                  {t('mcp.directionInbound') || 'Inbound'} • ↑{' '}
+                  {stats.outboundCalls}{' '}
+                  {t('mcp.directionOutbound') || 'Outbound'}
                 </div>
               </div>
 
@@ -944,7 +1050,8 @@ const MCPSection = () => {
                   {stats.successRate}%
                 </div>
                 <div className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">
-                  {stats.successCount} {t('common.success') || 'OK'} / {stats.errorCount} {t('common.error') || 'Errors'}
+                  {stats.successCount} {t('common.success') || 'OK'} /{' '}
+                  {stats.errorCount} {t('common.error') || 'Errors'}
                 </div>
               </div>
 
@@ -957,7 +1064,10 @@ const MCPSection = () => {
                   <Clock size={14} className="text-sky-500" />
                 </div>
                 <div className="text-xl font-bold text-black dark:text-stone-100">
-                  {stats.avgDurationMs} <span className="text-xs font-normal text-black/50 dark:text-stone-400">ms</span>
+                  {stats.avgDurationMs}{' '}
+                  <span className="text-xs font-normal text-black/50 dark:text-stone-400">
+                    ms
+                  </span>
                 </div>
                 <div className="text-[10px] text-black/40 dark:text-stone-500 mt-1">
                   {t('mcp.durationLabel') || 'Duration per call'}
@@ -976,7 +1086,10 @@ const MCPSection = () => {
                   {stats.topCallers[0]?.name || 'N/A'}
                 </div>
                 <div className="text-[10px] text-black/50 dark:text-stone-400 mt-1 truncate">
-                  Top tool: <span className="font-mono text-[#b8864d]">{stats.topTools[0]?.name || 'None'}</span>
+                  Top tool:{' '}
+                  <span className="font-mono text-[#b8864d]">
+                    {stats.topTools[0]?.name || 'None'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -991,9 +1104,15 @@ const MCPSection = () => {
                 onChange={(e) => setDirectionFilter(e.target.value as any)}
                 className="px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#2d251d] bg-light-secondary/60 dark:bg-[#181411] text-xs text-black/70 dark:text-stone-300 focus:outline-none focus:border-[#b8864d]"
               >
-                <option value="all">{t('mcp.filterAll') || 'All Directions'}</option>
-                <option value="inbound">{t('mcp.filterInbound') || 'Inbound (Server)'}</option>
-                <option value="outbound">{t('mcp.filterOutbound') || 'Outbound (Tools)'}</option>
+                <option value="all">
+                  {t('mcp.filterAll') || 'All Directions'}
+                </option>
+                <option value="inbound">
+                  {t('mcp.filterInbound') || 'Inbound (Server)'}
+                </option>
+                <option value="outbound">
+                  {t('mcp.filterOutbound') || 'Outbound (Tools)'}
+                </option>
               </select>
 
               {/* Status Filter */}
@@ -1002,14 +1121,23 @@ const MCPSection = () => {
                 onChange={(e) => setStatusFilter(e.target.value as any)}
                 className="px-2.5 py-1.5 rounded-lg border border-light-200 dark:border-[#2d251d] bg-light-secondary/60 dark:bg-[#181411] text-xs text-black/70 dark:text-stone-300 focus:outline-none focus:border-[#b8864d]"
               >
-                <option value="all">{t('mcp.filterStatusAll') || 'All Statuses'}</option>
-                <option value="success">{t('mcp.filterStatusSuccess') || 'Success only'}</option>
-                <option value="error">{t('mcp.filterStatusError') || 'Errors only'}</option>
+                <option value="all">
+                  {t('mcp.filterStatusAll') || 'All Statuses'}
+                </option>
+                <option value="success">
+                  {t('mcp.filterStatusSuccess') || 'Success only'}
+                </option>
+                <option value="error">
+                  {t('mcp.filterStatusError') || 'Errors only'}
+                </option>
               </select>
 
               {/* Search Bar */}
               <div className="relative">
-                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-black/40 dark:text-stone-500" />
+                <Search
+                  size={13}
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-black/40 dark:text-stone-500"
+                />
                 <input
                   type="text"
                   placeholder={t('common.search') || 'Search logs...'}
@@ -1028,7 +1156,10 @@ const MCPSection = () => {
                 disabled={isLogsLoading}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#2d251d] bg-light-secondary dark:bg-[#201a15] text-xs text-black/70 dark:text-stone-300 hover:text-[#b8864d] transition"
               >
-                <RefreshCw size={13} className={isLogsLoading ? 'animate-spin' : ''} />
+                <RefreshCw
+                  size={13}
+                  className={isLogsLoading ? 'animate-spin' : ''}
+                />
                 <span>{t('mcp.refreshLogs') || 'Refresh'}</span>
               </button>
 
@@ -1047,7 +1178,9 @@ const MCPSection = () => {
           {isLogsLoading ? (
             <div className="py-12 flex flex-col items-center justify-center text-black/40 dark:text-stone-500">
               <RefreshCw className="w-5 h-5 animate-spin mb-2" />
-              <span className="text-xs">{t('common.loading') || 'Loading logs...'}</span>
+              <span className="text-xs">
+                {t('common.loading') || 'Loading logs...'}
+              </span>
             </div>
           ) : logs.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-light-200 dark:border-[#2d251d] p-8 text-center">
@@ -1060,13 +1193,16 @@ const MCPSection = () => {
             <div className="space-y-2">
               {logs.map((log) => {
                 const isExpanded = expandedLogId === log.id;
-                const formattedDate = new Date(log.createdAt).toLocaleString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
-                });
+                const formattedDate = new Date(log.createdAt).toLocaleString(
+                  undefined,
+                  {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  },
+                );
 
                 return (
                   <div
@@ -1074,7 +1210,9 @@ const MCPSection = () => {
                     className="rounded-xl border border-light-200 dark:border-[#2d251d] bg-light-secondary/30 dark:bg-[#181411] transition hover:border-[#b8864d]/30 overflow-hidden"
                   >
                     <div
-                      onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
+                      onClick={() =>
+                        setExpandedLogId(isExpanded ? null : log.id)
+                      }
                       className="p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer select-none"
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -1086,7 +1224,11 @@ const MCPSection = () => {
                               : 'bg-purple-500/15 text-purple-500 border border-purple-500/30'
                           }`}
                         >
-                          {log.direction === 'inbound' ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}
+                          {log.direction === 'inbound' ? (
+                            <ArrowDownLeft size={15} />
+                          ) : (
+                            <ArrowUpRight size={15} />
+                          )}
                         </div>
 
                         <div className="min-w-0">
@@ -1109,10 +1251,20 @@ const MCPSection = () => {
                           </div>
 
                           <div className="flex items-center gap-2 text-[11px] text-black/50 dark:text-stone-400 mt-1 flex-wrap">
-                            <span>{t('mcp.callerLabel') || 'Caller'}: <strong className="text-black/80 dark:text-stone-300">{log.apiKeyName || log.callerUser || 'Anonymous'}</strong></span>
+                            <span>
+                              {t('mcp.callerLabel') || 'Caller'}:{' '}
+                              <strong className="text-black/80 dark:text-stone-300">
+                                {log.apiKeyName ||
+                                  log.callerUser ||
+                                  'Anonymous'}
+                              </strong>
+                            </span>
                             {log.clientIp && <span>• IP: {log.clientIp}</span>}
                             {log.userAgent && (
-                              <span className="truncate max-w-[200px]" title={log.userAgent}>
+                              <span
+                                className="truncate max-w-[200px]"
+                                title={log.userAgent}
+                              >
                                 • {log.userAgent}
                               </span>
                             )}
@@ -1139,7 +1291,17 @@ const MCPSection = () => {
                           {log.status === 'success' ? 'OK' : 'ERROR'}
                         </span>
 
-                        {isExpanded ? <ChevronUp size={14} className="text-black/40 dark:text-stone-500" /> : <ChevronDown size={14} className="text-black/40 dark:text-stone-500" />}
+                        {isExpanded ? (
+                          <ChevronUp
+                            size={14}
+                            className="text-black/40 dark:text-stone-500"
+                          />
+                        ) : (
+                          <ChevronDown
+                            size={14}
+                            className="text-black/40 dark:text-stone-500"
+                          />
+                        )}
                       </div>
                     </div>
 
@@ -1216,17 +1378,28 @@ const MCPSection = () => {
               leaveTo="opacity-0 scale-95"
             >
               <DialogPanel className="relative transform overflow-hidden rounded-2xl bg-light-primary dark:bg-[#181411] border border-light-200 dark:border-[#2d251d] text-left shadow-2xl transition-all w-full max-w-lg max-h-[90vh] flex flex-col">
-                <form onSubmit={handleSubmitServer} className="flex flex-col h-full max-h-[90vh] overflow-hidden">
+                <form
+                  onSubmit={handleSubmitServer}
+                  className="flex flex-col h-full max-h-[90vh] overflow-hidden"
+                >
                   {/* Header */}
                   <div className="px-6 py-4 border-b border-light-200 dark:border-[#2d251d] flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2.5">
                       <div className="p-2 rounded-xl bg-[#b8864d]/15 text-[#b8864d]">
-                        {editingServer ? <Pencil className="w-4 h-4" /> : <Plug className="w-4 h-4" />}
+                        {editingServer ? (
+                          <Pencil className="w-4 h-4" />
+                        ) : (
+                          <Plug className="w-4 h-4" />
+                        )}
                       </div>
-                      <DialogTitle as="h3" className="text-sm font-semibold text-black dark:text-stone-100">
+                      <DialogTitle
+                        as="h3"
+                        className="text-sm font-semibold text-black dark:text-stone-100"
+                      >
                         {editingServer
                           ? t('mcp.editServerModalTitle') || 'Edit MCP Server'
-                          : t('mcp.addServerModalTitle') || 'Connect New MCP Server'}
+                          : t('mcp.addServerModalTitle') ||
+                            'Connect New MCP Server'}
                       </DialogTitle>
                     </div>
                     <button
@@ -1277,7 +1450,9 @@ const MCPSection = () => {
                               : 'border-light-200 dark:border-[#2d251d] text-black/60 dark:text-stone-400'
                           }`}
                         >
-                          🔥 {t('mcp.presetFirecrawlLocal') || 'Firecrawl (Local REST)'}
+                          🔥{' '}
+                          {t('mcp.presetFirecrawlLocal') ||
+                            'Firecrawl (Local REST)'}
                         </button>
                         <button
                           type="button"
@@ -1404,10 +1579,12 @@ const MCPSection = () => {
                     )}
 
                     {/* Presenton Helper */}
-                    {(selectedPreset === 'presenton' || formName.toLowerCase().includes('presenton')) && (
+                    {(selectedPreset === 'presenton' ||
+                      formName.toLowerCase().includes('presenton')) && (
                       <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-400">
                         <p className="font-semibold mb-1">
-                          {t('mcp.presetPresenton') || 'Presenton Presentation Generator (SSE)'}
+                          {t('mcp.presetPresenton') ||
+                            'Presenton Presentation Generator (SSE)'}
                         </p>
                         <p className="text-[11px] leading-relaxed">
                           {t('mcp.presentonTip') ||
@@ -1423,7 +1600,8 @@ const MCPSection = () => {
                       <div className="space-y-3">
                         <div>
                           <label className="block text-xs font-semibold uppercase tracking-wider text-[#b8864d] mb-1">
-                            {t('mcp.firecrawlApiUrlLabel') || 'Firecrawl API URL (optional for self-hosted)'}
+                            {t('mcp.firecrawlApiUrlLabel') ||
+                              'Firecrawl API URL (optional for self-hosted)'}
                           </label>
                           <input
                             type="text"
@@ -1432,7 +1610,9 @@ const MCPSection = () => {
                               'e.g. http://host.docker.internal:3002 or https://api.firecrawl.dev'
                             }
                             value={formFirecrawlApiUrl}
-                            onChange={(e) => setFormFirecrawlApiUrl(e.target.value)}
+                            onChange={(e) =>
+                              setFormFirecrawlApiUrl(e.target.value)
+                            }
                             className="w-full px-3 py-2 rounded-xl border border-light-200 dark:border-[#2d251d] bg-light-secondary/60 dark:bg-[#1b1713] text-xs font-mono text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
                           />
                           <p className="text-[10px] text-black/40 dark:text-stone-500 mt-1">
@@ -1442,11 +1622,15 @@ const MCPSection = () => {
                         </div>
                         <div>
                           <label className="block text-xs font-semibold uppercase tracking-wider text-[#b8864d] mb-1">
-                            {t('mcp.apiKeyLabel') || 'Firecrawl API Key (optional for self-hosted)'}
+                            {t('mcp.apiKeyLabel') ||
+                              'Firecrawl API Key (optional for self-hosted)'}
                           </label>
                           <input
                             type="password"
-                            placeholder={t('mcp.apiKeyPlaceholder') || 'fc-xxxxxxxxxxxxxxxx'}
+                            placeholder={
+                              t('mcp.apiKeyPlaceholder') ||
+                              'fc-xxxxxxxxxxxxxxxx'
+                            }
                             value={formApiKey}
                             onChange={(e) => setFormApiKey(e.target.value)}
                             className="w-full px-3 py-2 rounded-xl border border-light-200 dark:border-[#2d251d] bg-light-secondary/60 dark:bg-[#1b1713] text-xs font-mono text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
@@ -1461,11 +1645,15 @@ const MCPSection = () => {
                       formName.toLowerCase().includes('crawl4ai')) && (
                       <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-[#b8864d] mb-1">
-                          {t('mcp.crawl4aiTokenLabel') || 'Crawl4AI API Token (optional)'}
+                          {t('mcp.crawl4aiTokenLabel') ||
+                            'Crawl4AI API Token (optional)'}
                         </label>
                         <input
                           type="password"
-                          placeholder={t('mcp.crawl4aiTokenPlaceholder') || 'e.g. test_api_code or token'}
+                          placeholder={
+                            t('mcp.crawl4aiTokenPlaceholder') ||
+                            'e.g. test_api_code or token'
+                          }
                           value={formCrawl4aiToken}
                           onChange={(e) => setFormCrawl4aiToken(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl border border-light-200 dark:border-[#2d251d] bg-light-secondary/60 dark:bg-[#1b1713] text-xs font-mono text-black dark:text-stone-100 focus:outline-none focus:border-[#b8864d]"
@@ -1480,7 +1668,8 @@ const MCPSection = () => {
                     {/* General Environment Variables */}
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-[#b8864d] mb-1">
-                        {t('mcp.envVarsLabel') || 'Environment Variables (KEY=VALUE per line)'}
+                        {t('mcp.envVarsLabel') ||
+                          'Environment Variables (KEY=VALUE per line)'}
                       </label>
                       <textarea
                         rows={2}
@@ -1489,9 +1678,11 @@ const MCPSection = () => {
                           selectedPreset === 'crawl4ai_stdio' ||
                           formName.toLowerCase().includes('crawl4ai')
                             ? 'CRAWL4AI_API_TOKEN=your_token\nCRAWL4AI_BASE_URL=http://localhost:11235'
-                            : selectedPreset === 'firecrawl' || formName.toLowerCase().includes('firecrawl')
+                            : selectedPreset === 'firecrawl' ||
+                                formName.toLowerCase().includes('firecrawl')
                               ? 'FIRECRAWL_API_KEY=your_key\nCUSTOM_VAR=value'
-                              : selectedPreset === 'presenton' || formName.toLowerCase().includes('presenton')
+                              : selectedPreset === 'presenton' ||
+                                  formName.toLowerCase().includes('presenton')
                                 ? 'PRESENTON_API_KEY=your_key\nCUSTOM_VAR=value'
                                 : 'VARIABLE_NAME=value\nCUSTOM_VAR=value'
                         }

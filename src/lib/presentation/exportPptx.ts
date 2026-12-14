@@ -4,11 +4,7 @@
  */
 
 import JSZip from 'jszip';
-import type {
-  GroundedChartData,
-  ParsedSlide,
-  VisualBlockData,
-} from './types';
+import type { GroundedChartData, ParsedSlide, VisualBlockData } from './types';
 
 export interface ExportPptxOptions {
   title: string;
@@ -187,7 +183,12 @@ const cleanMarkdownLines = (md: string): string[] => {
   for (const rawLine of lines) {
     let line = rawLine.trim();
     if (!line) continue;
-    if (line.startsWith('```') || line.startsWith('<!--') || line.startsWith('#')) continue;
+    if (
+      line.startsWith('```') ||
+      line.startsWith('<!--') ||
+      line.startsWith('#')
+    )
+      continue;
     if (/^\|?\s*[-:]+[-|\s:]*\|?$/.test(line)) continue;
 
     if (line.startsWith('|') && line.endsWith('|')) {
@@ -237,7 +238,11 @@ const parseMarkdownTables = (
       const columns = splitTableRowCells(line).slice(0, MAX_TABLE_COLS);
       const rows: string[][] = [];
       let j = i + 2;
-      while (j < lines.length && lines[j].trim().startsWith('|') && rows.length < MAX_TABLE_ROWS) {
+      while (
+        j < lines.length &&
+        lines[j].trim().startsWith('|') &&
+        rows.length < MAX_TABLE_ROWS
+      ) {
         const cells = splitTableRowCells(lines[j]);
         rows.push(columns.map((_, idx) => cells[idx] ?? ''));
         j++;
@@ -301,7 +306,9 @@ const buildTableGraphicFrameXml = (
   const dataRowCount = Math.max(table.rows.length, 1);
   const dataH = Math.max(320000, Math.floor((cy - headerH) / dataRowCount));
 
-  const gridCols = table.columns.map(() => `<a:gridCol w="${colWidth}"/>`).join('');
+  const gridCols = table.columns
+    .map(() => `<a:gridCol w="${colWidth}"/>`)
+    .join('');
 
   const headerCells = table.columns
     .map((c) =>
@@ -318,7 +325,8 @@ const buildTableGraphicFrameXml = (
 
   const dataRows = table.rows
     .map((row, rIdx) => {
-      const fillHex = rIdx % 2 === 0 ? palette.cardBgHex : palette.backgroundHex;
+      const fillHex =
+        rIdx % 2 === 0 ? palette.cardBgHex : palette.backgroundHex;
       const cells = row
         .map((cell) =>
           buildTableCellXml(cell, {
@@ -417,7 +425,10 @@ function buildVectorChartXml(
 
     primary.slice(0, rowCount).forEach((pt, idx) => {
       const pct = Math.round((Math.max(0, pt.value) / sum) * 100);
-      const fillHex = safeHex(pt.color, CHART_PALETTE_HEX[idx % CHART_PALETTE_HEX.length]);
+      const fillHex = safeHex(
+        pt.color,
+        CHART_PALETTE_HEX[idx % CHART_PALETTE_HEX.length],
+      );
       const curY = plotY + idx * rowH;
       const barW = Math.max(Math.floor((pct / 100) * barMaxW), 140000);
 
@@ -464,13 +475,19 @@ function buildVectorChartXml(
       const catLabel = primary[idx]?.label || `Item ${idx + 1}`;
       const slotX = plotX + idx * catSlotW;
       const barGroupW = Math.floor(catSlotW * 0.72);
-      const singleBarW = Math.max(Math.floor(barGroupW / seriesCount) - 30000, 100000);
+      const singleBarW = Math.max(
+        Math.floor(barGroupW / seriesCount) - 30000,
+        100000,
+      );
       const groupStartX = slotX + Math.floor((catSlotW - barGroupW) / 2);
 
       for (let sIdx = 0; sIdx < seriesCount; sIdx++) {
         const pt = series[sIdx]?.data[idx];
         if (!pt) continue;
-        const barH = Math.max(Math.floor((Math.abs(pt.value) / maxVal) * maxBarH), 120000);
+        const barH = Math.max(
+          Math.floor((Math.abs(pt.value) / maxVal) * maxBarH),
+          120000,
+        );
         const barX = groupStartX + sIdx * (singleBarW + 30000);
         const barY = plotY + valZoneH + (maxBarH - barH);
         const fillHex = safeHex(
@@ -548,7 +565,9 @@ function buildVisualBlockXml(
   // Metrics / KPI cards
   if (visual.metrics && visual.metrics.length > 0) {
     const items = visual.metrics.slice(0, 4);
-    const cardW = Math.floor((box.cx - gap * (items.length - 1)) / items.length);
+    const cardW = Math.floor(
+      (box.cx - gap * (items.length - 1)) / items.length,
+    );
     items.forEach((m, idx) => {
       const cardX = box.x + idx * (cardW + gap);
       parts.push(`
@@ -712,7 +731,9 @@ function buildVisualBlockXml(
   // Concept cards
   if (visual.cards && visual.cards.length > 0) {
     const items = visual.cards.slice(0, 4);
-    const cardW = Math.floor((box.cx - gap * (items.length - 1)) / items.length);
+    const cardW = Math.floor(
+      (box.cx - gap * (items.length - 1)) / items.length,
+    );
     items.forEach((card, idx) => {
       const cardX = box.x + idx * (cardW + gap);
       parts.push(`
@@ -931,14 +952,17 @@ function buildMermaidBoxXml(
     const innerY = box.y + headerH + 140000;
     const innerH = Math.max(box.cy - headerH - 260000 - feedbackH, 700000);
 
-    const row1Count = nodes.length <= 4 ? nodes.length : Math.ceil(nodes.length / 2);
+    const row1Count =
+      nodes.length <= 4 ? nodes.length : Math.ceil(nodes.length / 2);
     const rows =
       nodes.length <= 4
         ? [nodes]
         : [nodes.slice(0, row1Count), nodes.slice(row1Count)];
 
     const rowGap = rows.length > 1 ? 160000 : 0;
-    const rowH = Math.floor((innerH - rowGap * (rows.length - 1)) / rows.length);
+    const rowH = Math.floor(
+      (innerH - rowGap * (rows.length - 1)) / rows.length,
+    );
     const arrowGap = 150000;
     const arrowW = 100000;
     const arrowH = 140000;
@@ -947,7 +971,8 @@ function buildMermaidBoxXml(
     rows.forEach((rowNodes, rIdx) => {
       const curY = innerY + rIdx * (rowH + rowGap);
       const nodeW = Math.floor(
-        (innerW - arrowGap * Math.max(rowNodes.length - 1, 0)) / rowNodes.length,
+        (innerW - arrowGap * Math.max(rowNodes.length - 1, 0)) /
+          rowNodes.length,
       );
 
       rowNodes.forEach((node, nIdx) => {
@@ -1049,7 +1074,10 @@ async function buildPptxZip(options: ExportPptxOptions): Promise<JSZip> {
         const parser = new DOMParser();
         const doc = parser.parseFromString(xmlContent, 'application/xml');
         const parserErrors = doc.getElementsByTagName('parsererror');
-        if (parserErrors.length > 0 || doc.documentElement?.nodeName === 'parsererror') {
+        if (
+          parserErrors.length > 0 ||
+          doc.documentElement?.nodeName === 'parsererror'
+        ) {
           console.warn(`[PPTX Validator Warning] ${path}`);
         }
       } catch {}
@@ -1273,7 +1301,9 @@ async function buildPptxZip(options: ExportPptxOptions): Promise<JSZip> {
   };
 
   // SLIDE 1: HERO / COVER SLIDE
-  const heroBullets = heroSlide ? cleanMarkdownLines(heroSlide.bodyMarkdown).slice(0, 4) : [];
+  const heroBullets = heroSlide
+    ? cleanMarkdownLines(heroSlide.bodyMarkdown).slice(0, 4)
+    : [];
   const heroTitle = heroSlide?.title || title || 'AI Presentation';
   const heroSubtitle =
     heroSlide?.subtitle ||
@@ -1411,7 +1441,9 @@ async function buildPptxZip(options: ExportPptxOptions): Promise<JSZip> {
     };
 
     const isSplitLayout =
-      slideItem.layout === 'split' && bulletPoints.length > 0 && hasVisualOrTable;
+      slideItem.layout === 'split' &&
+      bulletPoints.length > 0 &&
+      hasVisualOrTable;
 
     let bodyBoxXml = '';
     let visualShapesXml = '';
@@ -1421,8 +1453,18 @@ async function buildPptxZip(options: ExportPptxOptions): Promise<JSZip> {
     const fullContentH = contentBottomY - contentTopY; // 4,350,000
 
     if (isSplitLayout) {
-      const leftBox = { x: 685800, y: contentTopY, cx: 4950000, cy: fullContentH };
-      const rightBox = { x: 5850000, y: contentTopY, cx: 5650000, cy: fullContentH };
+      const leftBox = {
+        x: 685800,
+        y: contentTopY,
+        cx: 4950000,
+        cy: fullContentH,
+      };
+      const rightBox = {
+        x: 5850000,
+        y: contentTopY,
+        cx: 5650000,
+        cy: fullContentH,
+      };
 
       bodyBoxXml = `
       <p:sp>
@@ -1476,9 +1518,9 @@ async function buildPptxZip(options: ExportPptxOptions): Promise<JSZip> {
       // Stacked / full-width layout with height tuned to visual type
       const isCompactVisual = Boolean(
         hasVisuals &&
-          (slideItem.visuals[0]?.metrics?.length ||
-            slideItem.visuals[0]?.steps?.length ||
-            slideItem.visuals[0]?.cards?.length),
+        (slideItem.visuals[0]?.metrics?.length ||
+          slideItem.visuals[0]?.steps?.length ||
+          slideItem.visuals[0]?.cards?.length),
       );
       const visualH = hasVisualOrTable
         ? bulletPoints.length > 0
@@ -1761,12 +1803,16 @@ async function buildPptxZip(options: ExportPptxOptions): Promise<JSZip> {
   <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
 </p:sld>`;
 
-    validateAndAddXml(`ppt/slides/slide${biblioSlideNumber}.xml`, biblioSlideXml);
+    validateAndAddXml(
+      `ppt/slides/slide${biblioSlideNumber}.xml`,
+      biblioSlideXml,
+    );
     createSlideRels(biblioSlideNumber, includeSpeakerNotes);
     if (includeSpeakerNotes) {
       createNotesSlide(
         biblioSlideNumber,
-        labels.bibliographyNotes || 'Overview of sources collected during web research.',
+        labels.bibliographyNotes ||
+          'Overview of sources collected during web research.',
       );
     }
   }

@@ -36,17 +36,19 @@ class APISearchAgent {
       if (!classification.classification.skipSearch) {
         const researcher = new Researcher();
         researchSession = SessionManager.createSession();
-        searchPromise = researcher.research(researchSession, {
-          chatHistory: input.chatHistory,
-          followUp: input.followUp,
-          classification: classification,
-          config: input.config,
-          signal: input.signal,
-        }).finally(() => {
-          if (researchSession) {
-            researchSession.destroy();
-          }
-        });
+        searchPromise = researcher
+          .research(researchSession, {
+            chatHistory: input.chatHistory,
+            followUp: input.followUp,
+            classification: classification,
+            config: input.config,
+            signal: input.signal,
+          })
+          .finally(() => {
+            if (researchSession) {
+              researchSession.destroy();
+            }
+          });
       }
 
       const [widgetOutputs, searchResults] = await Promise.all([
@@ -178,4 +180,3 @@ class APISearchAgent {
 }
 
 export default APISearchAgent;
-

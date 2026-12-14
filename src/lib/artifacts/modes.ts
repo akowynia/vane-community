@@ -56,7 +56,8 @@ export const ARTIFACT_MODES: ArtifactModeConfig[] = [
     labelKey: 'artifacts.modeReport',
     descKey: 'artifacts.modeReportDesc',
     label: 'Analytical Report',
-    description: 'Executive summary, methodology, data analysis, tables, and recommendations.',
+    description:
+      'Executive summary, methodology, data analysis, tables, and recommendations.',
     defaultKind: 'docx',
     defaultFormat: 'docx',
     defaultTone: 'executive',
@@ -81,7 +82,8 @@ export const ARTIFACT_MODES: ArtifactModeConfig[] = [
     labelKey: 'artifacts.modeStatement',
     descKey: 'artifacts.modeStatementDesc',
     label: 'Formal Statement',
-    description: 'Official periodic report with metadata, KPI fulfillment, variance, and sign-off.',
+    description:
+      'Official periodic report with metadata, KPI fulfillment, variance, and sign-off.',
     defaultKind: 'docx',
     defaultFormat: 'docx',
     defaultTone: 'formal',
@@ -106,7 +108,8 @@ export const ARTIFACT_MODES: ArtifactModeConfig[] = [
     labelKey: 'artifacts.modeSpecification',
     descKey: 'artifacts.modeSpecificationDesc',
     label: 'Technical Specification / RFC',
-    description: 'Architecture, requirements, data models, APIs, security, and rollout plan.',
+    description:
+      'Architecture, requirements, data models, APIs, security, and rollout plan.',
     defaultKind: 'docx',
     defaultFormat: 'docx',
     defaultTone: 'technical',
@@ -132,7 +135,8 @@ export const ARTIFACT_MODES: ArtifactModeConfig[] = [
     labelKey: 'artifacts.modeProtocol',
     descKey: 'artifacts.modeProtocolDesc',
     label: 'Meeting Minutes / Protocol',
-    description: 'Participants, agenda, key decisions, action items table, and blockers.',
+    description:
+      'Participants, agenda, key decisions, action items table, and blockers.',
     defaultKind: 'docx',
     defaultFormat: 'docx',
     defaultTone: 'formal',
@@ -157,7 +161,8 @@ export const ARTIFACT_MODES: ArtifactModeConfig[] = [
     labelKey: 'artifacts.modeProposal',
     descKey: 'artifacts.modeProposalDesc',
     label: 'Business Proposal / Offer',
-    description: 'Value proposition, scope of work, timeline, pricing table, and next steps.',
+    description:
+      'Value proposition, scope of work, timeline, pricing table, and next steps.',
     defaultKind: 'docx',
     defaultFormat: 'docx',
     defaultTone: 'executive',
@@ -183,7 +188,8 @@ export const ARTIFACT_MODES: ArtifactModeConfig[] = [
     labelKey: 'artifacts.modeAudit',
     descKey: 'artifacts.modeAuditDesc',
     label: 'Audit & Risk Assessment',
-    description: 'Audit scope, compliance status, severity matrix, and remediation roadmap.',
+    description:
+      'Audit scope, compliance status, severity matrix, and remediation roadmap.',
     defaultKind: 'docx',
     defaultFormat: 'docx',
     defaultTone: 'formal',
@@ -208,7 +214,8 @@ export const ARTIFACT_MODES: ArtifactModeConfig[] = [
     labelKey: 'artifacts.modeAcademic',
     descKey: 'artifacts.modeAcademicDesc',
     label: 'Academic Paper / Literature Review',
-    description: 'Abstract, introduction, methodology, synthesis table, discussion, bibliography.',
+    description:
+      'Abstract, introduction, methodology, synthesis table, discussion, bibliography.',
     defaultKind: 'docx',
     defaultFormat: 'docx',
     defaultTone: 'academic',
@@ -234,7 +241,8 @@ export const ARTIFACT_MODES: ArtifactModeConfig[] = [
     labelKey: 'artifacts.modeSpreadsheet',
     descKey: 'artifacts.modeSpreadsheetDesc',
     label: 'Spreadsheet / Excel Workbook',
-    description: 'Clean multi-sheet structured tables ready for .xlsx and .csv export.',
+    description:
+      'Clean multi-sheet structured tables ready for .xlsx and .csv export.',
     defaultKind: 'spreadsheet',
     defaultFormat: 'xlsx',
     defaultTone: 'concise',
@@ -253,13 +261,19 @@ export const ARTIFACT_MODES: ArtifactModeConfig[] = [
     labelKey: 'artifacts.modePresentation',
     descKey: 'artifacts.modePresentationDesc',
     label: 'Slide Deck / PowerPoint',
-    description: 'Structured slides separated by --- with speaker notes, ready for .pptx.',
+    description:
+      'Structured slides separated by --- with speaker notes, ready for .pptx.',
     defaultKind: 'presentation',
     defaultFormat: 'pptx',
     defaultTone: 'executive',
     defaultTheme: 'vane',
     recommendedFormats: ['pptx', 'pdf', 'html', 'md'],
-    requiredSections: ['Title Slide', 'Agenda', 'Content Slides', 'Summary Slide'],
+    requiredSections: [
+      'Title Slide',
+      'Agenda',
+      'Content Slides',
+      'Summary Slide',
+    ],
     systemBlueprint:
       'Author a crisp, presentation-ready Slide Deck formatted in Markdown. Separate EVERY slide strictly with a horizontal rule `---` on its own line. Each slide MUST start with a single `# Slide Title` (or `## Slide Title`), followed by 3-5 concise bullet points (max ~12-15 words each) or a compact GFM comparison table. Add optional speaker notes at the bottom of slides using `<!-- notes: Speaker talking points here -->`. Aim for 7-12 slides ending with Conclusions & Next Steps.',
     clarificationHints:
@@ -272,7 +286,8 @@ export const ARTIFACT_MODES: ArtifactModeConfig[] = [
     labelKey: 'artifacts.modeCode',
     descKey: 'artifacts.modeCodeDesc',
     label: 'Code / Script / Config',
-    description: 'Production-ready source code, SQL, scripts, or structured configs.',
+    description:
+      'Production-ready source code, SQL, scripts, or structured configs.',
     defaultKind: 'code',
     defaultFormat: 'code',
     defaultTone: 'technical',
@@ -439,7 +454,11 @@ export function getAvailableExportFormats(
 
   if (kind === 'code') {
     return [
-      { id: 'native', label: lang ? lang.toUpperCase() : 'Source', ext: lang || 'txt' },
+      {
+        id: 'native',
+        label: lang ? lang.toUpperCase() : 'Source',
+        ext: lang || 'txt',
+      },
       { id: 'txt', label: 'Plain Text (.txt)', ext: 'txt' },
       { id: 'md', label: 'Markdown (.md)', ext: 'md' },
       { id: 'html', label: 'HTML (.html)', ext: 'html' },
@@ -449,7 +468,11 @@ export function getAvailableExportFormats(
   if (kind === 'diagram') {
     const isSvg = lang === 'svg';
     return [
-      { id: isSvg ? 'svg' : 'mmd', label: isSvg ? 'SVG (.svg)' : 'Mermaid (.mmd)', ext: isSvg ? 'svg' : 'mmd' },
+      {
+        id: isSvg ? 'svg' : 'mmd',
+        label: isSvg ? 'SVG (.svg)' : 'Mermaid (.mmd)',
+        ext: isSvg ? 'svg' : 'mmd',
+      },
       { id: 'md', label: 'Markdown (.md)', ext: 'md' },
       { id: 'html', label: 'HTML (.html)', ext: 'html' },
       { id: 'txt', label: 'Plain Text (.txt)', ext: 'txt' },
@@ -457,7 +480,12 @@ export function getAvailableExportFormats(
   }
 
   if (kind === 'data') {
-    const ext = lang === 'yaml' || lang === 'yml' ? 'yaml' : lang === 'xml' ? 'xml' : 'json';
+    const ext =
+      lang === 'yaml' || lang === 'yml'
+        ? 'yaml'
+        : lang === 'xml'
+          ? 'xml'
+          : 'json';
     return [
       { id: ext, label: `${ext.toUpperCase()} (.${ext})`, ext },
       { id: 'txt', label: 'Plain Text (.txt)', ext: 'txt' },
@@ -469,7 +497,12 @@ export function getAvailableExportFormats(
   if (kind === 'html') {
     return [
       { id: 'html', label: 'HTML (.html)', ext: 'html' },
-      { id: 'pdf', label: 'PDF (Print / Save)', ext: 'pdf', isClientPrint: true },
+      {
+        id: 'pdf',
+        label: 'PDF (Print / Save)',
+        ext: 'pdf',
+        isClientPrint: true,
+      },
       { id: 'txt', label: 'Plain Text (.txt)', ext: 'txt' },
     ];
   }
@@ -481,7 +514,12 @@ export function getAvailableExportFormats(
       { id: 'tsv', label: 'TSV (.tsv)', ext: 'tsv' },
       { id: 'json', label: 'JSON (.json)', ext: 'json' },
       { id: 'docx', label: 'Word (.docx)', ext: 'docx' },
-      { id: 'pdf', label: 'PDF (Print / Save)', ext: 'pdf', isClientPrint: true },
+      {
+        id: 'pdf',
+        label: 'PDF (Print / Save)',
+        ext: 'pdf',
+        isClientPrint: true,
+      },
       { id: 'html', label: 'HTML (.html)', ext: 'html' },
       { id: 'md', label: 'Markdown (.md)', ext: 'md' },
     ];
@@ -490,7 +528,12 @@ export function getAvailableExportFormats(
   if (kind === 'presentation') {
     return [
       { id: 'pptx', label: 'PowerPoint (.pptx)', ext: 'pptx' },
-      { id: 'pdf', label: 'PDF (Print / Save)', ext: 'pdf', isClientPrint: true },
+      {
+        id: 'pdf',
+        label: 'PDF (Print / Save)',
+        ext: 'pdf',
+        isClientPrint: true,
+      },
       { id: 'docx', label: 'Word (.docx)', ext: 'docx' },
       { id: 'html', label: 'HTML (.html)', ext: 'html' },
       { id: 'md', label: 'Markdown (.md)', ext: 'md' },

@@ -23,8 +23,14 @@ export const GET = async (req: Request) => {
     const { searchParams } = new URL(req.url);
     const limit = parseInt(searchParams.get('limit') || '50', 10);
     const offset = parseInt(searchParams.get('offset') || '0', 10);
-    const direction = (searchParams.get('direction') || 'all') as 'inbound' | 'outbound' | 'all';
-    const status = (searchParams.get('status') || 'all') as 'success' | 'error' | 'all';
+    const direction = (searchParams.get('direction') || 'all') as
+      | 'inbound'
+      | 'outbound'
+      | 'all';
+    const status = (searchParams.get('status') || 'all') as
+      | 'success'
+      | 'error'
+      | 'all';
     const search = searchParams.get('search') || undefined;
 
     const [logsResult, stats] = await Promise.all([
@@ -65,7 +71,10 @@ export const DELETE = async (req: Request) => {
     }
 
     await clearMcpLogs();
-    return Response.json({ success: true, message: 'MCP logs cleared successfully' }, { status: 200 });
+    return Response.json(
+      { success: true, message: 'MCP logs cleared successfully' },
+      { status: 200 },
+    );
   } catch (err: any) {
     console.error('Error clearing MCP logs:', err);
     return Response.json(
@@ -74,4 +83,3 @@ export const DELETE = async (req: Request) => {
     );
   }
 };
-

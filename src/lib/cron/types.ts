@@ -1,4 +1,9 @@
-export type WebhookChannelType = 'telegram' | 'discord' | 'slack' | 'generic' | 'email';
+export type WebhookChannelType =
+  | 'telegram'
+  | 'discord'
+  | 'slack'
+  | 'generic'
+  | 'email';
 
 export interface CronWebhookConfig {
   id: string;
@@ -35,4 +40,3 @@ export interface WebhookDispatchResult {
   statusCode?: number;
   error?: string;
 }
-

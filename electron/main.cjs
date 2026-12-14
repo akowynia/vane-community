@@ -22,6 +22,7 @@ let searxngPort = null;
 let searxngStopping = false;
 let searxngSettingsWatcher = null;
 let searxngRestartTimer = null;
+let searxngRestarting = false;
 let lastSearxngSettingsHash = null;
 let sessionToken = null;
 let serverState = 'starting'; // 'starting' | 'ready' | 'failed'
@@ -847,24 +848,36 @@ async function startEmbeddedSearxng(runtime, dataDirectory) {
         clearTimeout(searxngRestartTimer);
       }
       searxngRestartTimer = setTimeout(async () => {
-        if (searxngStopping || !searxngPort) return;
+        if (searxngRestarting || searxngStopping || !searxngPort) return;
         const nextHash = hashFileContents(dataFiles.settingsPath);
         if (!nextHash || nextHash === lastSearxngSettingsHash) {
           return;
         }
-        lastSearxngSettingsHash = nextHash;
-        writeLog(
-          'INFO',
-          'Detected searxng-settings.yml update; reloading embedded SearXNG...',
-        );
-        const activePort = searxngPort;
-        if (searxngProcess) {
-          const prevProc = searxngProcess;
-          searxngStopping = true;
-          searxngProcess = null;
-          await terminateChildProcess(prevProc);
+        // Serialize restarts: fs.watch may fire in bursts and a single restart
+        // (termination + up to 45 s of readiness wait) must never overlap with
+        // another one on the same port.
+        searxngRestarting = true;
+        try {
+          lastSearxngSettingsHash = nextHash;
+          writeLog(
+            'INFO',
+            'Detected searxng-settings.yml update; reloading embedded SearXNG...',
+          );
+          const activePort = searxngPort;
+          if (searxngProcess) {
+            const prevProc = searxngProcess;
+            searxngStopping = true;
+            searxngProcess = null;
+            await terminateChildProcess(prevProc);
+          }
+          if (searxngPort !== activePort || !searxngSettingsWatcher) {
+            // App shutdown started while the previous instance was terminating
+            return;
+          }
+          await launchSearxngInstance(runtime, dataFiles, activePort);
+        } finally {
+          searxngRestarting = false;
         }
-        await launchSearxngInstance(runtime, dataFiles, activePort);
       }, 600);
     });
   } catch (err) {

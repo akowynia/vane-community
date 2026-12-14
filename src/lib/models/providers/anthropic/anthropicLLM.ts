@@ -113,14 +113,22 @@ class AnthropicLLM extends BaseLLM<AnthropicConfig> {
 
     if (system) body.system = system;
     if (tools) body.tools = tools;
-    if (input.options?.temperature !== undefined || this.config.options?.temperature !== undefined) {
-      body.temperature = input.options?.temperature ?? this.config.options?.temperature;
+    if (
+      input.options?.temperature !== undefined ||
+      this.config.options?.temperature !== undefined
+    ) {
+      body.temperature =
+        input.options?.temperature ?? this.config.options?.temperature;
     }
-    if (input.options?.topP !== undefined || this.config.options?.topP !== undefined) {
+    if (
+      input.options?.topP !== undefined ||
+      this.config.options?.topP !== undefined
+    ) {
       body.top_p = input.options?.topP ?? this.config.options?.topP;
     }
     if (input.options?.stopSequences || this.config.options?.stopSequences) {
-      body.stop_sequences = input.options?.stopSequences ?? this.config.options?.stopSequences;
+      body.stop_sequences =
+        input.options?.stopSequences ?? this.config.options?.stopSequences;
     }
 
     const res = await fetch(`${this.baseURL}/messages`, {
@@ -195,14 +203,22 @@ class AnthropicLLM extends BaseLLM<AnthropicConfig> {
 
     if (system) body.system = system;
     if (tools) body.tools = tools;
-    if (input.options?.temperature !== undefined || this.config.options?.temperature !== undefined) {
-      body.temperature = input.options?.temperature ?? this.config.options?.temperature;
+    if (
+      input.options?.temperature !== undefined ||
+      this.config.options?.temperature !== undefined
+    ) {
+      body.temperature =
+        input.options?.temperature ?? this.config.options?.temperature;
     }
-    if (input.options?.topP !== undefined || this.config.options?.topP !== undefined) {
+    if (
+      input.options?.topP !== undefined ||
+      this.config.options?.topP !== undefined
+    ) {
       body.top_p = input.options?.topP ?? this.config.options?.topP;
     }
     if (input.options?.stopSequences || this.config.options?.stopSequences) {
-      body.stop_sequences = input.options?.stopSequences ?? this.config.options?.stopSequences;
+      body.stop_sequences =
+        input.options?.stopSequences ?? this.config.options?.stopSequences;
     }
 
     const res = await fetch(`${this.baseURL}/messages`, {
@@ -365,8 +381,12 @@ class AnthropicLLM extends BaseLLM<AnthropicConfig> {
     };
 
     if (system) body.system = system;
-    if (input.options?.temperature !== undefined || this.config.options?.temperature !== undefined) {
-      body.temperature = input.options?.temperature ?? this.config.options?.temperature;
+    if (
+      input.options?.temperature !== undefined ||
+      this.config.options?.temperature !== undefined
+    ) {
+      body.temperature =
+        input.options?.temperature ?? this.config.options?.temperature;
     }
 
     const res = await fetch(`${this.baseURL}/messages`, {

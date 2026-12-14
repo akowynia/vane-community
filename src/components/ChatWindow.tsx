@@ -57,8 +57,15 @@ export interface Widget {
 }
 
 const ChatWindow = () => {
-  const { hasError, authRequired, configError, refreshConfig, notFound, messages, isReady } =
-    useChat();
+  const {
+    hasError,
+    authRequired,
+    configError,
+    refreshConfig,
+    notFound,
+    messages,
+    isReady,
+  } = useChat();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
   const { t } = useTranslation();
@@ -96,8 +103,10 @@ const ChatWindow = () => {
           <div className="space-y-1.5">
             <h3 className="text-base sm:text-lg font-semibold text-black dark:text-white">
               {isNoProviders
-                ? t('chat.aiConfigRequired') || 'AI Model Configuration Required'
-                : t('chat.connectionConfigError') || 'Connection or Configuration Error'}
+                ? t('chat.aiConfigRequired') ||
+                  'AI Model Configuration Required'
+                : t('chat.connectionConfigError') ||
+                  'Connection or Configuration Error'}
             </h3>
             <p className="text-xs sm:text-xs text-black/60 dark:text-white/60 leading-relaxed max-w-sm">
               {configError ||

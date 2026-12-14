@@ -27,7 +27,8 @@ export default function ChatError({
           Chat rendering error
         </h2>
         <p className="text-sm text-black/70 dark:text-white/70 mb-4">
-          There was a problem displaying the messages. You can refresh the view or start a new chat.
+          There was a problem displaying the messages. You can refresh the view
+          or start a new chat.
         </p>
         {error.message && (
           <div className="mb-6 p-3 rounded-lg bg-black/5 dark:bg-white/5 text-xs font-mono text-left text-black/60 dark:text-white/60 overflow-x-auto max-h-32">

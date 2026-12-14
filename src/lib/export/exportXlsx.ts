@@ -370,7 +370,9 @@ export async function generateXlsxUint8Array(
 /**
  * Generates a browser-downloadable Blob for an XLSX workbook.
  */
-export async function generateXlsxBlob(options: XlsxExportOptions): Promise<Blob> {
+export async function generateXlsxBlob(
+  options: XlsxExportOptions,
+): Promise<Blob> {
   const zip = await buildXlsxZip(options);
   return await zip.generateAsync({
     type: 'blob',

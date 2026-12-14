@@ -5,6 +5,7 @@
 The **Chat Artifacts Studio** brings persistent, versioned, multi-mode and multi-format files directly into the main Vane chat experience and the global **Artifacts** hub.
 
 Unlike standalone notes in Scratchpad, Chat Artifacts are first-class citizens of a conversation thread:
+
 - Created and refined directly from natural-language prompts or via the interactive **File & Document Mode Selector** attached to the chat input bar.
 - Supporting **11 specialized authoring modes** (General Document, Analytical Report, Formal Statement, Technical Specification / RFC, Meeting Minutes / Protocol, Business Proposal, Audit & Risk Report, Academic Paper, Excel Spreadsheet, Slide Deck, Code / Script) with mode-specific structural blueprints, tone controls, and contextual clarification prompts.
 - Backed by a **multi-format export engine** capable of converting and downloading artifacts as `.docx` (themed, with optional cover/metadata table, table of contents, headers/footers & page numbers), multi-sheet `.xlsx` workbooks, `.pptx` presentations, print-ready `.pdf` (via browser print engine with full Unicode/CJK support), standalone `.html`, `.md`, `.csv`, `.tsv`, `.json`, `.yaml`, `.xml`, `.svg`, `.mmd`, raw code, and `.zip` bundles.
@@ -33,20 +34,23 @@ The central mode registry defines structural rubrics, recommended output formats
 ## 3. UI / UX Architecture
 
 ### 3.1. Chat Input Studio Controls
+
 - **Document Mode Selector** in both the empty-chat and active-chat input toolbars allows toggling File & Document Mode, choosing one of the 11 modes, overriding the target output format (`.docx`, `.xlsx`, `.pptx`, `.pdf`, `.html`, `.md`, `.csv`, `.json`, `.yaml`, `code`), selecting writing tone, and configuring clarification policy (`auto`, `always`, `never`).
 - **Active Mode Pill** appears above the chat input whenever a mode is active so users can verify or clear it before sending.
 - **Active Target Pill** binds follow-up prompts directly to a chosen artifact for targeted edits.
 
 ### 3.2. In-Chat Left Artifacts Panel
+
 - **Header Actions**: Import file from disk, download all chat artifacts as a `.zip` bundle (when multiple exist), create a new artifact from a mode starter skeleton, or collapse the panel.
 - **Tabbed Inspector**:
   - **Preview**: Mode-aware renderer featuring document metrics (word count, estimated pages), interactive multi-sheet table filtering & sorting for `table`/`spreadsheet`, interactive slide deck stage with speaker notes for `presentation`, CSP-sandboxed `iframe` for HTML/SVG, Mermaid diagrams, and syntax-highlighted code/JSON validation.
   - **Edit**: Direct manual editing locked while AI is streaming, protected by optimistic concurrency checks.
   - **Style & Meta**: Persistent customization of document mode, visual theme (`vane`, `corporate`, `academic`, `minimal`), slide deck theme, page size (`A4`/`LETTER`), cover/metadata card, table of contents, headers & page numbers, author, organization, document reference ID, and reporting period.
   - **History (Diff)**: Line-by-line diff timeline with per-version multi-format download and non-destructive rollback.
-- **Quick AI Transform Bar**: One-click actions (*Expand Details*, *Executive Summary*, *Formalize Tone*, *Add Summary Table*, *Convert to Slides*) that invoke targeted updates on the active artifact.
+- **Quick AI Transform Bar**: One-click actions (_Expand Details_, _Executive Summary_, _Formalize Tone_, _Add Summary Table_, _Convert to Slides_) that invoke targeted updates on the active artifact.
 
 ### 3.3. Global Artifacts Hub
+
 - Displays all artifacts accessible to the current user across conversations with filtering by **Kind/Format** and **Document Mode**, sorting, multi-select **ZIP Bundle Export** (in native formats or batch-converted to `.docx`, `.xlsx`, `.pptx`, `.html`, `.md`), and a **Start Creating in Mode** launcher.
 
 ---
@@ -54,6 +58,7 @@ The central mode registry defines structural rubrics, recommended output formats
 ## 4. Data Model (SQLite / Drizzle ORM)
 
 ### 4.1. `chat_artifacts` Table
+
 - `id`, `chat_id` (cascade delete), `user_id` (RBAC owner)
 - `title`, `slug`, `kind`, `mode` (default `'general'`), `target_format`, `language`, `mime_type`
 - `content` (canonical Markdown / structured text)
@@ -61,6 +66,7 @@ The central mode registry defines structural rubrics, recommended output formats
 - `current_version`, `source_message_id`, `sources`, `created_at`, `updated_at`
 
 ### 4.2. `chat_artifact_versions` Table
+
 - `id`, `artifact_id` (cascade delete), `version_number`, `title`, `content`, `kind`, `mode`, `summary`, `prompt`, `author` (`'ai' | 'user'`), `created_at`
 
 ---

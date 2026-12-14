@@ -18,14 +18,18 @@ export function parseBatchSections(rawContent: string): BatchSection[] {
   let rawChunks: string[] = [];
 
   if (/\n\s*---\s*\n(?=#\s)/.test(normalized)) {
-    rawChunks = normalized.split(/\n\s*---\s*\n(?=#\s)/).filter((c) => c.trim().length > 0);
+    rawChunks = normalized
+      .split(/\n\s*---\s*\n(?=#\s)/)
+      .filter((c) => c.trim().length > 0);
   } else if (/(?:^|\n)(?=#\s+[^\n]+)/.test(normalized)) {
     rawChunks = normalized
       .split(/(?:^|\n)(?=#\s+[^\n]+)/)
       .map((c) => c.replace(/^\s*---\s*\n*/, '').trim())
       .filter((c) => c.length > 0);
   } else if (/\n\s*---\s*\n/.test(normalized)) {
-    rawChunks = normalized.split(/\n\s*---\s*\n/).filter((c) => c.trim().length > 0);
+    rawChunks = normalized
+      .split(/\n\s*---\s*\n/)
+      .filter((c) => c.trim().length > 0);
   } else {
     rawChunks = [normalized.trim()];
   }
@@ -132,4 +136,3 @@ export function findSectionIndexBySnippet(
 
   return -1;
 }
-

@@ -7,7 +7,9 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
 
   // Full-bleed workspace for Scratchpad note editor
-  const isScratchpadEditor = pathname ? /^\/scratchpad\/[^/]+/.test(pathname) : false;
+  const isScratchpadEditor = pathname
+    ? /^\/scratchpad\/[^/]+/.test(pathname)
+    : false;
 
   // Wider container for dashboards / multi-card pages
   const isWideDashboard = pathname
@@ -19,7 +21,8 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
       pathname.startsWith('/statistics')
     : false;
 
-  const isChatRoute = pathname === '/' || (pathname ? pathname.startsWith('/c/') : false);
+  const isChatRoute =
+    pathname === '/' || (pathname ? pathname.startsWith('/c/') : false);
 
   if (isScratchpadEditor) {
     return (
@@ -32,7 +35,9 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
   if (isWideDashboard) {
     return (
       <main className="lg:pl-[72px] bg-light-primary dark:bg-dark-primary min-h-screen">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">{children}</div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {children}
+        </div>
       </main>
     );
   }
@@ -53,4 +58,3 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default Layout;
-

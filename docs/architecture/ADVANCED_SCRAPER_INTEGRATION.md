@@ -3,12 +3,14 @@
 ## 1. Overview and Objectives
 
 The current web extraction pipeline in the application relies on a two-tier mechanism:
+
 - **Tier 1 (Fast Fetch)**: Direct HTTP fetching combined with standard Readability extraction and selector fallbacks.
 - **Tier 2 (Headless Browser)**: An on-demand Chromium instance managed via Playwright, running within the application process.
 
 While effective for standard articles, modern web pages frequently present challenges such as heavy client-side JavaScript rendering (SPAs), aggressive bot-detection systems (Cloudflare, PerimeterX, Datadome), complex layouts, and noisy navigational structures.
 
 This specification evaluates the feasibility and architectural design for integrating two advanced, AI-centric scraping engines:
+
 1. **Crawl4AI**: An open-source, high-performance web crawler and LLM content extractor.
 2. **Firecrawl**: An AI-native web scraping, crawling, and structured extraction engine available as both a managed cloud service and self-hosted solution.
 
@@ -16,17 +18,17 @@ This specification evaluates the feasibility and architectural design for integr
 
 ## 2. Technical Comparison
 
-| Dimension | Crawl4AI | Firecrawl |
-| :--- | :--- | :--- |
-| **Primary Language** | Python (AsyncIO, Playwright) | TypeScript / Node.js |
-| **Native Integration** | External service via HTTP / REST API | Native Node.js SDK and REST API |
-| **Deployment Models** | Self-hosted (Docker container) | Managed Cloud API or Self-hosted (Docker Compose) |
-| **LLM Output Quality** | Excellent (heuristics, BM25, fit-markdown) | Excellent (clean Markdown, noise stripping) |
-| **Multi-page Crawling** | Yes (batch crawling via API) | Yes (first-class `crawl` and `map` operations) |
-| **Structured Extraction** | Yes (schema-based via LLM or heuristics) | Yes (JSON Schema / Zod extraction via LLM) |
-| **Anti-bot Bypass** | Playwright stealth, user-provided proxies | Automated proxy rotation & bypass in Cloud mode |
-| **Resource Footprint** | Additional container (~1-2 GB RAM for Python + Chromium) | Zero extra RAM (Cloud mode) or multi-container (Self-hosted) |
-| **Licensing & Cost** | 100% Open Source (Apache 2.0) | Open Source (AGPL-3.0) / Freemium Managed Cloud |
+| Dimension                 | Crawl4AI                                                 | Firecrawl                                                    |
+| :------------------------ | :------------------------------------------------------- | :----------------------------------------------------------- |
+| **Primary Language**      | Python (AsyncIO, Playwright)                             | TypeScript / Node.js                                         |
+| **Native Integration**    | External service via HTTP / REST API                     | Native Node.js SDK and REST API                              |
+| **Deployment Models**     | Self-hosted (Docker container)                           | Managed Cloud API or Self-hosted (Docker Compose)            |
+| **LLM Output Quality**    | Excellent (heuristics, BM25, fit-markdown)               | Excellent (clean Markdown, noise stripping)                  |
+| **Multi-page Crawling**   | Yes (batch crawling via API)                             | Yes (first-class `crawl` and `map` operations)               |
+| **Structured Extraction** | Yes (schema-based via LLM or heuristics)                 | Yes (JSON Schema / Zod extraction via LLM)                   |
+| **Anti-bot Bypass**       | Playwright stealth, user-provided proxies                | Automated proxy rotation & bypass in Cloud mode              |
+| **Resource Footprint**    | Additional container (~1-2 GB RAM for Python + Chromium) | Zero extra RAM (Cloud mode) or multi-container (Self-hosted) |
+| **Licensing & Cost**      | 100% Open Source (Apache 2.0)                            | Open Source (AGPL-3.0) / Freemium Managed Cloud              |
 
 ---
 
@@ -225,17 +227,18 @@ To avoid bloating the default single-container deployment while making local con
 To give users full transparency and confidence that their enabled MCP scraper (Firecrawl or Crawl4AI) is actively utilized during research, the system surfaces real-time badges across three distinct interface layers:
 
 ### A. Live Research Steps (`AssistantSteps`)
+
 - **Reading Step Header**: Dynamically reflects the extraction provider (e.g., `Reading sources (4) • Firecrawl (MCP)` or `Reading sources (4) • Crawl4AI (MCP)`).
 - **Per-Source Indicator Badges**: Each source pill in the reading list displays a dedicated engine badge (e.g., `🔥 Firecrawl` or `⚡ Crawl4AI`), confirming which scraper harvested the document.
 - **Graceful Fallback Alert**: If an active MCP server encounters an authorization issue or network timeout, a warning badge appears showing that the pipeline smoothly fell back to the built-in parser without interrupting the user's research flow.
 
 ### B. Source Citations (`MessageSources`)
+
 - Every citation card in both the compact preview grid and the expanded modal displays the engine badge alongside the domain and source index.
 - Search engine providers (e.g., Google, Brave, DuckDuckGo) from SearXNG are also displayed on cards where raw search snippets were utilized.
 
 ### C. Response Telemetry Bar (`MessageBox`)
+
 - Located in the message metadata row alongside Model, Latency, and Token usage.
 - Shows the active scraper engine used for extracting the underlying facts (e.g., `🔥 Firecrawl (MCP)`, `⚡ Crawl4AI (MCP)`, or `🌐 Built-in`).
 - Displays the search engines queried by the search provider.
-
-

@@ -208,11 +208,12 @@ export function buildContentDispositionHeader(filename: string): string {
   const rawExt = dotIdx > 0 ? raw.slice(dotIdx + 1) : '';
   const cleanExt = rawExt.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
 
-  const asciiBase = transliterateToAscii(rawBase)
-    .replace(/[^A-Za-z0-9._ -]/g, '_')
-    .replace(/_{2,}/g, '_')
-    .replace(/^[._\s-]+|[._\s-]+$/g, '')
-    .slice(0, 100) || 'artifact';
+  const asciiBase =
+    transliterateToAscii(rawBase)
+      .replace(/[^A-Za-z0-9._ -]/g, '_')
+      .replace(/_{2,}/g, '_')
+      .replace(/^[._\s-]+|[._\s-]+$/g, '')
+      .slice(0, 100) || 'artifact';
 
   const asciiFilename = cleanExt ? `${asciiBase}.${cleanExt}` : asciiBase;
 
@@ -232,10 +233,7 @@ export function buildContentDispositionHeader(filename: string): string {
 export function sanitizeDelimitedCell(cell: string, delimiter = ','): string {
   const trimmed = cell ?? '';
   const neutralized = /^[=+\-@\t\r]/.test(trimmed) ? `'${trimmed}` : trimmed;
-  if (
-    neutralized.includes(delimiter) ||
-    /[",\n\r\t]/.test(neutralized)
-  ) {
+  if (neutralized.includes(delimiter) || /[",\n\r\t]/.test(neutralized)) {
     return `"${neutralized.replace(/"/g, '""')}"`;
   }
   return neutralized;
@@ -401,7 +399,11 @@ export function extractMarkdownTables(content: string): ExtractedTableSheet[] {
   if (trimmedRaw.startsWith('[')) {
     try {
       const parsed = JSON.parse(trimmedRaw);
-      if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === 'object') {
+      if (
+        Array.isArray(parsed) &&
+        parsed.length > 0 &&
+        typeof parsed[0] === 'object'
+      ) {
         const keySet = new Set<string>();
         parsed.forEach((item) => {
           if (item && typeof item === 'object' && !Array.isArray(item)) {
@@ -423,7 +425,9 @@ export function extractMarkdownTables(content: string): ExtractedTableSheet[] {
   }
 
   // Fallback: raw CSV or TSV content
-  const nonEmptyLines = trimmedRaw.split('\n').filter((l) => l.trim().length > 0);
+  const nonEmptyLines = trimmedRaw
+    .split('\n')
+    .filter((l) => l.trim().length > 0);
   if (nonEmptyLines.length >= 2) {
     const hasTab = nonEmptyLines[0].includes('\t');
     const hasComma = nonEmptyLines[0].includes(',');
@@ -461,26 +465,38 @@ export function markdownTableToSafeTsv(content: string): string {
   return markdownTableToSafeDelimited(content, '\t');
 }
 
-function markdownTableToSafeDelimited(content: string, delimiter: string): string {
+function markdownTableToSafeDelimited(
+  content: string,
+  delimiter: string,
+): string {
   const tables = extractMarkdownTables(content);
   if (tables.length === 0) {
     const lines = (content || '').split('\n');
     return (
       '\uFEFF' +
-      lines
-        .map((line) => sanitizeDelimitedCell(line, delimiter))
-        .join('\n')
+      lines.map((line) => sanitizeDelimitedCell(line, delimiter)).join('\n')
     );
   }
 
   const parts: string[] = [];
   tables.forEach((tbl, idx) => {
     if (tables.length > 1) {
-      parts.push(sanitizeDelimitedCell(`# ${tbl.sheetName || `Table ${idx + 1}`}`, delimiter));
+      parts.push(
+        sanitizeDelimitedCell(
+          `# ${tbl.sheetName || `Table ${idx + 1}`}`,
+          delimiter,
+        ),
+      );
     }
-    parts.push(tbl.headers.map((h) => sanitizeDelimitedCell(h, delimiter)).join(delimiter));
+    parts.push(
+      tbl.headers
+        .map((h) => sanitizeDelimitedCell(h, delimiter))
+        .join(delimiter),
+    );
     for (const row of tbl.rows) {
-      parts.push(row.map((c) => sanitizeDelimitedCell(c, delimiter)).join(delimiter));
+      parts.push(
+        row.map((c) => sanitizeDelimitedCell(c, delimiter)).join(delimiter),
+      );
     }
     if (idx < tables.length - 1) {
       parts.push('');
@@ -494,7 +510,16 @@ function markdownTableToSafeDelimited(content: string, delimiter: string): strin
  * Converts an artifact into structured JSON (either tabular records or structured document sections).
  */
 export function contentToStructuredJson(
-  artifact: Pick<ChatArtifactRecord, 'title' | 'kind' | 'mode' | 'content' | 'currentVersion' | 'updatedAt' | 'sources'>,
+  artifact: Pick<
+    ChatArtifactRecord,
+    | 'title'
+    | 'kind'
+    | 'mode'
+    | 'content'
+    | 'currentVersion'
+    | 'updatedAt'
+    | 'sources'
+  >,
 ): string {
   const raw = stripThinkingFromArtifact(artifact.content || '').trim();
   if (artifact.kind === 'data') {
@@ -505,7 +530,10 @@ export function contentToStructuredJson(
   }
 
   const tables = extractMarkdownTables(raw);
-  if (tables.length > 0 && (artifact.kind === 'table' || artifact.kind === 'spreadsheet')) {
+  if (
+    tables.length > 0 &&
+    (artifact.kind === 'table' || artifact.kind === 'spreadsheet')
+  ) {
     if (tables.length === 1) {
       const tbl = tables[0];
       const objects = tbl.rows.map((row) => {
@@ -601,7 +629,10 @@ export function sanitizeHtmlForSandbox(rawHtml: string, isSvg = false): string {
     return trimmed.replace(/<head\b([^>]*)>/i, `<head$1>${cspMeta}`);
   }
   if (/<html\b[^>]*>/i.test(trimmed)) {
-    return trimmed.replace(/<html\b([^>]*)>/i, `<html$1><head>${cspMeta}</head>`);
+    return trimmed.replace(
+      /<html\b([^>]*)>/i,
+      `<html$1><head>${cspMeta}</head>`,
+    );
   }
   return `<!doctype html><html><head><meta charset="utf-8">${cspMeta}</head><body>${trimmed}</body></html>`;
 }
@@ -642,5 +673,7 @@ export function computeDocumentStats(content: string): DocumentStats {
  */
 export function stripThinkingFromArtifact(content: string): string {
   if (!content) return '';
-  return content.replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '').trim();
+  return content
+    .replace(/<(think|thought|thinking)>[\s\S]*?<\/\1>/gi, '')
+    .trim();
 }

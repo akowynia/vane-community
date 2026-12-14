@@ -61,6 +61,7 @@ The **Batch Search** module introduces an asynchronous, high-throughput research
 
 6. **Compiled Document Export & Scratchpad Integration**:
    - Automatically builds a compiled, structured document adhering to:
+
      ```markdown
      # Pytanie / pojęcie [nr]
 
@@ -68,6 +69,7 @@ The **Batch Search** module introduces an asynchronous, high-throughput research
 
      ---
      ```
+
    - Configurable title format (`Question [No.]` or `[No.] Question`).
    - Optional reference links and source bibliography footer.
    - Multi-format export: Markdown (`.md`), Plain Text (`.txt`), and CSV (`.csv`).
@@ -135,7 +137,7 @@ flowchart TD
    - Tab 3 (Notes & Review) includes an instant "Save to Scratchpad" action in the header alongside final export.
    - **Non-Destructive In-Place Regeneration**: Regenerating a single query in Tab 3 keeps the card visible with an active pulsing synthesizer indicator, immediately rendering the updated output once complete.
 
-6. **Global Event System**:
+7. **Global Event System**:
    - Dispatches and listens to standard window events for seamless modal invocation from any view.
 
 ---
@@ -151,12 +153,14 @@ All user interface labels, status badges, column headers, toasts, and guidance n
 When executing large batches exceeding 150 conceptual queries, specialized architectural mechanisms guarantee high throughput without exceeding Docker container limits or crashing under memory exhaustion:
 
 ### 6.1. Adaptive Concurrency Worker Pool
-* **Provider-Aware Routing**: The batch runner dynamically detects whether each query targets a local model or an external cloud API.
-* **Concurrent Execution for Cloud APIs**: For remote providers (such as OpenAI, Anthropic, Google Gemini, Groq, or Ollama Cloud), requests are dispatched concurrently through a managed worker pool (up to 3 parallel workers), delivering a multi-fold speedup.
-* **Serialized Execution for Local Models**: For hardware-constrained local backends (such as Ollama Local, LM Studio, or Lemonade AMD NPU), a semaphore restricts local execution to exactly one query at a time, preventing GPU VRAM thrashing and process crashes.
-* **Responsive Control Flow**: Pause, Resume, and Abort controls instantly coordinate across all active workers, cleanly halting new dequeues while allowing inflight queries to wrap up.
+
+- **Provider-Aware Routing**: The batch runner dynamically detects whether each query targets a local model or an external cloud API.
+- **Concurrent Execution for Cloud APIs**: For remote providers (such as OpenAI, Anthropic, Google Gemini, Groq, or Ollama Cloud), requests are dispatched concurrently through a managed worker pool (up to 3 parallel workers), delivering a multi-fold speedup.
+- **Serialized Execution for Local Models**: For hardware-constrained local backends (such as Ollama Local, LM Studio, or Lemonade AMD NPU), a semaphore restricts local execution to exactly one query at a time, preventing GPU VRAM thrashing and process crashes.
+- **Responsive Control Flow**: Pause, Resume, and Abort controls instantly coordinate across all active workers, cleanly halting new dequeues while allowing inflight queries to wrap up.
 
 ### 6.2. Memory Leak Mitigation & Container Stability
-* **Active Session Lifecycle Management**: Every non-streaming batch query explicitly releases its session upon completion or failure. Internal event buffers, block maps, and EventEmitter listeners are completely pruned immediately rather than lingering across 30-minute default time-to-live windows.
-* **Headless Browser Recycling**: Scraper browser instances are proactively recycled after a threshold of page visits (15 pages) and upon idle timeout. This prevents long-running Chromium processes from accumulating cache, DOM trees, and memory leaks across prolonged multi-hour batch crawls.
-* **Container Memory Headroom**: Container runtimes configure Node memory ceilings (`--max-old-space-size=4096`), ensuring high-volume batches with full academic and web retrieval complete without triggering Docker out-of-memory container terminations.
+
+- **Active Session Lifecycle Management**: Every non-streaming batch query explicitly releases its session upon completion or failure. Internal event buffers, block maps, and EventEmitter listeners are completely pruned immediately rather than lingering across 30-minute default time-to-live windows.
+- **Headless Browser Recycling**: Scraper browser instances are proactively recycled after a threshold of page visits (15 pages) and upon idle timeout. This prevents long-running Chromium processes from accumulating cache, DOM trees, and memory leaks across prolonged multi-hour batch crawls.
+- **Container Memory Headroom**: Container runtimes configure Node memory ceilings (`--max-old-space-size=4096`), ensuring high-volume batches with full academic and web retrieval complete without triggering Docker out-of-memory container terminations.
