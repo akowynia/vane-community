@@ -276,6 +276,12 @@ export const es: Translations = {
       'p. ej., "Responde de forma concisa y profesional" o "Formatea las respuestas con listas."',
     searxngUrl: 'URL de SearXNG',
     searxngUrlDesc: 'La URL de tu instancia de SearXNG para búsquedas web',
+    desktopBundledSearxngTitle: 'SearXNG integrado activo (edición Full)',
+    desktopBundledSearxngDesc:
+      'Vane está ejecutando automáticamente su motor local integrado de SearXNG. Deja el campo vacío para usar la instancia integrada o introduce una URL personalizada abajo para reemplazarla.',
+    desktopSlimSearxngTitle: 'Se requiere SearXNG externo (edición Slim)',
+    desktopSlimSearxngDesc:
+      'Esta compilación Slim de escritorio no incluye un servidor SearXNG integrado. Introduce y guarda abajo la URL de una instancia externa o Docker de SearXNG.',
     testConnection: 'Probar conexión',
     testingConnection: 'Probando conexión...',
     connectionSuccessful: 'Conexión exitosa ({latency}ms)',

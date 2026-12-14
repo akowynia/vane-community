@@ -276,6 +276,12 @@ export const pl: Translations = {
     searxngUrl: 'Adres URL SearXNG',
     searxngUrlDesc:
       'Adres instancji SearXNG wykorzystywanej do przeszukiwania sieci',
+    desktopBundledSearxngTitle: 'Wbudowany SearXNG aktywny (wersja Full)',
+    desktopBundledSearxngDesc:
+      'Vane automatycznie uruchamia wbudowany lokalny silnik SearXNG. Pozostaw pole adresu puste, aby korzystać z wbudowanej instancji, albo wpisz własny adres poniżej, aby ją nadpisać.',
+    desktopSlimSearxngTitle: 'Wymagany zewnętrzny SearXNG (wersja Slim)',
+    desktopSlimSearxngDesc:
+      'Ta wersja Slim aplikacji desktopowej nie zawiera wbudowanego serwera SearXNG. Wpisz i zapisz poniżej adres zewnętrznej lub Dockerowej instancji SearXNG (np. http://localhost:8888).',
     testConnection: 'Testuj połączenie',
     testingConnection: 'Testowanie połączenia...',
     connectionSuccessful: 'Połączenie udane ({latency}ms)',

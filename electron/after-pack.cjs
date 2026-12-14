@@ -1,4 +1,5 @@
 const assert = require('assert');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -24,39 +25,37 @@ const SENSITIVE_FILENAMES = new Set([
 ]);
 
 function copyDereferencedSync(source, destination) {
-  let lstats;
-  try {
-    lstats = fs.lstatSync(source);
-  } catch {
+  if (!fs.existsSync(source)) {
     return;
   }
 
-  let effectiveStats = lstats;
-  if (lstats.isSymbolicLink()) {
+  const resolvedSource = path.resolve(source);
+  if (process.platform === 'darwin') {
     try {
-      effectiveStats = fs.statSync(source);
-    } catch {
+      fs.rmSync(destination, { recursive: true, force: true });
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      execFileSync('cp', ['-Rc', resolvedSource, destination], {
+        stdio: 'ignore',
+      });
       return;
+    } catch {
+      fs.rmSync(destination, { recursive: true, force: true });
     }
   }
 
-  if (effectiveStats.isDirectory()) {
-    fs.mkdirSync(destination, { recursive: true });
-    for (const entry of fs.readdirSync(source)) {
-      copyDereferencedSync(
-        path.join(source, entry),
-        path.join(destination, entry),
-      );
-    }
-  } else if (effectiveStats.isFile()) {
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.copyFileSync(source, destination);
-    try {
-      fs.chmodSync(destination, effectiveStats.mode);
-    } catch {
-      // Ignore chmod failures on Windows
-    }
-  }
+  fs.cpSync(resolvedSource, destination, {
+    recursive: true,
+    dereference: true,
+    force: true,
+    filter: (srcPath) => {
+      try {
+        fs.statSync(srcPath);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  });
 }
 
 function pruneBetterSqlitePrebuilds(prebuildsDir, platform, arch) {
@@ -117,29 +116,29 @@ module.exports = async function afterPack(context) {
         )
       : path.join(context.appOutDir, 'resources');
 
-  const stagedNodeModules = path.join(
+  const stagedStandaloneDir = path.join(
     process.cwd(),
     '.desktop-stage',
     'standalone',
-    'node_modules',
   );
+  const stagedNodeModules = path.join(stagedStandaloneDir, 'node_modules');
   const packagedStandaloneDir = path.join(resourcesDir, 'standalone');
   const packagedNodeModules = path.join(packagedStandaloneDir, 'node_modules');
 
   assert(
+    fs.existsSync(stagedStandaloneDir),
+    `afterPack failed: staged standalone directory not found at ${stagedStandaloneDir}`,
+  );
+  assert(
     fs.existsSync(stagedNodeModules),
     `afterPack failed: staged standalone node_modules not found at ${stagedNodeModules}`,
   );
-  assert(
-    fs.existsSync(packagedStandaloneDir),
-    `afterPack failed: packaged standalone directory not found at ${packagedStandaloneDir}`,
-  );
 
   console.log(
-    `[afterPack] Copying standalone node_modules for ${platform}-${arch}...`,
+    `[afterPack] Copying staged standalone server for ${platform}-${arch}...`,
   );
-  fs.rmSync(packagedNodeModules, { recursive: true, force: true });
-  copyDereferencedSync(stagedNodeModules, packagedNodeModules);
+  fs.rmSync(packagedStandaloneDir, { recursive: true, force: true });
+  copyDereferencedSync(stagedStandaloneDir, packagedStandaloneDir);
 
   pruneBetterSqlitePrebuilds(
     path.join(packagedNodeModules, 'better-sqlite3', 'prebuilds'),
@@ -208,7 +207,84 @@ module.exports = async function afterPack(context) {
     }
   }
 
+  const stagedVariantPath = path.join(
+    process.cwd(),
+    '.desktop-stage',
+    'variant.json',
+  );
+  let variant = (process.env.VANE_DESKTOP_VARIANT || 'slim')
+    .trim()
+    .toLowerCase();
+  if (fs.existsSync(stagedVariantPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(stagedVariantPath, 'utf-8'));
+      if (parsed?.variant === 'full' || parsed?.variant === 'slim') {
+        variant = parsed.variant;
+      }
+    } catch {
+      // Keep env fallback
+    }
+  }
+
+  fs.writeFileSync(
+    path.join(resourcesDir, 'desktop-variant.json'),
+    JSON.stringify({ variant }, null, 2),
+    'utf-8',
+  );
+
+  const packagedSearxngDir = path.join(resourcesDir, 'searxng');
+  if (variant === 'full') {
+    const runtimeKey = `${platform}-${arch}`;
+    const stagedSearxngRuntime = path.join(
+      process.cwd(),
+      '.desktop-stage',
+      'searxng-runtime',
+      runtimeKey,
+    );
+
+    assert(
+      fs.existsSync(stagedSearxngRuntime),
+      `afterPack failed: staged SearXNG runtime not found for ${runtimeKey} at ${stagedSearxngRuntime}`,
+    );
+
+    console.log(
+      `[afterPack] Copying embedded SearXNG runtime for ${runtimeKey}...`,
+    );
+    fs.rmSync(packagedSearxngDir, { recursive: true, force: true });
+    copyDereferencedSync(stagedSearxngRuntime, packagedSearxngDir);
+
+    const expectedPythonExe =
+      platform === 'win32'
+        ? path.join(packagedSearxngDir, 'python', 'python.exe')
+        : path.join(packagedSearxngDir, 'python', 'bin', 'python3.12');
+
+    assert(
+      fs.existsSync(expectedPythonExe),
+      `afterPack verification failed: missing embedded Python binary ${expectedPythonExe}`,
+    );
+    assert(
+      fs.existsSync(path.join(packagedSearxngDir, 'runner.py')),
+      'afterPack verification failed: missing SearXNG runner.py',
+    );
+    assert(
+      fs.existsSync(
+        path.join(packagedSearxngDir, 'searxng-src', 'searx', 'webapp.py'),
+      ),
+      'afterPack verification failed: missing SearXNG webapp.py',
+    );
+    assert(
+      fs.existsSync(path.join(packagedSearxngDir, 'site-packages', 'waitress')),
+      'afterPack verification failed: missing SearXNG waitress server',
+    );
+  } else {
+    fs.rmSync(packagedSearxngDir, { recursive: true, force: true });
+    assert(
+      !fs.existsSync(packagedSearxngDir),
+      'afterPack verification failed: slim variant must not bundle SearXNG runtime',
+    );
+  }
+
   console.log(
-    `[afterPack] Packaged standalone verification passed for ${platform}-${arch}.`,
+    `[afterPack] Packaged standalone verification passed for ${platform}-${arch} (variant=${variant}).`,
   );
 };

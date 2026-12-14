@@ -44,6 +44,7 @@ const nextConfig = {
       '**/node_modules/7zip-bin/**',
       '**/dist-desktop/**',
       '**/.desktop-stage/**',
+      '**/.desktop-cache/**',
     ],
   },
   env: {

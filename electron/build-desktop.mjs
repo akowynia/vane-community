@@ -1,6 +1,30 @@
 import assert from 'assert';
+import { execFileSync } from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+
+const SEARXNG_REF = 'e734a72f5e87de5ab424006fb40b745c93dc9bbe';
+const SEARXNG_TARBALL_URL = `https://github.com/searxng/searxng/archive/${SEARXNG_REF}.tar.gz`;
+const WAITRESS_PKG = 'waitress==3.0.2';
+
+const TARGET_RUNTIME_SPECS = {
+  'darwin-arm64': {
+    uvPython: 'cpython-3.12-macos-aarch64-none',
+    uvPlatform: 'aarch64-apple-darwin',
+    pythonRelExe: path.join('bin', 'python3.12'),
+  },
+  'darwin-x64': {
+    uvPython: 'cpython-3.12-macos-x86_64-none',
+    uvPlatform: 'x86_64-apple-darwin',
+    pythonRelExe: path.join('bin', 'python3.12'),
+  },
+  'win32-x64': {
+    uvPython: 'cpython-3.12-windows-x86_64-none',
+    uvPlatform: 'x86_64-pc-windows-msvc',
+    pythonRelExe: 'python.exe',
+  },
+};
 
 const EXCLUDED_TOP_LEVEL_ENTRIES = new Set([
   'data',
@@ -33,57 +57,76 @@ const SENSITIVE_FILENAMES = new Set([
   '.env.production',
 ]);
 
+function isExcludedTopLevel(entryName) {
+  return (
+    EXCLUDED_TOP_LEVEL_ENTRIES.has(entryName) ||
+    entryName.startsWith('.env.') ||
+    entryName.endsWith('.sqlite') ||
+    entryName.endsWith('.sqlite-wal') ||
+    entryName.endsWith('.sqlite-shm')
+  );
+}
+
 function copyDereferencedSync(source, destination, options = {}) {
   const { excludeTopLevel = false } = options;
 
-  let lstats;
-  try {
-    lstats = fs.lstatSync(source);
-  } catch (err) {
-    console.warn(`Skipping inaccessible path: ${source} (${err.message})`);
+  if (!fs.existsSync(source)) {
     return;
   }
 
-  let effectiveStats = lstats;
-  if (lstats.isSymbolicLink()) {
+  const normalizedSource = path.resolve(source);
+  const visitedDirs = new Set();
+
+  const walkCopy = (srcDir, destDir, isRoot) => {
+    let dirStat;
     try {
-      effectiveStats = fs.statSync(source);
+      dirStat = fs.statSync(srcDir);
     } catch {
-      console.warn(`Skipping broken symlink: ${source}`);
       return;
     }
-  }
+    if (!dirStat.isDirectory()) return;
 
-  if (effectiveStats.isDirectory()) {
-    fs.mkdirSync(destination, { recursive: true });
-    const entries = fs.readdirSync(source);
-    for (const entry of entries) {
-      if (excludeTopLevel) {
-        if (
-          EXCLUDED_TOP_LEVEL_ENTRIES.has(entry) ||
-          entry.startsWith('.env.') ||
-          entry.endsWith('.sqlite') ||
-          entry.endsWith('.sqlite-wal') ||
-          entry.endsWith('.sqlite-shm')
-        ) {
+    const dirKey = `${dirStat.dev}:${dirStat.ino}`;
+    if (visitedDirs.has(dirKey)) return;
+    visitedDirs.add(dirKey);
+
+    try {
+      fs.mkdirSync(destDir, { recursive: true });
+      const entries = fs.readdirSync(srcDir);
+
+      for (const entry of entries) {
+        if (isRoot && excludeTopLevel && isExcludedTopLevel(entry)) {
           continue;
         }
+
+        const srcPath = path.join(srcDir, entry);
+        const destPath = path.join(destDir, entry);
+
+        let entryStat;
+        try {
+          entryStat = fs.statSync(srcPath);
+        } catch {
+          // Skip broken symlinks
+          continue;
+        }
+
+        if (entryStat.isDirectory()) {
+          walkCopy(srcPath, destPath, false);
+        } else if (entryStat.isFile()) {
+          fs.copyFileSync(srcPath, destPath);
+          try {
+            fs.chmodSync(destPath, entryStat.mode);
+          } catch {
+            // Ignore chmod errors on platforms/filesystems that reject mode bits
+          }
+        }
       }
-      copyDereferencedSync(
-        path.join(source, entry),
-        path.join(destination, entry),
-        { excludeTopLevel: false },
-      );
+    } finally {
+      visitedDirs.delete(dirKey);
     }
-  } else if (effectiveStats.isFile()) {
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.copyFileSync(source, destination);
-    try {
-      fs.chmodSync(destination, effectiveStats.mode);
-    } catch {
-      // Ignore chmod errors on platforms without POSIX modes
-    }
-  }
+  };
+
+  walkCopy(normalizedSource, destination, true);
 }
 
 function assertExists(targetPath, description) {
@@ -106,7 +149,406 @@ function assertCleanDataDir(dataDir) {
   }
 }
 
+function resolveCliOptions() {
+  const args = process.argv.slice(2);
+  let variant = (process.env.VANE_DESKTOP_VARIANT || 'full')
+    .trim()
+    .toLowerCase();
+  let buildMode = (process.env.VANE_DESKTOP_BUILD_MODE || 'dist')
+    .trim()
+    .toLowerCase();
+  let archsRaw = (process.env.VANE_DESKTOP_ARCHS || '').trim();
+
+  for (const arg of args) {
+    if (arg === '--slim' || arg === '--variant=slim') {
+      variant = 'slim';
+    } else if (arg === '--full' || arg === '--variant=full') {
+      variant = 'full';
+    } else if (arg === '--pack') {
+      buildMode = 'pack';
+    } else if (arg === '--dist') {
+      buildMode = 'dist';
+    } else if (arg.startsWith('--arch=')) {
+      archsRaw = arg.slice('--arch='.length).trim();
+    }
+  }
+
+  if (variant !== 'full' && variant !== 'slim') {
+    throw new Error(
+      `Unsupported desktop variant "${variant}". Expected "full" or "slim".`,
+    );
+  }
+
+  let targetArchs;
+  if (archsRaw) {
+    targetArchs = archsRaw
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+  } else if (buildMode === 'pack') {
+    targetArchs = [`${process.platform}-${process.arch}`];
+  } else if (process.platform === 'darwin') {
+    targetArchs = ['darwin-arm64', 'darwin-x64'];
+  } else if (process.platform === 'win32') {
+    targetArchs = ['win32-x64'];
+  } else {
+    targetArchs = [`${process.platform}-${process.arch}`];
+  }
+
+  return { variant, buildMode, targetArchs };
+}
+
+function findUvBinary() {
+  const home = os.homedir();
+  const candidates =
+    process.platform === 'win32'
+      ? [
+          'uv.exe',
+          path.join(home, '.local', 'bin', 'uv.exe'),
+          path.join(home, '.cargo', 'bin', 'uv.exe'),
+        ]
+      : [
+          'uv',
+          path.join(home, '.local', 'bin', 'uv'),
+          path.join(home, '.cargo', 'bin', 'uv'),
+          '/opt/homebrew/bin/uv',
+          '/usr/local/bin/uv',
+        ];
+
+  for (const candidate of candidates) {
+    if (
+      candidate === 'uv' ||
+      candidate === 'uv.exe' ||
+      fs.existsSync(candidate)
+    ) {
+      try {
+        execFileSync(candidate, ['--version'], { stdio: 'ignore' });
+        return candidate;
+      } catch {
+        // Continue checking fallback paths
+      }
+    }
+  }
+
+  throw new Error(
+    'The "uv" tool is required to bundle SearXNG for the full desktop variant. Install uv or build the slim variant instead.',
+  );
+}
+
+function findInstalledPythonDir(installRoot, uvPython) {
+  if (!fs.existsSync(installRoot)) return null;
+  const entries = fs.readdirSync(installRoot);
+  for (const entry of entries) {
+    if (entry.startsWith(uvPython)) {
+      const candidate = path.join(installRoot, entry);
+      if (fs.statSync(candidate).isDirectory()) {
+        return candidate;
+      }
+    }
+  }
+  return null;
+}
+
+function prunePythonRuntime(pythonDir, platform) {
+  const removeDirs = [
+    path.join(pythonDir, 'include'),
+    path.join(pythonDir, 'share'),
+    path.join(pythonDir, 'tcl'),
+    path.join(pythonDir, 'Doc'),
+  ];
+
+  const libDir =
+    platform === 'win32'
+      ? path.join(pythonDir, 'Lib')
+      : path.join(pythonDir, 'lib');
+
+  if (platform !== 'win32' && fs.existsSync(libDir)) {
+    for (const entry of fs.readdirSync(libDir)) {
+      if (
+        entry.startsWith('tcl') ||
+        entry.startsWith('tk') ||
+        entry.startsWith('itcl') ||
+        entry.startsWith('thread') ||
+        entry.startsWith('libtcl') ||
+        entry.startsWith('libtk') ||
+        entry === 'pkgconfig'
+      ) {
+        removeDirs.push(path.join(libDir, entry));
+      }
+    }
+  }
+
+  const stdlibDir =
+    platform === 'win32'
+      ? path.join(pythonDir, 'Lib')
+      : path.join(libDir, 'python3.12');
+
+  if (fs.existsSync(stdlibDir)) {
+    for (const subdir of [
+      'test',
+      'idlelib',
+      'tkinter',
+      'turtledemo',
+      'ensurepip',
+      'lib2to3',
+    ]) {
+      removeDirs.push(path.join(stdlibDir, subdir));
+    }
+    for (const entry of fs.readdirSync(stdlibDir)) {
+      if (entry.startsWith('config-3.12')) {
+        removeDirs.push(path.join(stdlibDir, entry));
+      }
+    }
+  }
+
+  for (const target of removeDirs) {
+    fs.rmSync(target, { recursive: true, force: true });
+  }
+}
+
+function stripPycacheAndTests(rootDir) {
+  if (!fs.existsSync(rootDir)) return;
+  const stack = [rootDir];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const fullPath = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === '__pycache__' || entry.name === 'tests') {
+          fs.rmSync(fullPath, { recursive: true, force: true });
+        } else {
+          stack.push(fullPath);
+        }
+      } else if (entry.name.endsWith('.pyc') || entry.name.endsWith('.pyo')) {
+        fs.rmSync(fullPath, { force: true });
+      }
+    }
+  }
+}
+
+async function ensureSearxngSource(cacheDir, targetDir) {
+  const tarballPath = path.join(cacheDir, `searxng-${SEARXNG_REF}.tar.gz`);
+  fs.mkdirSync(cacheDir, { recursive: true });
+
+  if (!fs.existsSync(tarballPath) || fs.statSync(tarballPath).size < 100000) {
+    console.log(
+      `Downloading SearXNG source archive (${SEARXNG_REF.slice(0, 8)})...`,
+    );
+    let downloadedViaCurl = false;
+    try {
+      execFileSync('curl', ['-fsSL', '-o', tarballPath, SEARXNG_TARBALL_URL], {
+        stdio: 'inherit',
+      });
+      downloadedViaCurl =
+        fs.existsSync(tarballPath) && fs.statSync(tarballPath).size >= 100000;
+    } catch {
+      downloadedViaCurl = false;
+    }
+
+    if (!downloadedViaCurl) {
+      const response = await fetch(SEARXNG_TARBALL_URL);
+      if (!response.ok) {
+        throw new Error(
+          `Failed to download SearXNG archive: HTTP ${response.status}`,
+        );
+      }
+      const arrayBuffer = await response.arrayBuffer();
+      fs.writeFileSync(tarballPath, Buffer.from(arrayBuffer));
+    }
+  } else {
+    console.log('Using cached SearXNG source archive...');
+  }
+
+  fs.rmSync(targetDir, { recursive: true, force: true });
+  fs.mkdirSync(targetDir, { recursive: true });
+
+  execFileSync(
+    'tar',
+    ['-xzf', tarballPath, '--strip-components=1', '-C', targetDir],
+    { stdio: 'inherit' },
+  );
+
+  for (const unused of [
+    '.git',
+    'tests',
+    'docs',
+    'dockerfiles',
+    'searxng_extra',
+  ]) {
+    fs.rmSync(path.join(targetDir, unused), { recursive: true, force: true });
+  }
+
+  const versionFrozenPath = path.join(targetDir, 'searx', 'version_frozen.py');
+  fs.writeFileSync(
+    versionFrozenPath,
+    [
+      'VERSION_STRING = "desktop-embedded"',
+      'VERSION_TAG = "desktop"',
+      'DOCKER_TAG = ""',
+      'GIT_URL = "https://github.com/searxng/searxng.git"',
+      `GIT_BRANCH = "${SEARXNG_REF}"`,
+      '',
+    ].join('\n'),
+    'utf-8',
+  );
+}
+
+async function prepareSearxngRuntimes(rootDir, stageRoot, targetArchs) {
+  const uvBin = findUvBinary();
+  const cacheRoot = path.join(rootDir, '.desktop-cache', 'searxng');
+  const pythonCacheDir = path.join(cacheRoot, 'python');
+  const searxngSrcStage = path.join(stageRoot, 'searxng-src');
+  const runtimesStageRoot = path.join(stageRoot, 'searxng-runtime');
+  const runnerSrc = path.join(rootDir, 'electron', 'searxng-runner.py');
+
+  assertExists(runnerSrc, 'desktop SearXNG runner script');
+  await ensureSearxngSource(cacheRoot, searxngSrcStage);
+
+  const requirementsTxt = path.join(searxngSrcStage, 'requirements.txt');
+  assertExists(requirementsTxt, 'SearXNG requirements.txt');
+
+  // Ensure host Python 3.12 exists so uv pip resolves cp312 ABI tags even when cross-targeting
+  const hostKey = `${process.platform}-${process.arch}`;
+  const hostSpec = TARGET_RUNTIME_SPECS[hostKey];
+  if (hostSpec) {
+    if (!findInstalledPythonDir(pythonCacheDir, hostSpec.uvPython)) {
+      console.log(
+        `Installing cached portable host Python (${hostSpec.uvPython})...`,
+      );
+      execFileSync(
+        uvBin,
+        [
+          'python',
+          'install',
+          '--no-bin',
+          '--install-dir',
+          pythonCacheDir,
+          hostSpec.uvPython,
+        ],
+        { stdio: 'inherit' },
+      );
+    }
+  }
+
+  const hostPythonInstall = hostSpec
+    ? findInstalledPythonDir(pythonCacheDir, hostSpec.uvPython)
+    : null;
+  const hostPythonExe =
+    hostPythonInstall && hostSpec
+      ? path.join(hostPythonInstall, hostSpec.pythonRelExe)
+      : null;
+
+  for (const targetKey of targetArchs) {
+    const spec = TARGET_RUNTIME_SPECS[targetKey];
+    if (!spec) {
+      throw new Error(`Unsupported SearXNG runtime target "${targetKey}".`);
+    }
+
+    const [targetPlatform] = targetKey.split('-');
+    console.log(`Staging embedded SearXNG runtime for ${targetKey}...`);
+
+    let cachedPythonDir = findInstalledPythonDir(pythonCacheDir, spec.uvPython);
+    if (!cachedPythonDir) {
+      execFileSync(
+        uvBin,
+        [
+          'python',
+          'install',
+          '--no-bin',
+          '--install-dir',
+          pythonCacheDir,
+          spec.uvPython,
+        ],
+        { stdio: 'inherit' },
+      );
+      cachedPythonDir = findInstalledPythonDir(pythonCacheDir, spec.uvPython);
+    }
+
+    if (!cachedPythonDir) {
+      throw new Error(`Failed to locate installed Python for ${spec.uvPython}`);
+    }
+
+    const targetRuntimeDir = path.join(runtimesStageRoot, targetKey);
+    const targetPythonDir = path.join(targetRuntimeDir, 'python');
+    const targetSitePackages = path.join(targetRuntimeDir, 'site-packages');
+    const targetSearxSrc = path.join(targetRuntimeDir, 'searxng-src');
+
+    fs.rmSync(targetRuntimeDir, { recursive: true, force: true });
+    fs.mkdirSync(targetRuntimeDir, { recursive: true });
+
+    copyDereferencedSync(cachedPythonDir, targetPythonDir);
+    prunePythonRuntime(targetPythonDir, targetPlatform);
+
+    const pythonFlagArgs =
+      hostPythonExe && fs.existsSync(hostPythonExe)
+        ? ['--python', hostPythonExe]
+        : ['--python-version', '3.12'];
+
+    execFileSync(
+      uvBin,
+      [
+        'pip',
+        'install',
+        ...pythonFlagArgs,
+        '--python-platform',
+        spec.uvPlatform,
+        '--only-binary',
+        ':all:',
+        '--target',
+        targetSitePackages,
+        '--link-mode',
+        'copy',
+        '-r',
+        requirementsTxt,
+        WAITRESS_PKG,
+      ],
+      { stdio: 'inherit' },
+    );
+
+    copyDereferencedSync(searxngSrcStage, targetSearxSrc);
+    fs.copyFileSync(runnerSrc, path.join(targetRuntimeDir, 'runner.py'));
+    stripPycacheAndTests(targetRuntimeDir);
+
+    const targetPythonExe = path.join(targetPythonDir, spec.pythonRelExe);
+    assertExists(targetPythonExe, `SearXNG Python binary (${targetKey})`);
+    assertExists(
+      path.join(targetSitePackages, 'waitress'),
+      `waitress WSGI server (${targetKey})`,
+    );
+    assertExists(
+      path.join(targetSitePackages, 'certifi', 'cacert.pem'),
+      `certifi CA bundle (${targetKey})`,
+    );
+
+    if (targetKey === hostKey) {
+      execFileSync(
+        targetPythonExe,
+        [
+          '-s',
+          '-c',
+          'import ssl, sqlite3, lxml, curl_cffi, waitress, searx.webapp; print("SearXNG host runtime check OK")',
+        ],
+        {
+          env: {
+            ...process.env,
+            PYTHONPATH: `${targetSitePackages}${path.delimiter}${targetSearxSrc}`,
+            PYTHONNOUSERSITE: '1',
+            PYTHONDONTWRITEBYTECODE: '1',
+            SEARXNG_SETTINGS_PATH: path.join(
+              rootDir,
+              'searxng',
+              'settings.yml',
+            ),
+          },
+          stdio: 'inherit',
+        },
+      );
+    }
+  }
+}
+
 async function prepareDesktopBundle() {
+  const { variant, buildMode, targetArchs } = resolveCliOptions();
   const rootDir = process.cwd();
   const nextDir = path.join(rootDir, '.next');
   const standaloneSrcDir = path.join(nextDir, 'standalone');
@@ -114,6 +556,7 @@ async function prepareDesktopBundle() {
   const publicSrcDir = path.join(rootDir, 'public');
   const drizzleSrcDir = path.join(rootDir, 'drizzle');
   const searxngSettingsSrc = path.join(rootDir, 'searxng', 'settings.yml');
+  const searxngLimiterSrc = path.join(rootDir, 'searxng', 'limiter.toml');
 
   const stageRoot = path.join(rootDir, '.desktop-stage');
   const standaloneStageDir = path.join(stageRoot, 'standalone');
@@ -125,9 +568,17 @@ async function prepareDesktopBundle() {
     process.exit(1);
   }
 
-  console.log('Cleaning desktop staging directory...');
+  console.log(
+    `Preparing desktop bundle (variant=${variant}, mode=${buildMode}, archs=${targetArchs.join(',')})...`,
+  );
   fs.rmSync(stageRoot, { recursive: true, force: true });
   fs.mkdirSync(standaloneStageDir, { recursive: true });
+
+  fs.writeFileSync(
+    path.join(stageRoot, 'variant.json'),
+    JSON.stringify({ variant, targetArchs }, null, 2),
+    'utf-8',
+  );
 
   console.log('Staging Next.js standalone server (dereferencing symlinks)...');
   copyDereferencedSync(standaloneSrcDir, standaloneStageDir, {
@@ -159,10 +610,20 @@ async function prepareDesktopBundle() {
       searxngSettingsSrc,
       path.join(searxngStageDir, 'settings.yml'),
     );
+    if (fs.existsSync(searxngLimiterSrc)) {
+      fs.copyFileSync(
+        searxngLimiterSrc,
+        path.join(searxngStageDir, 'limiter.toml'),
+      );
+    }
   }
 
   const stagedDataDir = path.join(standaloneStageDir, 'data');
   fs.mkdirSync(stagedDataDir, { recursive: true });
+
+  if (variant === 'full') {
+    await prepareSearxngRuntimes(rootDir, stageRoot, targetArchs);
+  }
 
   // Strict pre-package integrity assertions
   assertExists(
@@ -208,7 +669,9 @@ async function prepareDesktopBundle() {
   );
   assertCleanDataDir(stagedDataDir);
 
-  console.log('Desktop standalone bundle staging and verification complete.');
+  console.log(
+    `Desktop standalone bundle (${variant}) staging and verification complete.`,
+  );
 }
 
 prepareDesktopBundle().catch((err) => {

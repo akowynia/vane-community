@@ -274,6 +274,12 @@ export const uk: Translations = {
       'наприклад: "Відповідай лаконічно й дружньо" або "Форматуй відповіді списками."',
     searxngUrl: 'URL SearXNG',
     searxngUrlDesc: 'URL вашого інстансу SearXNG для пошуку в мережі',
+    desktopBundledSearxngTitle: 'Вбудований SearXNG активний (версія Full)',
+    desktopBundledSearxngDesc:
+      'Vane автоматично запускає вбудований локальний рушій SearXNG. Залиште поле порожнім для використання вбудованого інстансу або вкажіть власний URL нижче для перевизначення.',
+    desktopSlimSearxngTitle: 'Потрібен зовнішній SearXNG (версія Slim)',
+    desktopSlimSearxngDesc:
+      'Ця Slim-збірка для робочого столу не містить вбудованого сервера SearXNG. Введіть і збережіть нижче URL зовнішнього або Docker-інстансу SearXNG.',
     testConnection: 'Перевірити зʼєднання',
     testingConnection: 'Перевірка зʼєднання...',
     connectionSuccessful: 'Зʼєднання успішне ({latency}мс)',

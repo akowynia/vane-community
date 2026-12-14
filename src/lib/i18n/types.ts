@@ -260,6 +260,10 @@ export interface Translations {
     systemInstructionsPlaceholder: string;
     searxngUrl: string;
     searxngUrlDesc: string;
+    desktopBundledSearxngTitle: string;
+    desktopBundledSearxngDesc: string;
+    desktopSlimSearxngTitle: string;
+    desktopSlimSearxngDesc: string;
     testConnection: string;
     testingConnection: string;
     connectionSuccessful: string;

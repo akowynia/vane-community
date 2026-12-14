@@ -265,6 +265,12 @@ export const ko: Translations = {
       '예: "친절하고 명확하게 한국어로 답변해 주세요" 또는 "핵심 위주로 글머리 기호를 사용해 정리해 주세요."',
     searxngUrl: 'SearXNG URL',
     searxngUrlDesc: '웹 검색에 사용할 SearXNG 인스턴스 주소',
+    desktopBundledSearxngTitle: '내장 SearXNG 활성화됨 (Full 데스크톱 에디션)',
+    desktopBundledSearxngDesc:
+      'Vane이 내장 로컬 SearXNG 엔진을 자동으로 실행하고 있습니다. 비워 두면 내장 인스턴스를 사용하며, 아래에 사용자 지정 URL을 입력하면 대체됩니다.',
+    desktopSlimSearxngTitle: '외부 SearXNG 필요 (Slim 데스크톱 에디션)',
+    desktopSlimSearxngDesc:
+      '이 Slim 데스크톱 빌드에는 내장 SearXNG 서버가 포함되어 있지 않습니다. 아래에 외부 또는 Docker SearXNG 인스턴스 URL을 입력하고 저장하세요.',
     testConnection: '연결 테스트',
     testingConnection: '연결 테스트 중...',
     connectionSuccessful: '연결 성공 ({latency}ms)',

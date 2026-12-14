@@ -7,6 +7,7 @@ const {
   Menu,
   utilityProcess,
 } = require('electron');
+const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -16,6 +17,12 @@ const crypto = require('crypto');
 let mainWindow = null;
 let serverProcess = null;
 let serverPort = null;
+let searxngProcess = null;
+let searxngPort = null;
+let searxngStopping = false;
+let searxngSettingsWatcher = null;
+let searxngRestartTimer = null;
+let lastSearxngSettingsHash = null;
 let sessionToken = null;
 let serverState = 'starting'; // 'starting' | 'ready' | 'failed'
 let lastStartupError = null;
@@ -522,6 +529,357 @@ function buildAugmentedPath(existingPath) {
   return parts.join(':');
 }
 
+function hashFileContents(filePath) {
+  try {
+    if (!fs.existsSync(filePath)) return '';
+    return crypto
+      .createHash('sha256')
+      .update(fs.readFileSync(filePath))
+      .digest('hex');
+  } catch {
+    return '';
+  }
+}
+
+function resolveDesktopVariantAndSearxng(serverCwd) {
+  const variantFile = isDev
+    ? path.join(app.getAppPath(), '.desktop-stage', 'variant.json')
+    : path.join(process.resourcesPath, 'desktop-variant.json');
+
+  let variant = 'slim';
+  if (fs.existsSync(variantFile)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(variantFile, 'utf-8'));
+      if (parsed?.variant === 'full' || parsed?.variant === 'slim') {
+        variant = parsed.variant;
+      }
+    } catch {
+      // Ignore malformed variant metadata
+    }
+  }
+
+  const runtimeDir = isDev
+    ? path.join(
+        app.getAppPath(),
+        '.desktop-stage',
+        'searxng-runtime',
+        `${process.platform}-${process.arch}`,
+      )
+    : path.join(process.resourcesPath, 'searxng');
+
+  const pythonExe =
+    process.platform === 'win32'
+      ? path.join(runtimeDir, 'python', 'python.exe')
+      : path.join(runtimeDir, 'python', 'bin', 'python3.12');
+  const runnerPath = path.join(runtimeDir, 'runner.py');
+  const sitePackagesDir = path.join(runtimeDir, 'site-packages');
+  const searxSrcDir = path.join(runtimeDir, 'searxng-src');
+  const templatesDir = path.join(serverCwd, 'searxng');
+
+  const hasBundledRuntime =
+    fs.existsSync(pythonExe) &&
+    fs.existsSync(runnerPath) &&
+    fs.existsSync(sitePackagesDir) &&
+    fs.existsSync(searxSrcDir);
+
+  if (hasBundledRuntime) {
+    variant = 'full';
+  }
+
+  return {
+    variant,
+    bundled: hasBundledRuntime,
+    runtimeDir,
+    pythonExe,
+    runnerPath,
+    sitePackagesDir,
+    searxSrcDir,
+    templatesDir,
+  };
+}
+
+function ensureSearxngDataFiles(dataDirectory, templatesDir) {
+  const settingsPath = path.join(dataDirectory, 'searxng-settings.yml');
+  const limiterPath = path.join(dataDirectory, 'searxng-limiter.toml');
+  const secretPath = path.join(dataDirectory, 'searxng.secret');
+
+  const templateSettings = path.join(templatesDir, 'settings.yml');
+  if (!fs.existsSync(settingsPath) && fs.existsSync(templateSettings)) {
+    fs.copyFileSync(templateSettings, settingsPath);
+  }
+
+  const templateLimiter = path.join(templatesDir, 'limiter.toml');
+  if (!fs.existsSync(limiterPath) && fs.existsSync(templateLimiter)) {
+    fs.copyFileSync(templateLimiter, limiterPath);
+  }
+
+  let secretKey = '';
+  if (fs.existsSync(secretPath)) {
+    try {
+      const existing = fs.readFileSync(secretPath, 'utf-8').trim();
+      if (existing.length >= 32) {
+        secretKey = existing;
+      }
+    } catch {
+      // Regenerate below if unreadable
+    }
+  }
+  if (!secretKey) {
+    secretKey = crypto.randomBytes(32).toString('hex');
+    try {
+      fs.writeFileSync(secretPath, secretKey, { mode: 0o600 });
+    } catch (err) {
+      writeLog(
+        'WARN',
+        `Could not persist SearXNG secret file: ${err?.message || err}`,
+      );
+    }
+  }
+
+  return { settingsPath, limiterPath, secretKey };
+}
+
+function waitForSearxngReady(targetUrl, proc, getExitInfo, deadlineMs = 45000) {
+  return new Promise((resolve) => {
+    const startedAt = Date.now();
+    let settled = false;
+
+    const finish = (ready) => {
+      if (settled) return;
+      settled = true;
+      proc.removeListener('exit', onEarlyExit);
+      resolve(ready);
+    };
+
+    const onEarlyExit = () => finish(false);
+    proc.once('exit', onEarlyExit);
+
+    const check = () => {
+      if (settled) return;
+      if (getExitInfo() !== null) {
+        finish(false);
+        return;
+      }
+      if (Date.now() - startedAt > deadlineMs) {
+        finish(false);
+        return;
+      }
+
+      const req = http.request(
+        targetUrl,
+        {
+          method: 'GET',
+          headers: {
+            'X-Forwarded-For': '127.0.0.1',
+            'X-Real-IP': '127.0.0.1',
+          },
+          timeout: 2000,
+        },
+        (res) => {
+          res.resume();
+          if (res.statusCode && res.statusCode < 500) {
+            finish(true);
+          } else {
+            setTimeout(check, 250);
+          }
+        },
+      );
+      req.on('error', () => {
+        if (!settled) {
+          setTimeout(check, 250);
+        }
+      });
+      req.on('timeout', () => req.destroy());
+      req.end();
+    };
+
+    check();
+  });
+}
+
+function terminateChildProcess(proc) {
+  if (!proc) return Promise.resolve();
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    proc.once('exit', finish);
+    try {
+      proc.stdin?.end();
+    } catch {
+      // Ignore stdin close errors
+    }
+    try {
+      proc.kill('SIGTERM');
+    } catch {
+      finish();
+      return;
+    }
+    const forceTimer = setTimeout(() => {
+      try {
+        if (!proc.killed) {
+          proc.kill('SIGKILL');
+        }
+      } catch {
+        // Ignore force-kill errors
+      }
+      setTimeout(finish, 200);
+    }, 2000);
+    forceTimer.unref();
+  });
+}
+
+function shutdownSearxng() {
+  searxngStopping = true;
+  if (searxngRestartTimer) {
+    clearTimeout(searxngRestartTimer);
+    searxngRestartTimer = null;
+  }
+  if (searxngSettingsWatcher) {
+    try {
+      searxngSettingsWatcher.close();
+    } catch {
+      // Ignore watcher close errors
+    }
+    searxngSettingsWatcher = null;
+  }
+  if (searxngProcess) {
+    terminateChildProcess(searxngProcess);
+    searxngProcess = null;
+  }
+  searxngPort = null;
+  lastSearxngSettingsHash = null;
+}
+
+async function launchSearxngInstance(runtime, dataFiles, port) {
+  const certFile = path.join(runtime.sitePackagesDir, 'certifi', 'cacert.pem');
+  const searxEnv = {
+    ...process.env,
+    PYTHONPATH: `${runtime.sitePackagesDir}${path.delimiter}${runtime.searxSrcDir}`,
+    PYTHONNOUSERSITE: '1',
+    PYTHONDONTWRITEBYTECODE: '1',
+    SEARXNG_SITE_PACKAGES: runtime.sitePackagesDir,
+    SEARXNG_SRC: runtime.searxSrcDir,
+    SEARXNG_BIND: '127.0.0.1',
+    SEARXNG_PORT: String(port),
+    SEARXNG_SETTINGS_PATH: dataFiles.settingsPath,
+    SEARXNG_LIMITER_PATH: dataFiles.limiterPath,
+    SEARXNG_SECRET: dataFiles.secretKey,
+    VANE_WATCH_STDIN: '1',
+    ...(fs.existsSync(certFile)
+      ? {
+          SSL_CERT_FILE: certFile,
+          REQUESTS_CA_BUNDLE: certFile,
+        }
+      : {}),
+  };
+
+  searxngStopping = false;
+  let exitCode = null;
+  const proc = spawn(runtime.pythonExe, ['-s', '-u', runtime.runnerPath], {
+    cwd: path.join(runtime.searxSrcDir, 'searx'),
+    env: searxEnv,
+    stdio: ['pipe', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+  searxngProcess = proc;
+
+  const logChunk = (chunk, level) => {
+    const lines = sanitizeLogText(chunk.toString('utf8'))
+      .split(/\r?\n/)
+      .filter((line) => line.trim().length > 0);
+    for (const line of lines) {
+      writeLog(level, line);
+    }
+  };
+
+  proc.stdout?.on('data', (data) => logChunk(data, 'SEARXNG'));
+  proc.stderr?.on('data', (data) => logChunk(data, 'SEARXNG_ERR'));
+  proc.on('exit', (code) => {
+    exitCode = code;
+    if (searxngProcess === proc) {
+      searxngProcess = null;
+    }
+    if (!searxngStopping) {
+      writeLog('WARN', `Embedded SearXNG exited unexpectedly (code: ${code})`);
+    } else {
+      writeLog('INFO', `Embedded SearXNG stopped (code: ${code})`);
+    }
+  });
+
+  const ready = await waitForSearxngReady(
+    `http://127.0.0.1:${port}/`,
+    proc,
+    () => exitCode,
+    45000,
+  );
+  if (ready) {
+    writeLog('INFO', `Embedded SearXNG healthy on 127.0.0.1:${port}`);
+  } else {
+    writeLog(
+      'WARN',
+      `Embedded SearXNG readiness timed out on 127.0.0.1:${port}; continuing startup`,
+    );
+  }
+}
+
+async function startEmbeddedSearxng(runtime, dataDirectory) {
+  const dataFiles = ensureSearxngDataFiles(dataDirectory, runtime.templatesDir);
+  searxngPort = await findAvailablePort();
+  lastSearxngSettingsHash = hashFileContents(dataFiles.settingsPath);
+
+  writeLog(
+    'INFO',
+    `Starting embedded SearXNG on 127.0.0.1:${searxngPort} (settings=${dataFiles.settingsPath})`,
+  );
+
+  await launchSearxngInstance(runtime, dataFiles, searxngPort);
+
+  try {
+    searxngSettingsWatcher = fs.watch(dataDirectory, (_eventType, filename) => {
+      if (filename && filename !== 'searxng-settings.yml') {
+        return;
+      }
+      if (searxngRestartTimer) {
+        clearTimeout(searxngRestartTimer);
+      }
+      searxngRestartTimer = setTimeout(async () => {
+        if (searxngStopping || !searxngPort) return;
+        const nextHash = hashFileContents(dataFiles.settingsPath);
+        if (!nextHash || nextHash === lastSearxngSettingsHash) {
+          return;
+        }
+        lastSearxngSettingsHash = nextHash;
+        writeLog(
+          'INFO',
+          'Detected searxng-settings.yml update; reloading embedded SearXNG...',
+        );
+        const activePort = searxngPort;
+        if (searxngProcess) {
+          const prevProc = searxngProcess;
+          searxngStopping = true;
+          searxngProcess = null;
+          await terminateChildProcess(prevProc);
+        }
+        await launchSearxngInstance(runtime, dataFiles, activePort);
+      }, 600);
+    });
+  } catch (err) {
+    writeLog(
+      'WARN',
+      `Failed to watch SearXNG settings directory: ${err?.message || err}`,
+    );
+  }
+
+  return {
+    searxngUrl: `http://127.0.0.1:${searxngPort}`,
+    settingsPath: dataFiles.settingsPath,
+  };
+}
+
 // Start background Next.js standalone server
 async function startServer() {
   serverPort = await findAvailablePort();
@@ -530,14 +888,30 @@ async function startServer() {
 
   const { dataDirectory, uploadsDirectory } = getStoragePaths();
   const { scriptPath, cwd } = resolveServerScript();
+  const searxngRuntime = resolveDesktopVariantAndSearxng(cwd);
 
   writeLog(
     'INFO',
-    `Starting server (packaged=${app.isPackaged}, port=${serverPort}, entry=${scriptPath})`,
+    `Starting server (packaged=${app.isPackaged}, variant=${searxngRuntime.variant}, bundledSearxng=${searxngRuntime.bundled}, port=${serverPort}, entry=${scriptPath})`,
   );
 
   if (!fs.existsSync(scriptPath)) {
     throw new Error(`Standalone server script not found: ${scriptPath}`);
+  }
+
+  let embeddedSearxng = null;
+  if (searxngRuntime.bundled) {
+    try {
+      embeddedSearxng = await startEmbeddedSearxng(
+        searxngRuntime,
+        dataDirectory,
+      );
+    } catch (err) {
+      writeLog(
+        'ERROR',
+        `Failed to start embedded SearXNG: ${err?.message || err}`,
+      );
+    }
   }
 
   const serverEnv = { ...process.env };
@@ -551,6 +925,14 @@ async function startServer() {
     UPLOADS_DIR: uploadsDirectory,
     VANE_DESKTOP_TOKEN: sessionToken,
     VANE_DESKTOP_MODE: '1',
+    VANE_DESKTOP_VARIANT: searxngRuntime.variant,
+    VANE_DESKTOP_SEARXNG_BUNDLED: embeddedSearxng ? '1' : '0',
+    ...(embeddedSearxng
+      ? {
+          SEARXNG_API_URL: embeddedSearxng.searxngUrl,
+          SEARXNG_SETTINGS_PATH: embeddedSearxng.settingsPath,
+        }
+      : {}),
     NODE_ENV: 'production',
     NEXT_TELEMETRY_DISABLED: '1',
   });
@@ -774,6 +1156,7 @@ async function bootstrapServerAndLoad() {
 
     try {
       shutdownServer();
+      shutdownSearxng();
       await startServer();
       serverState = 'ready';
 
@@ -784,6 +1167,7 @@ async function bootstrapServerAndLoad() {
       const message = error instanceof Error ? error.message : String(error);
       writeLog('ERROR', `Failed to initialize desktop server: ${message}`);
       shutdownServer();
+      shutdownSearxng();
       showErrorPage('Failed to start Vane local server', message);
     } finally {
       bootstrapPromise = null;
@@ -922,6 +1306,7 @@ process.on('unhandledRejection', (reason) => {
 
 app.on('before-quit', () => {
   shutdownServer();
+  shutdownSearxng();
 });
 
 app.on('window-all-closed', () => {

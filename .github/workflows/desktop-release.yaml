@@ -7,16 +7,20 @@ on:
         description: 'Version tag override'
         required: false
         default: ''
+      variant:
+        description: 'Desktop variant (all, full, slim)'
+        required: false
+        default: 'all'
   release:
     types: [published]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
   build-desktop:
-    name: Build Desktop App (${{ matrix.os }})
+    name: Build Desktop App (${{ matrix.os }} / ${{ matrix.variant }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -24,14 +28,28 @@ jobs:
         include:
           - os: macos-latest
             target_flag: --mac
-            artifact_name: desktop-macos
+            variant: full
+            artifact_name: desktop-macos-full
             output_pattern: |
-              dist-desktop/*.dmg
-              dist-desktop/*.zip
+              dist-desktop/*-full-*.dmg
+              dist-desktop/*-full-*.zip
+          - os: macos-latest
+            target_flag: --mac
+            variant: slim
+            artifact_name: desktop-macos-slim
+            output_pattern: |
+              dist-desktop/*-slim-*.dmg
+              dist-desktop/*-slim-*.zip
           - os: windows-latest
             target_flag: --win
-            artifact_name: desktop-windows
-            output_pattern: dist-desktop/*.exe
+            variant: full
+            artifact_name: desktop-windows-full
+            output_pattern: dist-desktop/*-full-*.exe
+          - os: windows-latest
+            target_flag: --win
+            variant: slim
+            artifact_name: desktop-windows-slim
+            output_pattern: dist-desktop/*-slim-*.exe
 
     steps:
       - name: Checkout Repository
@@ -41,6 +59,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Setup uv (for full SearXNG variant)
+        if: matrix.variant == 'full'
+        uses: astral-sh/setup-uv@v5
 
       - name: Enable Corepack
         run: corepack enable
@@ -55,11 +77,15 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
 
       - name: Assemble Desktop Application Bundle
-        run: yarn desktop:bundle
+        run: yarn desktop:bundle:${{ matrix.variant }}
+        env:
+          VANE_DESKTOP_VARIANT: ${{ matrix.variant }}
+          VANE_DESKTOP_BUILD_MODE: dist
 
       - name: Package Desktop Executables
-        run: npx electron-builder ${{ matrix.target_flag }}
+        run: npx electron-builder --config electron-builder.config.cjs ${{ matrix.target_flag }}
         env:
+          VANE_DESKTOP_VARIANT: ${{ matrix.variant }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload Desktop Artifacts

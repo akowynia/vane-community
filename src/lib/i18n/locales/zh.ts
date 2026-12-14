@@ -259,6 +259,12 @@ export const zh: Translations = {
       '例如："请用简洁专业的中文回答" 或 "尽可能使用清晰的项目列表排版。"',
     searxngUrl: 'SearXNG 服务地址',
     searxngUrlDesc: '用于全网搜索的 SearXNG 实例 URL',
+    desktopBundledSearxngTitle: '内置 SearXNG 已启用（Full 桌面版）',
+    desktopBundledSearxngDesc:
+      'Vane 正在自动运行内置本地 SearXNG 搜索引擎。留空此输入框即可使用内置实例，或在下方输入自定义 URL 以覆盖。',
+    desktopSlimSearxngTitle: '需要外部 SearXNG（Slim 桌面版）',
+    desktopSlimSearxngDesc:
+      '此 Slim 桌面版不包含内置 SearXNG 服务器。请在下方输入并保存外部或 Docker SearXNG 实例的 URL。',
     testConnection: '测试连接',
     testingConnection: '正在测试连接...',
     connectionSuccessful: '连接成功 ({latency}ms)',

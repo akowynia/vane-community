@@ -20,6 +20,9 @@ node_modules
 dist
 dist-desktop
 .desktop-stage
+.desktop-cache
+dist-desktop
+.desktop-stage
 
 # Ignore all files in the build directory (build output)
 build

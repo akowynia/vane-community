@@ -276,6 +276,12 @@ export const ru: Translations = {
       'например: "Отвечай кратко и структурированно" или "Форматируй ответы списком."',
     searxngUrl: 'URL SearXNG',
     searxngUrlDesc: 'URL вашего инстанса SearXNG для поиска в сети',
+    desktopBundledSearxngTitle: 'Встроенный SearXNG активен (версия Full)',
+    desktopBundledSearxngDesc:
+      'Vane автоматически запускает встроенный локальный движок SearXNG. Оставьте поле пустым для использования встроенного инстанса или укажите свой URL ниже для переопределения.',
+    desktopSlimSearxngTitle: 'Требуется внешний SearXNG (версия Slim)',
+    desktopSlimSearxngDesc:
+      'Эта Slim-сборка для рабочего стола не включает встроенный сервер SearXNG. Укажите и сохраните ниже URL внешнего или Docker-инстанса SearXNG.',
     testConnection: 'Проверить соединение',
     testingConnection: 'Проверка соединения...',
     connectionSuccessful: 'Соединение успешно ({latency}мс)',

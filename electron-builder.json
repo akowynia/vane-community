@@ -16,13 +16,7 @@
     "!electron/build-desktop.mjs",
     "!electron/after-pack.cjs"
   ],
-  "extraResources": [
-    {
-      "from": ".desktop-stage/standalone",
-      "to": "standalone",
-      "filter": ["**/*", "!node_modules/**"]
-    }
-  ],
+  "extraResources": [],
   "mac": {
     "icon": "electron/icon.png",
     "category": "public.app-category.productivity",

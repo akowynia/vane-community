@@ -834,6 +834,14 @@ class ConfigManager {
     /* search section */
     this.uiConfigSections.search.forEach((f) => {
       if (f.env && !this.currentConfig.search[f.key]) {
+        // In bundled desktop mode, SearXNG uses a dynamic ephemeral port per launch,
+        // so avoid persisting it into config.json as a fixed user override.
+        if (
+          f.key === 'searxngURL' &&
+          process.env.VANE_DESKTOP_SEARXNG_BUNDLED === '1'
+        ) {
+          return;
+        }
         let envVal = getEnvWithAliases(f.env) ?? f.default ?? '';
         if (typeof envVal === 'string') {
           envVal = envVal.replace(/\/+$/, '');

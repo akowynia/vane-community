@@ -270,6 +270,13 @@ export const ja: Translations = {
       '例: 「日本語で簡潔かつ親切に回答してください」「箇条書きを活用してください」',
     searxngUrl: 'SearXNG URL',
     searxngUrlDesc: 'Web検索に使用するSearXNGインスタンスのURL',
+    desktopBundledSearxngTitle:
+      '内蔵 SearXNG が有効です（Full デスクトップ版）',
+    desktopBundledSearxngDesc:
+      'Vane は内蔵のローカル SearXNG エンジンを自動的に起動しています。空欄のままにすると内蔵インスタンスが使用され、下にカスタム URL を入力すると上書きされます。',
+    desktopSlimSearxngTitle: '外部 SearXNG が必要です（Slim デスクトップ版）',
+    desktopSlimSearxngDesc:
+      'この Slim デスクトップビルドには SearXNG サーバーが含まれていません。外部または Docker の SearXNG インスタンスの URL を下に入力して保存してください。',
     testConnection: '接続テスト',
     testingConnection: '接続テスト中...',
     connectionSuccessful: '接続に成功しました ({latency}ms)',

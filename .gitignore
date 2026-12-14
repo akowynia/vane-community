@@ -9,6 +9,7 @@ out/
 dist/
 dist-desktop/
 .desktop-stage/
+.desktop-cache/
 site/
 
 # IDE/Editor specific

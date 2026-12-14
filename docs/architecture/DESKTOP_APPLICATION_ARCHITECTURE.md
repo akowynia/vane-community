@@ -51,15 +51,17 @@ graph TD
     subgraph "Background Runtime"
         NSS["Next.js Standalone Server<br/>(utilityProcess on Ephemeral Loopback)"]
         SQLite[("Local SQLite Database<br/>(WAL Mode in User Data)")]
+        BundledSearch["Embedded SearXNG Engine (Full Edition)<br/>(Portable Python 3.12 + Waitress on Ephemeral Loopback)"]
     end
 
     subgraph "External Providers & Optional Engines"
         Ollama["Local Ollama Engine<br/>(Loopback Port 11434)"]
         CloudLLM["Cloud AI APIs<br/>(OpenAI, Anthropic, Gemini, Groq)"]
-        ExtSearch["External / Docker SearXNG<br/>(Optional Search Bridge)"]
+        ExtSearch["External / Docker SearXNG<br/>(Slim Edition or Custom Override)"]
     end
 
     EMP -->|"utilityProcess.fork & Lifecycle"| NSS
+    EMP -->|"spawn, Health Check & Settings Watch (Full)"| BundledSearch
     EMP -->|"Splash, Error Recovery & Window"| Renderer
     Renderer -->|"Secure IPC (via contextBridge)"| Preload
     Preload -->|"Validated IPC Calls"| EMP
@@ -67,7 +69,8 @@ graph TD
     NSS -->|"Direct Disk I/O"| SQLite
     NSS -->|"Inference Requests"| Ollama
     NSS -->|"HTTPS Streaming"| CloudLLM
-    NSS -->|"Search Queries"| ExtSearch
+    NSS -->|"Local Search (Full Default)"| BundledSearch
+    NSS -->|"Search Override / Slim Mode"| ExtSearch
 ```
 
 ### 3.1. Electron Main Process
@@ -90,6 +93,15 @@ graph TD
 - Loads the local Next.js client URL over HTTP loopback once the health check passes.
 - Operates with strict isolation: `nodeIntegration: false`, `contextIsolation: true`, `sandbox: true`, and `webSecurity: true`.
 - Communicates with native OS features only through strongly-typed channels defined in the preload bridge.
+
+---
+
+### 3.4. Distribution Variants (`Full` vs `Slim`)
+
+Mirroring the containerized distribution model, the desktop build pipeline produces two distinct installer variants:
+
+- **Full Edition (Embedded SearXNG)**: Bundles a relocatable, architecture-matched Python 3.12 runtime, pinned SearXNG source, prebuilt wheels, and a multi-threaded Waitress WSGI server inside the application resources. On launch, the Electron supervisor allocates an ephemeral loopback port, provisions persistent SearXNG settings and a random secret inside the writable user data directory, spawns the local SearXNG process with `stdin` parent-death monitoring, and watches for search engine configuration updates to reload SearXNG automatically. Leaving the SearXNG URL blank in Settings uses the bundled instance automatically, while entering a custom URL overrides it.
+- **Slim Edition (External SearXNG)**: Omits the embedded Python and SearXNG runtime to minimize installer footprint. Users connect to an external or containerized SearXNG instance configured in Search Settings.
 
 ---
 
