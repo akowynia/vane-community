@@ -381,6 +381,90 @@ function patchSearxngUnixCompat(searxSrcDir) {
   );
 }
 
+// SearXNG's searx/network/client.py builds every curl_cffi session; the
+// desktop runner probes c-ares DNS and exports VANE_SEARXNG_DNS_SERVERS on
+// hosts where c-ares auto-discovery fails (e.g. VMware NAT DNS on Windows).
+// Without this hook every engine fails with DNSError and searches return
+// zero results while the OS resolver keeps working for other apps.
+function patchSearxngDnsFallback(searxSrcDir) {
+  const clientPath = path.join(searxSrcDir, 'searx', 'network', 'client.py');
+  let source = fs.readFileSync(clientPath, 'utf8');
+
+  if (source.includes('VANE_SEARXNG_DNS_SERVERS')) {
+    return;
+  }
+
+  const anchor =
+    '    use_impersonate = impersonate not in ("", NO_IMPERSONATE)\n';
+  const replacement = [
+    '    # Vane-Community desktop: c-ares DNS auto-discovery can fail on some',
+    '    # Windows hosts (e.g. VMware NAT DNS); the desktop runner probes DNS',
+    '    # resolution and exports fallback servers via VANE_SEARXNG_DNS_SERVERS.',
+    '    dns_servers = os.environ.get("VANE_SEARXNG_DNS_SERVERS", "").strip()',
+    '    if dns_servers:',
+    '        kwargs["dns"] = [',
+    '            item.strip() for item in dns_servers.split(",") if item.strip()',
+    '        ]',
+    '',
+    anchor,
+  ].join('\n');
+
+  if (!source.includes(anchor)) {
+    throw new Error(
+      `SearXNG source layout changed; cannot patch searx/network/client.py for the desktop DNS fallback (missing: ${JSON.stringify(anchor.trim())}). Re-review the pinned commit ${SEARXNG_REF}.`,
+    );
+  }
+
+  source = source.replace(anchor, replacement);
+  fs.writeFileSync(clientPath, source, 'utf8');
+  console.log(
+    'Patched searx/network/client.py for the desktop DNS fallback (VANE_SEARXNG_DNS_SERVERS)',
+  );
+}
+
+// The Next.js file tracer copies onnxruntime-node bindings for every
+// platform but drops the Windows shared libraries (onnxruntime.dll,
+// DirectML.dll), so cross-built Windows packages crash ONNX Runtime
+// initialization ("Failed to initialize ONNX Runtime API"). The npm
+// package ships all platform binaries; stage the full per-target set.
+const ONNX_TARGET_DIRS = {
+  'darwin-arm64': path.join('darwin', 'arm64'),
+  'darwin-x64': path.join('darwin', 'x64'),
+  'win32-x64': path.join('win32', 'x64'),
+};
+
+function ensureOnnxRuntimeBins(rootDir, standaloneDir, targetArchs) {
+  const sourceNapiBin = path.join(
+    rootDir,
+    'node_modules',
+    'onnxruntime-node',
+    'bin',
+    'napi-v3',
+  );
+  if (!fs.existsSync(sourceNapiBin)) {
+    console.log('Skipping onnxruntime staging: package not installed.');
+    return;
+  }
+  const targetNapiBin = path.join(
+    standaloneDir,
+    'node_modules',
+    'onnxruntime-node',
+    'bin',
+    'napi-v3',
+  );
+
+  for (const targetKey of targetArchs) {
+    const relDir = ONNX_TARGET_DIRS[targetKey];
+    if (!relDir) continue;
+    const sourceDir = path.join(sourceNapiBin, relDir);
+    if (!fs.existsSync(sourceDir)) continue;
+    copyDereferencedSync(sourceDir, path.join(targetNapiBin, relDir));
+    console.log(
+      `Staged onnxruntime-node binaries for the ${targetKey} desktop target`,
+    );
+  }
+}
+
 async function ensureSearxngSource(cacheDir, targetDir) {
   const tarballPath = path.join(cacheDir, `searxng-${SEARXNG_REF}.tar.gz`);
   fs.mkdirSync(cacheDir, { recursive: true });
@@ -562,6 +646,7 @@ async function prepareSearxngRuntimes(rootDir, stageRoot, targetArchs) {
 
     copyDereferencedSync(searxngSrcStage, targetSearxSrc);
     patchSearxngUnixCompat(targetSearxSrc);
+    patchSearxngDnsFallback(targetSearxSrc);
     fs.copyFileSync(runnerSrc, path.join(targetRuntimeDir, 'runner.py'));
     stripPycacheAndTests(targetRuntimeDir);
 
@@ -787,6 +872,7 @@ async function prepareDesktopBundle() {
   }
 
   ensureCanvasNativeBindings(rootDir, standaloneStageDir, targetArchs);
+  ensureOnnxRuntimeBins(rootDir, standaloneStageDir, targetArchs);
 
   // Strict pre-package integrity assertions
   assertExists(

@@ -145,6 +145,36 @@ function assertCanvasBindings(napiRoots, platform, arch) {
   }
 }
 
+function assertOnnxRuntimeBins(packagedNodeModules, platform, arch) {
+  const relDir =
+    platform === 'win32' ? path.join('win32', arch) : path.join(platform, arch);
+  const binDir = path.join(
+    packagedNodeModules,
+    'onnxruntime-node',
+    'bin',
+    'napi-v3',
+    relDir,
+  );
+  assert(
+    fs.existsSync(path.join(binDir, 'onnxruntime_binding.node')),
+    `afterPack verification failed: missing onnxruntime binding in ${binDir}`,
+  );
+  const sharedLibName =
+    platform === 'win32' ? 'onnxruntime.dll' : 'libonnxruntime';
+  assert(
+    fs
+      .readdirSync(binDir)
+      .some(
+        (entry) =>
+          entry.startsWith(sharedLibName) &&
+          (entry.endsWith('.dll') ||
+            entry.endsWith('.dylib') ||
+            entry.endsWith('.so')),
+      ),
+    `afterPack verification failed: missing onnxruntime shared library in ${binDir} (embedding ranking crashes without it)`,
+  );
+}
+
 module.exports = async function afterPack(context) {
   const platform = context.electronPlatformName;
   const arch = ARCH_MAP[context.arch] || String(context.arch);
@@ -196,6 +226,9 @@ module.exports = async function afterPack(context) {
   const napiRoots = canvasNapiRoots(packagedNodeModules);
   pruneCanvasBindings(napiRoots, platform, arch);
   assertCanvasBindings(napiRoots, platform, arch);
+  if (arch !== 'universal') {
+    assertOnnxRuntimeBins(packagedNodeModules, platform, arch);
+  }
 
   // Fail-fast packaged integrity assertions
   assert(

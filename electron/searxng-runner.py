@@ -32,6 +32,44 @@ def _watch_parent_stdin() -> None:
     os._exit(0)
 
 
+DNS_PROBE_URL = 'https://www.wikipedia.org'
+FALLBACK_DNS_SERVERS = '1.1.1.1,8.8.8.8'
+
+
+def _curl_dns_works() -> bool:
+    """Check whether c-ares auto-discovered DNS resolves external hosts.
+
+    curl_cffi resolves through its bundled c-ares resolver instead of the OS
+    resolver. On some Windows hosts (e.g. VMware NAT DNS) auto-discovery
+    yields servers that answer with no data, which breaks every search
+    engine while the OS resolver keeps working for other apps.
+    """
+    try:
+        from curl_cffi import requests as curl_requests
+
+        curl_requests.get(DNS_PROBE_URL, timeout=6, impersonate='chrome')
+    except Exception as exc:  # noqa: BLE001 - classified below
+        exc_name = type(exc).__name__
+        text = str(getattr(exc, 'message', '') or exc)
+        if exc_name == 'DNSError' or 'resolve host' in text or 'DNS' in text:
+            return False
+        # Any other failure (HTTP status, TLS, timeout, refused) still
+        # implies name resolution got past DNS.
+    return True
+
+
+def _configure_dns_fallback() -> None:
+    if os.environ.get('VANE_SEARXNG_DNS_SERVERS', '').strip():
+        return  # explicit override wins
+    if not _curl_dns_works():
+        os.environ['VANE_SEARXNG_DNS_SERVERS'] = FALLBACK_DNS_SERVERS
+        print(
+            '[SearXNG Desktop] c-ares DNS auto-discovery failed; '
+            f'falling back to public resolvers ({FALLBACK_DNS_SERVERS})',
+            flush=True,
+        )
+
+
 def main() -> None:
     _configure_paths()
 
@@ -48,6 +86,8 @@ def main() -> None:
     if os.environ.get('VANE_WATCH_STDIN') == '1':
         watcher = threading.Thread(target=_watch_parent_stdin, daemon=True)
         watcher.start()
+
+    _configure_dns_fallback()
 
     from searx import settings as searx_settings
 
