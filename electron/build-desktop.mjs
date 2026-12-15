@@ -547,6 +547,111 @@ async function prepareSearxngRuntimes(rootDir, stageRoot, targetArchs) {
   }
 }
 
+const CANVAS_NATIVE_PACKAGES = {
+  'darwin-arm64': 'canvas-darwin-arm64',
+  'darwin-x64': 'canvas-darwin-x64',
+  'win32-x64': 'canvas-win32-x64-msvc',
+};
+
+// Cross-target desktop builds (e.g. a Windows package assembled on a macOS
+// host) cannot rely on the Next.js file tracer for @napi-rs/canvas: only the
+// binding matching the build host exists in node_modules, so the tracer has
+// nothing to copy for the other targets. pdf-parse loads @napi-rs/canvas
+// eagerly, and a missing platform binding makes every search route crash at
+// require time (500 Internal Server Error). Fetch missing per-target bindings
+// from the npm registry and stage them next to the canvas JS package.
+function fetchCanvasNativePackage(packageName, version, cacheRoot) {
+  const scopedName = `@napi-rs/${packageName}`;
+  const cacheDir = path.join(cacheRoot, 'canvas', `${packageName}-${version}`);
+  const packageDir = path.join(cacheDir, 'package');
+  if (fs.existsSync(path.join(packageDir, 'package.json'))) {
+    return packageDir;
+  }
+
+  const tarballName = `${packageName}-${version}.tgz`;
+  const tarballUrl = `https://registry.npmjs.org/${scopedName}/-/${tarballName}`;
+  fs.rmSync(cacheDir, { recursive: true, force: true });
+  fs.mkdirSync(cacheDir, { recursive: true });
+
+  console.log(`Downloading ${scopedName}@${version} native binding...`);
+  const tarballPath = path.join(cacheDir, tarballName);
+  execFileSync(
+    'curl',
+    ['-fsSL', '--retry', '3', '-o', tarballPath, tarballUrl],
+    { stdio: 'inherit' },
+  );
+  execFileSync('tar', ['-xzf', tarballPath, '-C', cacheDir]);
+
+  assertExists(packageDir, `${scopedName}@${version} extracted package`);
+  fs.rmSync(tarballPath, { force: true });
+  return packageDir;
+}
+
+function canvasNapiRoots(standaloneDir) {
+  return [
+    path.join(standaloneDir, 'node_modules', '@napi-rs'),
+    path.join(
+      standaloneDir,
+      'node_modules',
+      'pdf-parse',
+      'node_modules',
+      '@napi-rs',
+    ),
+  ].filter((dir) => fs.existsSync(path.join(dir, 'canvas', 'package.json')));
+}
+
+function ensureCanvasNativeBindings(rootDir, standaloneDir, targetArchs) {
+  const cacheRoot = path.join(rootDir, '.desktop-cache');
+  const napiRoots = canvasNapiRoots(standaloneDir);
+
+  for (const targetKey of targetArchs) {
+    const nativePackage = CANVAS_NATIVE_PACKAGES[targetKey];
+    if (!nativePackage) continue;
+    for (const napiRoot of napiRoots) {
+      const targetDir = path.join(napiRoot, nativePackage);
+      if (fs.existsSync(path.join(targetDir, 'package.json'))) continue;
+      const canvasVersion = JSON.parse(
+        fs.readFileSync(path.join(napiRoot, 'canvas', 'package.json'), 'utf8'),
+      ).version;
+      const fetchedDir = fetchCanvasNativePackage(
+        nativePackage,
+        canvasVersion,
+        cacheRoot,
+      );
+      copyDereferencedSync(fetchedDir, targetDir);
+      console.log(
+        `Staged @napi-rs/${nativePackage}@${canvasVersion} for the ${targetKey} desktop target`,
+      );
+    }
+  }
+}
+
+function assertCanvasNativeBindings(standaloneDir, targetArchs) {
+  const napiRoots = canvasNapiRoots(standaloneDir);
+  assert(
+    napiRoots.length > 0,
+    'Desktop bundle verification failed: no @napi-rs/canvas package found in the staged standalone output',
+  );
+  for (const targetKey of targetArchs) {
+    const nativePackage = CANVAS_NATIVE_PACKAGES[targetKey];
+    if (!nativePackage) continue;
+    for (const napiRoot of napiRoots) {
+      const targetDir = path.join(napiRoot, nativePackage);
+      assertExists(
+        path.join(targetDir, 'package.json'),
+        `@napi-rs/${nativePackage} native binding for ${targetKey} (missing platform bindings crash pdf-parse and every search route at load time)`,
+      );
+      const hasNativeBinary = fs
+        .readdirSync(targetDir)
+        .some((entry) => entry.endsWith('.node'));
+      assert(
+        hasNativeBinary,
+        `Desktop bundle verification failed: @napi-rs/${nativePackage} for ${targetKey} contains no .node binary`,
+      );
+    }
+  }
+}
+
 async function prepareDesktopBundle() {
   const { variant, buildMode, targetArchs } = resolveCliOptions();
   const rootDir = process.cwd();
@@ -625,6 +730,8 @@ async function prepareDesktopBundle() {
     await prepareSearxngRuntimes(rootDir, stageRoot, targetArchs);
   }
 
+  ensureCanvasNativeBindings(rootDir, standaloneStageDir, targetArchs);
+
   // Strict pre-package integrity assertions
   assertExists(
     path.join(standaloneStageDir, 'server.js'),
@@ -663,6 +770,7 @@ async function prepareDesktopBundle() {
     ),
     'better-sqlite3 prebuilds',
   );
+  assertCanvasNativeBindings(standaloneStageDir, targetArchs);
   assertExists(
     path.join(standaloneStageDir, 'drizzle'),
     'drizzle migrations directory',

@@ -102,6 +102,49 @@ function pruneOnnxRuntimeBins(binDir, platform, arch) {
   }
 }
 
+const CANVAS_BINDINGS = {
+  'darwin-arm64': 'canvas-darwin-arm64',
+  'darwin-x64': 'canvas-darwin-x64',
+  'win32-x64': 'canvas-win32-x64-msvc',
+  'win32-arm64': 'canvas-win32-arm64-msvc',
+};
+
+function canvasNapiRoots(packagedNodeModules) {
+  return [
+    path.join(packagedNodeModules, '@napi-rs'),
+    path.join(packagedNodeModules, 'pdf-parse', 'node_modules', '@napi-rs'),
+  ].filter((dir) => fs.existsSync(path.join(dir, 'canvas')));
+}
+
+function pruneCanvasBindings(napiRoots, platform, arch) {
+  const keep =
+    arch === 'universal'
+      ? Object.entries(CANVAS_BINDINGS)
+          .filter(([targetKey]) => targetKey.startsWith(`${platform}-`))
+          .map(([, packageName]) => packageName)
+      : [CANVAS_BINDINGS[`${platform}-${arch}`]].filter(Boolean);
+
+  for (const napiRoot of napiRoots) {
+    for (const entry of fs.readdirSync(napiRoot)) {
+      if (!entry.startsWith('canvas-') || keep.includes(entry)) continue;
+      fs.rmSync(path.join(napiRoot, entry), { recursive: true, force: true });
+    }
+  }
+}
+
+function assertCanvasBindings(napiRoots, platform, arch) {
+  const expected = CANVAS_BINDINGS[`${platform}-${arch}`];
+  if (!expected) return;
+  for (const napiRoot of napiRoots) {
+    const bindingDir = path.join(napiRoot, expected);
+    assert(
+      fs.existsSync(bindingDir) &&
+        fs.readdirSync(bindingDir).some((entry) => entry.endsWith('.node')),
+      `afterPack verification failed: missing @napi-rs/${expected} native binding in ${bindingDir} (pdf-parse and all search routes crash without it)`,
+    );
+  }
+}
+
 module.exports = async function afterPack(context) {
   const platform = context.electronPlatformName;
   const arch = ARCH_MAP[context.arch] || String(context.arch);
@@ -150,6 +193,9 @@ module.exports = async function afterPack(context) {
     platform,
     arch,
   );
+  const napiRoots = canvasNapiRoots(packagedNodeModules);
+  pruneCanvasBindings(napiRoots, platform, arch);
+  assertCanvasBindings(napiRoots, platform, arch);
 
   // Fail-fast packaged integrity assertions
   assert(
