@@ -394,9 +394,11 @@ function patchSearxngDnsFallback(searxSrcDir) {
     return;
   }
 
-  const anchor =
-    '    use_impersonate = impersonate not in ("", NO_IMPERSONATE)\n';
+  // Insert AFTER the kwargs dict initialization; the dict literal closing is
+  // the anchor so the assignment can never land before kwargs is bound.
+  const anchor = '        **_proxy_kwargs(proxies, enable_http),\n    }\n';
   const replacement = [
+    anchor,
     '    # Vane-Community desktop: c-ares DNS auto-discovery can fail on some',
     '    # Windows hosts (e.g. VMware NAT DNS); the desktop runner probes DNS',
     '    # resolution and exports fallback servers via VANE_SEARXNG_DNS_SERVERS.',
@@ -406,7 +408,6 @@ function patchSearxngDnsFallback(searxSrcDir) {
     '            item.strip() for item in dns_servers.split(",") if item.strip()',
     '        ]',
     '',
-    anchor,
   ].join('\n');
 
   if (!source.includes(anchor)) {
