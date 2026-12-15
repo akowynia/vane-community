@@ -326,6 +326,61 @@ function stripPycacheAndTests(rootDir) {
   }
 }
 
+// SearXNG upstream imports the Unix-only `pwd` module unconditionally in
+// searx/valkeydb.py. On Windows the import raises ModuleNotFoundError and
+// kills the embedded SearXNG process before waitress starts listening, so
+// every search/diagnostics fetch fails with "fetch failed". Guard the import
+// and its only usage (a log line in the valkey connection failure branch).
+function patchSearxngUnixCompat(searxSrcDir) {
+  const valkeydbPath = path.join(searxSrcDir, 'searx', 'valkeydb.py');
+  let source = fs.readFileSync(valkeydbPath, 'utf8');
+
+  if (source.includes('pwd is not None')) {
+    return;
+  }
+
+  const replacements = [
+    [
+      'import pwd\n',
+      [
+        'try:',
+        '    import pwd',
+        'except ImportError:  # the Unix-only pwd module does not exist on Windows',
+        '    pwd = None',
+        '',
+      ].join('\n'),
+    ],
+    [
+      '        _pw = pwd.getpwuid(os.getuid())\n',
+      '        _pw = pwd.getpwuid(os.getuid()) if pwd is not None else None\n',
+    ],
+    [
+      '        logger.exception("[%s (%s)] can\'t connect valkey DB ...", _pw.pw_name, _pw.pw_uid)\n',
+      [
+        '        logger.exception(',
+        '            "[%s (%s)] can\'t connect valkey DB ...",',
+        '            _pw.pw_name if _pw is not None else "unknown",',
+        '            _pw.pw_uid if _pw is not None else -1,',
+        '        )',
+      ].join('\n') + '\n',
+    ],
+  ];
+
+  for (const [needle, replacement] of replacements) {
+    if (!source.includes(needle)) {
+      throw new Error(
+        `SearXNG source layout changed; cannot patch searx/valkeydb.py for Windows compatibility (missing: ${JSON.stringify(needle.trim())}). Re-review the pinned commit ${SEARXNG_REF}.`,
+      );
+    }
+    source = source.replace(needle, replacement);
+  }
+
+  fs.writeFileSync(valkeydbPath, source, 'utf8');
+  console.log(
+    'Patched searx/valkeydb.py for Windows (guarded Unix pwd import)',
+  );
+}
+
 async function ensureSearxngSource(cacheDir, targetDir) {
   const tarballPath = path.join(cacheDir, `searxng-${SEARXNG_REF}.tar.gz`);
   fs.mkdirSync(cacheDir, { recursive: true });
@@ -506,6 +561,7 @@ async function prepareSearxngRuntimes(rootDir, stageRoot, targetArchs) {
     );
 
     copyDereferencedSync(searxngSrcStage, targetSearxSrc);
+    patchSearxngUnixCompat(targetSearxSrc);
     fs.copyFileSync(runnerSrc, path.join(targetRuntimeDir, 'runner.py'));
     stripPycacheAndTests(targetRuntimeDir);
 
