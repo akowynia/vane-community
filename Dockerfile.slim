@@ -17,7 +17,7 @@ RUN yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000 && 
     chmod -R 755 /ms-playwright && \
     yarn cache clean
 
-COPY tsconfig.json next.config.mjs next-env.d.ts postcss.config.js drizzle.config.ts tailwind.config.ts .eslintrc.json ./
+COPY tsconfig.json next.config.mjs next-env.d.ts postcss.config.js drizzle.config.ts tailwind.config.ts eslint.config.mjs ./
 COPY src ./src
 COPY public ./public
 COPY drizzle ./drizzle
