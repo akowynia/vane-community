@@ -135,7 +135,7 @@ function getSplashHtml() {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vane</title>
+  <title>Vane-Community</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -198,7 +198,7 @@ function getSplashHtml() {
 <body>
   <div class="card">
     <div class="spinner" aria-hidden="true"></div>
-    <h1>Starting Vane...</h1>
+    <h1>Starting Vane-Community...</h1>
     <p>Preparing your local workspace and database.</p>
   </div>
 </body>
@@ -216,7 +216,7 @@ function getErrorHtml(title, details) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vane - Startup Error</title>
+  <title>Vane-Community - Startup Error</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -1031,7 +1031,7 @@ function createMainWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 640,
-    title: 'Vane',
+    title: 'Vane-Community',
     backgroundColor: '#0f172a',
     show: false,
     webPreferences: {
@@ -1086,7 +1086,7 @@ function createMainWindow() {
         `Renderer did-fail-load (${errorCode}): ${errorDescription} [${validatedURL}]`,
       );
       showErrorPage(
-        'Failed to load Vane interface',
+        'Failed to load Vane-Community interface',
         `${errorDescription} (code ${errorCode})`,
       );
     },
@@ -1181,7 +1181,7 @@ async function bootstrapServerAndLoad() {
       writeLog('ERROR', `Failed to initialize desktop server: ${message}`);
       shutdownServer();
       shutdownSearxng();
-      showErrorPage('Failed to start Vane local server', message);
+      showErrorPage('Failed to start Vane-Community local server', message);
     } finally {
       bootstrapPromise = null;
     }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
   "appId": "com.vanecommunity.desktop",
-  "productName": "Vane",
+  "productName": "Vane-Community",
   "copyright": "Copyright © 2026 Artur Kowynia",
   "asar": true,
   "npmRebuild": false,
@@ -57,6 +57,6 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "Vane"
+    "shortcutName": "Vane-Community"
   }
 }
