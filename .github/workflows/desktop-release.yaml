@@ -19,42 +19,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The `matrix` context is not available in a job-level `if`, so the variant
+  # filter is resolved here and the build matrix is passed in via `fromJSON`.
+  resolve-matrix:
+    name: Resolve Build Matrix
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.matrix.outputs.include }}
+    steps:
+      - name: Resolve variants to build
+        id: matrix
+        shell: bash
+        run: |
+          variant="${{ inputs.variant || 'all' }}"
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            variant="all"
+          fi
+          case "$variant" in
+            full|slim) ;;
+            *) echo "Unknown variant '$variant'; building all variants." >&2; variant="all" ;;
+          esac
+
+          case "$variant" in
+            full)
+              include='[
+                {"os":"macos-latest","target_flag":"--mac","variant":"full","artifact_name":"desktop-macos-full","output_pattern":"dist-desktop/*-full-*.dmg\ndist-desktop/*-full-*.zip"},
+                {"os":"windows-latest","target_flag":"--win","variant":"full","artifact_name":"desktop-windows-full","output_pattern":"dist-desktop/*-full-*.exe"}
+              ]'
+              ;;
+            slim)
+              include='[
+                {"os":"macos-latest","target_flag":"--mac","variant":"slim","artifact_name":"desktop-macos-slim","output_pattern":"dist-desktop/*-slim-*.dmg\ndist-desktop/*-slim-*.zip"},
+                {"os":"windows-latest","target_flag":"--win","variant":"slim","artifact_name":"desktop-windows-slim","output_pattern":"dist-desktop/*-slim-*.exe"}
+              ]'
+              ;;
+            *)
+              include='[
+                {"os":"macos-latest","target_flag":"--mac","variant":"full","artifact_name":"desktop-macos-full","output_pattern":"dist-desktop/*-full-*.dmg\ndist-desktop/*-full-*.zip"},
+                {"os":"macos-latest","target_flag":"--mac","variant":"slim","artifact_name":"desktop-macos-slim","output_pattern":"dist-desktop/*-slim-*.dmg\ndist-desktop/*-slim-*.zip"},
+                {"os":"windows-latest","target_flag":"--win","variant":"full","artifact_name":"desktop-windows-full","output_pattern":"dist-desktop/*-full-*.exe"},
+                {"os":"windows-latest","target_flag":"--win","variant":"slim","artifact_name":"desktop-windows-slim","output_pattern":"dist-desktop/*-slim-*.exe"}
+              ]'
+              ;;
+          esac
+
+          # Multiline values need the heredoc delimiter syntax in $GITHUB_OUTPUT
+          {
+            echo "include<<MATRIX_EOF"
+            echo "$include"
+            echo "MATRIX_EOF"
+          } >> "$GITHUB_OUTPUT"
+
   build-desktop:
     name: Build Desktop App (${{ matrix.os }} / ${{ matrix.variant }})
-    # Honor the `variant` dispatch input; release events build every variant.
-    if: >-
-      github.event_name != 'workflow_dispatch' ||
-      inputs.variant == 'all' ||
-      inputs.variant == matrix.variant
+    needs: resolve-matrix
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            target_flag: --mac
-            variant: full
-            artifact_name: desktop-macos-full
-            output_pattern: |
-              dist-desktop/*-full-*.dmg
-              dist-desktop/*-full-*.zip
-          - os: macos-latest
-            target_flag: --mac
-            variant: slim
-            artifact_name: desktop-macos-slim
-            output_pattern: |
-              dist-desktop/*-slim-*.dmg
-              dist-desktop/*-slim-*.zip
-          - os: windows-latest
-            target_flag: --win
-            variant: full
-            artifact_name: desktop-windows-full
-            output_pattern: dist-desktop/*-full-*.exe
-          - os: windows-latest
-            target_flag: --win
-            variant: slim
-            artifact_name: desktop-windows-slim
-            output_pattern: dist-desktop/*-slim-*.exe
+        include: ${{ fromJSON(needs.resolve-matrix.outputs.include) }}
 
     steps:
       - name: Checkout Repository
