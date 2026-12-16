@@ -818,6 +818,17 @@ export const fr: Translations = {
     signInWithApiKey: 'Clé API',
     apiKeyRequired: 'Entrez une clé API',
     invalidApiKey: 'Clé API invalide',
+    changePassword: 'Changer le mot de passe',
+    currentPassword: 'Mot de passe actuel',
+    newPassword: 'Nouveau mot de passe',
+    confirmNewPassword: 'Confirmer le nouveau mot de passe',
+    changePasswordSuccess: 'Le mot de passe a été modifié avec succès.',
+    changePasswordFailed: 'Échec du changement de mot de passe.',
+    resetPassword: 'Réinitialiser le mot de passe',
+    resetPasswordTitle: 'Réinitialiser le mot de passe de l’utilisateur',
+    resetPasswordDesc:
+      'Définissez un nouveau mot de passe pour le compte {username}.',
+    resetPasswordSuccess: 'Le mot de passe a été réinitialisé.',
   },
   waypoints: {
     notFoundToast: 'Espace introuvable.',

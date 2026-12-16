@@ -93,6 +93,7 @@ const ScratchpadListPage = () => {
   );
   const [authLoaded, setAuthLoaded] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [hasAdminPassword, setHasAdminPassword] = useState(true);
 
   const fetchCurrentUser = async (): Promise<{ allowed: boolean }> => {
     try {
@@ -103,6 +104,9 @@ const ScratchpadListPage = () => {
         const userObj = data.user || null;
         setCurrentUser(userObj);
         setInstanceMode(mode);
+        if (typeof data.hasAdminPassword === 'boolean') {
+          setHasAdminPassword(data.hasAdminPassword);
+        }
         setAuthLoaded(true);
         return {
           allowed:
@@ -838,6 +842,8 @@ const ScratchpadListPage = () => {
           fetchCurrentUser();
           fetchItems();
         }}
+        hasAdminPassword={hasAdminPassword}
+        instanceMode={instanceMode}
       />
     </div>
   );

@@ -102,6 +102,7 @@ const WaypointDetailPage = () => {
     'single',
   );
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [hasAdminPassword, setHasAdminPassword] = useState(true);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>('');
 
@@ -116,6 +117,9 @@ const WaypointDetailPage = () => {
         setCurrentUser(data.user || null);
         if (data.instanceMode) {
           setInstanceMode(data.instanceMode);
+        }
+        if (typeof data.hasAdminPassword === 'boolean') {
+          setHasAdminPassword(data.hasAdminPassword);
         }
       } else {
         setCurrentUser(null);
@@ -342,6 +346,8 @@ const WaypointDetailPage = () => {
             fetchCurrentUser();
             fetchWaypointDetails();
           }}
+          hasAdminPassword={hasAdminPassword}
+          instanceMode={instanceMode}
         />
       </div>
     );
@@ -942,6 +948,8 @@ const WaypointDetailPage = () => {
           fetchCurrentUser();
           fetchWaypointDetails();
         }}
+        hasAdminPassword={hasAdminPassword}
+        instanceMode={instanceMode}
       />
 
       {/* Bulk Delete Chats Confirmation Dialog */}

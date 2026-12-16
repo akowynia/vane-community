@@ -87,6 +87,7 @@ const LibraryContent = () => {
   // Multi-user & auth
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [instanceMode, setInstanceMode] = useState<string>('single');
+  const [hasAdminPassword, setHasAdminPassword] = useState(true);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   const isGuest = instanceMode === 'multi' && !currentUser;
@@ -238,6 +239,9 @@ const LibraryContent = () => {
         setCurrentUser(data.user || null);
         if (data.instanceMode) {
           setInstanceMode(data.instanceMode);
+        }
+        if (typeof data.hasAdminPassword === 'boolean') {
+          setHasAdminPassword(data.hasAdminPassword);
         }
       }
     } catch {
@@ -1425,6 +1429,8 @@ const LibraryContent = () => {
           fetchCrons();
           fetchBatchNotes();
         }}
+        hasAdminPassword={hasAdminPassword}
+        instanceMode={instanceMode as 'single' | 'multi'}
       />
     </div>
   );

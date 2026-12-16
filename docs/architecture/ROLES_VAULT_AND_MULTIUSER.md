@@ -95,7 +95,8 @@ In `src/lib/security/rbac.ts`:
 
 2. **API endpoints**:
    - `GET/POST /api/auth/login`, `/api/auth/logout`, `/api/auth/me`
-   - `GET/POST/PUT/DELETE /api/users` and `/api/users/[id]`
+   - `POST /api/auth/change-password` (self-service password change with the current-password check; supports DB users in Multi-User mode and the config-backed `auth.adminPasswordHash` administrator in Single-User mode)
+   - `GET/POST/PUT/DELETE /api/users` and `/api/users/[id]` (the `PATCH` on `/api/users/[id]` also lets an administrator set a new password for any user)
    - `POST /api/config/network-exposure`
    - `POST /api/config/admin-password` (directly setting/changing the administrator password)
    - `POST /api/providers/[id]/refresh`
@@ -225,3 +226,27 @@ In `src/lib/security/rbac.ts`:
    - **Statistics page view (`src/app/statistics/page.tsx`)**:
      - Handling for the `authError` state on `401` and `403` responses was added.
      - When permissions are missing, a neat informational card is shown with a `ShieldAlert` icon, a message about the administrator-account requirement, and a button to return to the home page.
+
+---
+
+## 10. Self-Service Password Change and Admin Password Reset
+
+1. **Requirement**:
+   - In Multi-User mode, a logged-in user (member or administrator) must be able to change their own password without administrator help, and an administrator must be able to reset any user's password from the Access Control panel.
+
+2. **Solution implemented**:
+   - **Backend (`src/app/api/auth/change-password/route.ts`)**:
+     - `POST /api/auth/change-password` accepts `{ currentPassword, newPassword }` validated with `zod` (new password: 8-128 characters).
+     - The caller is resolved with `resolveRequestUser`; unauthenticated requests receive `401`, guest accounts `403`.
+     - For DB-backed users, the current password is verified against `users.passwordHash` (OWASP `scrypt` + `timingSafeEqual`) before the new hash is stored.
+     - For the config-backed administrator (`user.id === 'admin'`: Single-User mode or Multi-User without a DB admin), the current password is verified against `auth.adminPasswordHash` and updated via `configManager.setAdminPassword`.
+     - Wrong current-password attempts are throttled by the same sliding-window rate limiter as `/api/auth/login` (per client IP, including the artificial anti-brute-force delay), and `resetLoginRateLimit` runs on success.
+   - **Self-service UI (`src/components/Auth/LoginDialog.tsx`)**:
+     - When logged in as a non-guest with a password-based account, a collapsible "Change Password" form appears in the account modal (current password, new password, confirmation).
+     - The form is hidden for guest accounts and in Single-User mode when no administrator password is configured.
+   - **Admin reset UI (`src/components/Settings/AccessControlDialog.tsx`)**:
+     - A key icon in the Users tab opens a "Reset User Password" modal that sends `PATCH /api/users/[id]` with `{ password }` (endpoint guarded by `requireAdmin`, minimum 8 characters).
+   - **Localization**:
+     - New `auth.*` keys (`changePassword`, `currentPassword`, `newPassword`, `confirmNewPassword`, `changePasswordSuccess`, `changePasswordFailed`, `resetPassword`, `resetPasswordTitle`, `resetPasswordDesc`, `resetPasswordSuccess`) are synchronized across all 12 locale dictionaries.
+   - **Known limitation (intentionally out of scope)**:
+     - Session tokens are stateless HMAC payloads, so changing a password does not revoke already-issued sessions (they expire after 7 days). A password-version/revocation mechanism and SMTP-based "forgot password" resets are future work.

@@ -805,6 +805,17 @@ export const uk: Translations = {
     signInWithApiKey: 'API-ключ',
     apiKeyRequired: 'Введіть API-ключ',
     invalidApiKey: 'Недійсний API-ключ',
+    changePassword: 'Змінити пароль',
+    currentPassword: 'Поточний пароль',
+    newPassword: 'Новий пароль',
+    confirmNewPassword: 'Підтвердьте новий пароль',
+    changePasswordSuccess: 'Пароль успішно змінено.',
+    changePasswordFailed: 'Не вдалося змінити пароль.',
+    resetPassword: 'Скинути пароль',
+    resetPasswordTitle: 'Скидання пароля користувача',
+    resetPasswordDesc:
+      'Встановіть новий пароль для облікового запису {username}.',
+    resetPasswordSuccess: 'Пароль скинуто.',
   },
   waypoints: {
     notFoundToast: 'Простір не знайдено.',

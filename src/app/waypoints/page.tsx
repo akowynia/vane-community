@@ -60,6 +60,7 @@ const WaypointsPage = () => {
     'single',
   );
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [hasAdminPassword, setHasAdminPassword] = useState(true);
 
   const [deleteTarget, setDeleteTarget] = useState<WaypointItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -77,6 +78,9 @@ const WaypointsPage = () => {
         setCurrentUser(data.user || null);
         if (data.instanceMode) {
           setInstanceMode(data.instanceMode);
+        }
+        if (typeof data.hasAdminPassword === 'boolean') {
+          setHasAdminPassword(data.hasAdminPassword);
         }
       } else {
         setCurrentUser(null);
@@ -560,6 +564,8 @@ const WaypointsPage = () => {
           fetchCurrentUser();
           fetchWaypoints();
         }}
+        hasAdminPassword={hasAdminPassword}
+        instanceMode={instanceMode}
       />
 
       {/* Bulk Delete Confirmation Dialog */}

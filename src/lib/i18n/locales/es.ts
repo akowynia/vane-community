@@ -819,6 +819,17 @@ export const es: Translations = {
     signInWithApiKey: 'Clave API',
     apiKeyRequired: 'Introduce una clave API',
     invalidApiKey: 'Clave API no válida',
+    changePassword: 'Cambiar contraseña',
+    currentPassword: 'Contraseña actual',
+    newPassword: 'Nueva contraseña',
+    confirmNewPassword: 'Confirmar nueva contraseña',
+    changePasswordSuccess: 'La contraseña se ha cambiado correctamente.',
+    changePasswordFailed: 'No se pudo cambiar la contraseña.',
+    resetPassword: 'Restablecer contraseña',
+    resetPasswordTitle: 'Restablecer contraseña de usuario',
+    resetPasswordDesc:
+      'Establece una nueva contraseña para la cuenta {username}.',
+    resetPasswordSuccess: 'La contraseña se ha restablecido.',
   },
   waypoints: {
     notFoundToast: 'Espacio no encontrado.',

@@ -93,6 +93,10 @@ const DiscoverPage = () => {
 
   const [isSourcesModalOpen, setIsSourcesModalOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
+    'single',
+  );
+  const [hasAdminPassword, setHasAdminPassword] = useState(true);
   const [currentUser, setCurrentUser] = useState<{
     id: string;
     username: string;
@@ -108,6 +112,12 @@ const DiscoverPage = () => {
       if (res.ok) {
         const data = await res.json();
         setCurrentUser(data.user || null);
+        if (data.instanceMode) {
+          setInstanceMode(data.instanceMode);
+        }
+        if (typeof data.hasAdminPassword === 'boolean') {
+          setHasAdminPassword(data.hasAdminPassword);
+        }
       } else {
         setCurrentUser(null);
       }
@@ -907,6 +917,8 @@ const DiscoverPage = () => {
           await loadPreferences(activeCountry);
           await loadCustomSearches();
         }}
+        hasAdminPassword={hasAdminPassword}
+        instanceMode={instanceMode}
       />
     </div>
   );

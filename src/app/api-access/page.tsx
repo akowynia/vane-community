@@ -93,6 +93,7 @@ export default function ApiAccessPage() {
   const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
     'single',
   );
+  const [hasAdminPassword, setHasAdminPassword] = useState(true);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   // API Keys state
@@ -214,6 +215,9 @@ export default function ApiAccessPage() {
         setCurrentUser(data.user || null);
         if (data.instanceMode) {
           setInstanceMode(data.instanceMode);
+        }
+        if (typeof data.hasAdminPassword === 'boolean') {
+          setHasAdminPassword(data.hasAdminPassword);
         }
       } else {
         setCurrentUser(null);
@@ -2271,6 +2275,8 @@ searchVane().catch(console.error);`;
         setIsOpen={setIsLoginOpen}
         currentUser={currentUser}
         onAuthChange={fetchCurrentUser}
+        hasAdminPassword={hasAdminPassword}
+        instanceMode={instanceMode}
       />
     </div>
   );

@@ -145,6 +145,12 @@ export const AccessControlDialog = ({
   const [showNetworkPasswordModal, setShowNetworkPasswordModal] =
     useState(false);
   const [networkAdminPassword, setNetworkAdminPassword] = useState('');
+  // Admin-initiated user password reset state
+  const [resetPasswordUser, setResetPasswordUser] = useState<UserItem | null>(
+    null,
+  );
+  const [resetPasswordValue, setResetPasswordValue] = useState('');
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [hasAdminPassword, setHasAdminPassword] = useState(false);
 
   // Multi-user admin setup modal state
@@ -611,6 +617,51 @@ export const AccessControlDialog = ({
       toast.error(
         err.message || t('accessControl.saveError') || 'Failed to save changes',
       );
+    }
+  };
+
+  const handleResetUserPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetPasswordUser) {
+      return;
+    }
+    if (resetPasswordValue.length < 8) {
+      toast.error(
+        t('setup.adminPasswordMinLength') ||
+          'Password must be at least 8 characters long.',
+      );
+      return;
+    }
+    setIsResettingPassword(true);
+    try {
+      const res = await fetch(`/api/users/${resetPasswordUser.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: resetPasswordValue }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(
+          data.message ||
+            data.error ||
+            t('accessControl.saveError') ||
+            'Failed to save',
+        );
+      }
+
+      toast.success(
+        t('auth.resetPasswordSuccess') ||
+          'Password has been reset successfully.',
+      );
+      setResetPasswordUser(null);
+      setResetPasswordValue('');
+    } catch (err: any) {
+      toast.error(
+        err.message || t('accessControl.saveError') || 'Failed to save',
+      );
+    } finally {
+      setIsResettingPassword(false);
     }
   };
 
@@ -1419,6 +1470,19 @@ export const AccessControlDialog = ({
                                       className="p-1 rounded text-stone-400 hover:text-stone-100 hover:bg-[#28211a]"
                                     >
                                       <Edit2 size={13} />
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setResetPasswordUser(u);
+                                        setResetPasswordValue('');
+                                      }}
+                                      title={
+                                        t('auth.resetPassword') ||
+                                        'Reset Password'
+                                      }
+                                      className="p-1 rounded text-stone-400 hover:text-stone-100 hover:bg-[#28211a]"
+                                    >
+                                      <KeyRound size={13} />
                                     </button>
                                     {u.username !== 'admin' && (
                                       <button
@@ -2581,6 +2645,61 @@ export const AccessControlDialog = ({
                   </button>
                 </div>
               </div>
+            </div>
+          </Dialog>
+        )}
+
+        {/* Reset User Password Modal */}
+        {resetPasswordUser && (
+          <Dialog
+            open={Boolean(resetPasswordUser)}
+            onClose={() => setResetPasswordUser(null)}
+            className="relative z-50"
+          >
+            <div className="fixed inset-0 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+              <form
+                onSubmit={handleResetUserPassword}
+                className="bg-[#14110d] border border-[#3a2f22] p-6 rounded-2xl max-w-md w-full space-y-4 shadow-2xl"
+              >
+                <div className="flex items-center space-x-3 text-[#b8864d]">
+                  <KeyRound size={22} />
+                  <h3 className="text-sm font-semibold text-stone-100">
+                    {t('auth.resetPasswordTitle') || 'Reset User Password'}
+                  </h3>
+                </div>
+                <p className="text-xs text-stone-400 leading-relaxed">
+                  {t('auth.resetPasswordDesc', {
+                    username: resetPasswordUser.username,
+                  })}
+                </p>
+                <input
+                  type="password"
+                  value={resetPasswordValue}
+                  onChange={(e) => setResetPasswordValue(e.target.value)}
+                  placeholder={
+                    t('auth.newPassword') || 'New password (min. 8 chars)'
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-[#382d20] bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                  required
+                  autoFocus
+                />
+                <div className="flex justify-end space-x-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setResetPasswordUser(null)}
+                    className="px-3 py-1.5 rounded-lg text-xs text-stone-400 hover:text-stone-200"
+                  >
+                    {t('accessControl.cancel') || 'Cancel'}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isResettingPassword}
+                    className="px-4 py-1.5 rounded-lg bg-[#b8864d] hover:bg-[#a37540] text-white text-xs font-semibold disabled:opacity-50"
+                  >
+                    {isResettingPassword ? '...' : t('common.save') || 'Save'}
+                  </button>
+                </div>
+              </form>
             </div>
           </Dialog>
         )}

@@ -117,6 +117,7 @@ const ScratchpadWorkspacePage = () => {
   const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
     'single',
   );
+  const [hasAdminPassword, setHasAdminPassword] = useState(true);
 
   const fetchCurrentUser = async () => {
     try {
@@ -125,6 +126,9 @@ const ScratchpadWorkspacePage = () => {
         const data = await res.json();
         setCurrentUser(data.user || null);
         if (data.instanceMode) setInstanceMode(data.instanceMode);
+        if (typeof data.hasAdminPassword === 'boolean') {
+          setHasAdminPassword(data.hasAdminPassword);
+        }
       }
     } catch {
       setCurrentUser(null);
@@ -1377,6 +1381,8 @@ const ScratchpadWorkspacePage = () => {
           fetchCurrentUser();
           fetchScratchpad();
         }}
+        hasAdminPassword={hasAdminPassword}
+        instanceMode={instanceMode}
       />
 
       <ModelPickerModal

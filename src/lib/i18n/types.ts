@@ -735,6 +735,16 @@ export interface Translations {
     signInWithApiKey?: string;
     apiKeyRequired?: string;
     invalidApiKey?: string;
+    changePassword?: string;
+    currentPassword?: string;
+    newPassword?: string;
+    confirmNewPassword?: string;
+    changePasswordSuccess?: string;
+    changePasswordFailed?: string;
+    resetPassword?: string;
+    resetPasswordTitle?: string;
+    resetPasswordDesc?: string;
+    resetPasswordSuccess?: string;
   };
   waypoints?: {
     notFoundToast?: string;
