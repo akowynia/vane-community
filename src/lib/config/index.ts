@@ -921,6 +921,14 @@ class ConfigManager {
       this.sanitizeModelProvider(p),
     );
 
+    // Never expose the stored SMTP password to clients
+    if (clone.smtp) {
+      clone.smtp = { ...clone.smtp };
+      if (clone.smtp.password) {
+        clone.smtp.password = MASKED_SECRET;
+      }
+    }
+
     return clone;
   }
 
@@ -1393,6 +1401,40 @@ class ConfigManager {
     }
     if (!this.currentConfig.auth) this.currentConfig.auth = {};
     this.currentConfig.auth.adminPasswordHash = hashPassword(password);
+    this.saveConfig();
+  }
+
+  /**
+   * Persist SMTP relay settings. An empty host clears the configuration.
+   * The password is stored encrypted (enc:v1:...) in the credential vault format;
+   * a masked or empty password preserves the previously stored secret.
+   */
+  public setSmtpSettings(smtp: {
+    host: string;
+    port: number;
+    encryption: 'none' | 'starttls' | 'tls';
+    username: string;
+    password?: string;
+    fromAddress: string;
+  }) {
+    if (!smtp.host || !smtp.host.trim()) {
+      this.currentConfig.smtp = {};
+      this.saveConfig();
+      return;
+    }
+
+    if (!this.currentConfig.smtp) this.currentConfig.smtp = {};
+    const target = this.currentConfig.smtp;
+    target.host = smtp.host.trim();
+    target.port = smtp.port;
+    target.encryption = smtp.encryption;
+    target.username = (smtp.username || '').trim();
+    target.fromAddress = (smtp.fromAddress || '').trim();
+
+    if (smtp.password && smtp.password !== MASKED_SECRET) {
+      target.password = vault.encrypt(smtp.password);
+    }
+
     this.saveConfig();
   }
 

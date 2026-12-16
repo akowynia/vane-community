@@ -692,6 +692,22 @@ export interface Translations {
     blockAllInProvider?: string;
     globalDisabledModelsDesc?: string;
     userModelAccessDesc?: string;
+    smtpTitle?: string;
+    smtpDesc?: string;
+    smtpActive?: string;
+    smtpHost?: string;
+    smtpPort?: string;
+    smtpEncryption?: string;
+    smtpTls?: string;
+    smtpNone?: string;
+    smtpUsername?: string;
+    smtpPassword?: string;
+    smtpFrom?: string;
+    smtpTest?: string;
+    smtpTestTo?: string;
+    smtpSaveSuccess?: string;
+    smtpTestSent?: string;
+    smtpTestFailed?: string;
   };
   modelUsage?: {
     usage5h: string;
@@ -745,6 +761,21 @@ export interface Translations {
     resetPasswordTitle?: string;
     resetPasswordDesc?: string;
     resetPasswordSuccess?: string;
+    forgotPassword?: string;
+    forgotPasswordDesc?: string;
+    forgotPasswordUsernamePlaceholder?: string;
+    forgotPasswordSent?: string;
+    forgotPasswordFailed?: string;
+    sendResetLink?: string;
+    setPasswordTitle?: string;
+    resetPasswordInvalid?: string;
+    resetPasswordBackToLogin?: string;
+    email?: string;
+    emailDesc?: string;
+    emailPlaceholder?: string;
+    emailSaveSuccess?: string;
+    emailSaveFailed?: string;
+    emailInvalid?: string;
   };
   waypoints?: {
     notFoundToast?: string;

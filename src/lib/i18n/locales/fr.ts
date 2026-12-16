@@ -634,6 +634,23 @@ export const fr: Translations = {
     invalidToken: 'Jeton de déverrouillage réseau ou clé API invalide.',
   },
   accessControl: {
+    smtpTitle: 'SMTP (serveur de messagerie)',
+    smtpDesc:
+      'Configurez un serveur SMTP pour activer la réinitialisation du mot de passe par e-mail.',
+    smtpActive: 'Actif',
+    smtpHost: 'Hôte',
+    smtpPort: 'Port',
+    smtpEncryption: 'Chiffrement',
+    smtpTls: 'TLS/SSL',
+    smtpNone: 'Aucun',
+    smtpUsername: 'Nom d’utilisateur',
+    smtpPassword: 'Mot de passe',
+    smtpFrom: 'Adresse de l’expéditeur',
+    smtpTest: 'Envoyer un test',
+    smtpTestTo: 'Envoyer un test à...',
+    smtpSaveSuccess: 'Paramètres SMTP enregistrés.',
+    smtpTestSent: 'E-mail de test envoyé.',
+    smtpTestFailed: 'Échec de l’envoi de l’e-mail de test.',
     usernameLengthError:
       "Le nom d'utilisateur doit comporter entre 3 et 32 caractères.",
     usernameInvalidCharsError:
@@ -788,6 +805,25 @@ export const fr: Translations = {
     unlimited: 'Illimité',
   },
   auth: {
+    forgotPassword: 'Mot de passe oublié ?',
+    forgotPasswordDesc:
+      'Saisissez votre nom d’utilisateur ou votre adresse e-mail pour recevoir un lien de réinitialisation.',
+    forgotPasswordUsernamePlaceholder: 'Nom d’utilisateur ou e-mail',
+    forgotPasswordSent:
+      'Si le compte existe et possède une adresse e-mail, un lien de réinitialisation a été envoyé.',
+    forgotPasswordFailed: 'Échec de l’envoi du lien de réinitialisation.',
+    sendResetLink: 'Envoyer le lien',
+    setPasswordTitle: 'Définir un nouveau mot de passe',
+    resetPasswordInvalid:
+      'Ce lien de réinitialisation est invalide ou a expiré.',
+    resetPasswordBackToLogin: 'Retour à la connexion',
+    email: 'Adresse e-mail',
+    emailDesc:
+      'Utilisée uniquement pour les liens de récupération de mot de passe.',
+    emailPlaceholder: 'nom@exemple.com',
+    emailSaveSuccess: 'Adresse e-mail enregistrée.',
+    emailSaveFailed: 'Échec de l’enregistrement de l’adresse e-mail.',
+    emailInvalid: 'Saisissez une adresse e-mail valide.',
     login: 'Connexion',
     logout: 'Déconnexion',
     username: 'Nom d’utilisateur',

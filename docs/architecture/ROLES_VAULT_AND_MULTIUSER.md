@@ -250,3 +250,36 @@ In `src/lib/security/rbac.ts`:
      - New `auth.*` keys (`changePassword`, `currentPassword`, `newPassword`, `confirmNewPassword`, `changePasswordSuccess`, `changePasswordFailed`, `resetPassword`, `resetPasswordTitle`, `resetPasswordDesc`, `resetPasswordSuccess`) are synchronized across all 12 locale dictionaries.
    - **Known limitation (intentionally out of scope)**:
      - Session tokens are stateless HMAC payloads, so changing a password does not revoke already-issued sessions (they expire after 7 days). A password-version/revocation mechanism and SMTP-based "forgot password" resets are future work.
+
+---
+
+## 11. Email Address, SMTP Relay, and Password Reset by Email
+
+1. **Requirement**:
+   - Users must be able to store an email address on their account, and an administrator must be able to configure an SMTP relay so that "Forgot password?" flows can email a single-use reset link.
+
+2. **Database (`src/lib/db/schema.ts`, `src/lib/db/migrate.ts`, `src/lib/db/index.ts`)**:
+   - `users.email` (TEXT, nullable, case-insensitive, unique in practice enforced at API level): added to the Drizzle schema, the startup `CREATE TABLE IF NOT EXISTS users` statement, and defensively via `ALTER TABLE users ADD COLUMN email TEXT` for existing databases.
+   - New `password_reset_tokens` table (`id`, `user_id` with cascade delete, `token_hash`, `expires_at`, `used_at`, `created_at`) plus an index on `token_hash`, created idempotently in all three migration layers (never during the Next.js build phase).
+
+3. **SMTP relay configuration (`src/app/api/config/smtp/route.ts`)**:
+   - `GET/POST /api/config/smtp` (admin-only via `requireAdmin`) stores host, port, encryption (`starttls`/`tls`/`none`), username, sender address, and a password.
+   - The SMTP password is stored encrypted in the credential-vault format (`enc:v1:...`) via `configManager.setSmtpSettings`; it is masked with `MASKED_SECRET` in `getSanitizedConfig()` and a masked/empty password on update preserves the stored secret.
+   - `POST /api/config/smtp/test` sends a test email to a chosen recipient.
+   - Hosts are validated by `validateSmtpHost` (`src/lib/security/ssrf.ts`): cloud metadata hostnames/IPs are always blocked; loopback and LAN relays (e.g. a local Postfix/MailHog) remain allowed, mirroring the SearXNG policy.
+
+4. **Email sender (`src/lib/security/email.ts`)**:
+   - `nodemailer`-based transport with 10s connect/greeting and 20s socket timeouts; the vault password is decrypted only in memory at send time.
+
+5. **Password reset flow (public endpoints under `/api/auth/`)**:
+   - `POST /api/auth/forgot-password` `{ usernameOrEmail }`: looks up the account by username or email; when the account exists, is active, and has an email address, it invalidates previous tokens, issues a 32-byte base64url token, stores only its SHA-256 hash with a 30-minute expiry, and emails a `/reset-password?token=...` link.
+   - `POST /api/auth/reset-password` `{ token, newPassword }`: validates the single-use token (hash match, unused, unexpired), sets the new scrypt password hash, marks/deletes tokens, and clears `user_sessions`.
+   - Both endpoints respond with the same generic message whether or not the account exists (no user enumeration) and are throttled by a dedicated sliding-window limiter (`checkPasswordResetRateLimit`: 5 requests / 15 min per client IP and per identifier).
+   - `src/proxy.ts` keeps the public `/reset-password` page reachable in Multi-User lockdown mode.
+
+6. **UI**:
+   - `src/components/Auth/LoginDialog.tsx`: a "Forgot password?" link under the sign-in form opens a username-or-email form; logged-in users see an email-address field (self-service, saved via `PATCH /api/auth/me`).
+   - `src/app/reset-password/page.tsx`: the public token-based reset form.
+   - `src/components/Settings/AccessControlDialog.tsx`: an SMTP configuration card (host, port, encryption, credentials, sender) with a "Send test" action lives in the Security tab; the Add User form accepts an optional email address.
+
+7. **Localization**: new `auth.*` keys (forgot/reset/email) and `accessControl.smtp*` keys are synchronized across all 12 locale dictionaries.

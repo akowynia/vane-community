@@ -18,6 +18,7 @@ const eslintConfig = [
       'data/**',
       'docs/**',
       'drizzle/**',
+      'site/**',
     ],
   },
   ...coreWebVitals,

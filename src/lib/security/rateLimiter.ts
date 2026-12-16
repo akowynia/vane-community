@@ -80,3 +80,52 @@ export function recordLoginFailure(ip: string): void {
 export function resetLoginRateLimit(ip: string): void {
   loginAttempts.delete(ip);
 }
+
+/**
+ * Separate sliding-window limiter for password-reset requests.
+ *
+ * Forgot/reset endpoints are unauthenticated, so they must be throttled harder than
+ * login (which already has its own backoff) to prevent email bombing and token brute force.
+ */
+interface ResetRequestEntry {
+  count: number;
+  windowStart: number;
+}
+
+const resetRequests = new Map<string, ResetRequestEntry>();
+
+const RESET_MAX_ATTEMPTS = 5;
+const RESET_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+
+export function checkPasswordResetRateLimit(key: string): {
+  allowed: boolean;
+  retryAfterSeconds?: number;
+} {
+  const now = Date.now();
+  const entry = resetRequests.get(key);
+
+  if (!entry || now - entry.windowStart > RESET_WINDOW_MS) {
+    return { allowed: true };
+  }
+
+  if (entry.count >= RESET_MAX_ATTEMPTS) {
+    const retryAfterSeconds = Math.ceil(
+      (entry.windowStart + RESET_WINDOW_MS - now) / 1000,
+    );
+    return { allowed: false, retryAfterSeconds };
+  }
+
+  return { allowed: true };
+}
+
+export function recordPasswordResetRequest(key: string): void {
+  const now = Date.now();
+  const entry = resetRequests.get(key);
+
+  if (!entry || now - entry.windowStart > RESET_WINDOW_MS) {
+    resetRequests.set(key, { count: 1, windowStart: now });
+    return;
+  }
+
+  entry.count += 1;
+}

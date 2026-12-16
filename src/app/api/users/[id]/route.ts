@@ -62,6 +62,34 @@ const updateUserHandler = async (
       updateValues.displayName = String(body.displayName).trim();
     }
 
+    if (body.email !== undefined) {
+      const trimmedEmail =
+        typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+      if (
+        trimmedEmail !== '' &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)
+      ) {
+        return NextResponse.json(
+          { message: 'Enter a valid email address.' },
+          { status: 400 },
+        );
+      }
+      if (trimmedEmail !== '') {
+        const existingEmail = await db.query.users.findFirst({
+          where: eq(users.email, trimmedEmail),
+        });
+        if (existingEmail && existingEmail.id !== userId) {
+          return NextResponse.json(
+            {
+              message: 'This email address is already used by another account.',
+            },
+            { status: 409 },
+          );
+        }
+      }
+      updateValues.email = trimmedEmail === '' ? null : trimmedEmail;
+    }
+
     if (body.role !== undefined) {
       if (userId === adminCheck.user.id && body.role !== 'admin') {
         return NextResponse.json(

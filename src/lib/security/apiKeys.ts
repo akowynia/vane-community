@@ -245,6 +245,7 @@ export async function validateApiKey(
         id: key.userId,
         username: 'admin',
         displayName: 'Administrator',
+        email: null,
         role: 'admin',
         status: 'active',
         passwordHash: '',

@@ -30,6 +30,7 @@ db.exec(`
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     display_name TEXT,
+    email TEXT,
     role TEXT NOT NULL DEFAULT 'member',
     status TEXT NOT NULL DEFAULT 'active',
     allowed_providers TEXT DEFAULT '["*"]',
@@ -50,6 +51,17 @@ db.exec(`
     expires_at TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_token_hash ON password_reset_tokens(token_hash);
 
   CREATE TABLE IF NOT EXISTS model_stats (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -225,6 +237,27 @@ try {
 } catch (e) {}
 try {
   db.exec('ALTER TABLE scratchpad_messages ADD COLUMN metrics TEXT;');
+} catch (e) {}
+try {
+  db.exec('ALTER TABLE users ADD COLUMN email TEXT;');
+} catch (e) {}
+
+// Guarantee the password reset table and email column exist for older databases
+try {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      used_at TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_token_hash ON password_reset_tokens(token_hash);
+  `);
+} catch (e) {}
+try {
+  db.exec('ALTER TABLE users ADD COLUMN email TEXT;');
 } catch (e) {}
 
 function sanitizeSql(content: string) {

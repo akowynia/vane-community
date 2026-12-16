@@ -308,7 +308,8 @@ export async function proxy(request: NextRequest) {
             },
           );
         }
-      } else if (pathname !== '/') {
+      } else if (pathname !== '/' && pathname !== '/reset-password') {
+        // The reset-password page must stay reachable for users who lost their credentials
         const url = request.nextUrl.clone();
         url.pathname = '/';
         url.search = '';

@@ -626,6 +626,23 @@ export const ru: Translations = {
     invalidToken: 'Неверный токен разблокировки сети или API-ключ.',
   },
   accessControl: {
+    smtpTitle: 'SMTP (почтовый сервер)',
+    smtpDesc:
+      'Настройте SMTP-сервер, чтобы включить сброс пароля по электронной почте.',
+    smtpActive: 'Активен',
+    smtpHost: 'Хост',
+    smtpPort: 'Порт',
+    smtpEncryption: 'Шифрование',
+    smtpTls: 'TLS/SSL',
+    smtpNone: 'Нет',
+    smtpUsername: 'Имя пользователя',
+    smtpPassword: 'Пароль',
+    smtpFrom: 'Адрес отправителя',
+    smtpTest: 'Отправить тест',
+    smtpTestTo: 'Отправить тест на...',
+    smtpSaveSuccess: 'Настройки SMTP сохранены.',
+    smtpTestSent: 'Тестовое письмо отправлено.',
+    smtpTestFailed: 'Не удалось отправить тестовое письмо.',
     usernameLengthError:
       'Имя пользователя должно содержать от 3 до 32 символов.',
     usernameInvalidCharsError:
@@ -780,6 +797,23 @@ export const ru: Translations = {
     unlimited: 'Без ограничений',
   },
   auth: {
+    forgotPassword: 'Забыли пароль?',
+    forgotPasswordDesc:
+      'Введите имя пользователя или адрес электронной почты, чтобы получить ссылку для сброса.',
+    forgotPasswordUsernamePlaceholder: 'Имя пользователя или e-mail',
+    forgotPasswordSent:
+      'Если учётная запись существует и имеет адрес электронной почты, ссылка для сброса отправлена.',
+    forgotPasswordFailed: 'Не удалось отправить ссылку для сброса.',
+    sendResetLink: 'Отправить ссылку',
+    setPasswordTitle: 'Установка нового пароля',
+    resetPasswordInvalid: 'Эта ссылка для сброса недействительна или истекла.',
+    resetPasswordBackToLogin: 'Вернуться ко входу',
+    email: 'Адрес электронной почты',
+    emailDesc: 'Используется только для ссылок восстановления пароля.',
+    emailPlaceholder: 'name@example.com',
+    emailSaveSuccess: 'Адрес электронной почты сохранён.',
+    emailSaveFailed: 'Не удалось сохранить адрес электронной почты.',
+    emailInvalid: 'Введите корректный адрес электронной почты.',
     login: 'Войти',
     logout: 'Выйти',
     username: 'Имя пользователя',

@@ -520,6 +520,49 @@ export async function validateSearxngURL(
 }
 
 /**
+ * Validate an SMTP relay hostname configured by an administrator.
+ *
+ * SMTP relays commonly run locally or on the LAN (e.g. a local Postfix or MailHog),
+ * so loopback and private hosts are permitted; only cloud metadata endpoints are blocked.
+ */
+export function validateSmtpHost(
+  host: string,
+): { valid: true } | { valid: false; reason: string } {
+  if (!host || typeof host !== 'string') {
+    return { valid: false, reason: 'SMTP host must be a non-empty string.' };
+  }
+
+  const hostname = host.trim().toLowerCase();
+  if (!hostname) {
+    return { valid: false, reason: 'SMTP host must be a non-empty string.' };
+  }
+
+  const ipLiteral =
+    hostname.startsWith('[') && hostname.endsWith(']')
+      ? hostname.slice(1, -1)
+      : hostname;
+
+  if (
+    CLOUD_METADATA_HOSTNAMES.has(hostname) ||
+    CLOUD_METADATA_SUFFIXES.some((suffix) => hostname.endsWith(suffix))
+  ) {
+    return {
+      valid: false,
+      reason: `Access to cloud metadata hostname "${hostname}" is strictly blocked.`,
+    };
+  }
+
+  if (isCloudMetadataIP(ipLiteral)) {
+    return {
+      valid: false,
+      reason: `Access to cloud metadata IP "${ipLiteral}" is strictly blocked.`,
+    };
+  }
+
+  return { valid: true };
+}
+
+/**
  * Validate a model provider's baseURL against SSRF and unauthorized network destinations.
  *
  * For local providers (e.g. Ollama, LMStudio): permits localhost, loopback, and local network IPs,

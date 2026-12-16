@@ -633,6 +633,23 @@ export const de: Translations = {
       'Ungültiges Netzwerk-Entsperrtoken oder ungültiger API-Schlüssel.',
   },
   accessControl: {
+    smtpTitle: 'SMTP (E-Mail-Server)',
+    smtpDesc:
+      'Konfiguriere einen SMTP-Server, um das Zurücksetzen des Passworts per E-Mail zu ermöglichen.',
+    smtpActive: 'Aktiv',
+    smtpHost: 'Host',
+    smtpPort: 'Port',
+    smtpEncryption: 'Verschlüsselung',
+    smtpTls: 'TLS/SSL',
+    smtpNone: 'Keine',
+    smtpUsername: 'Benutzername',
+    smtpPassword: 'Passwort',
+    smtpFrom: 'Absenderadresse',
+    smtpTest: 'Test senden',
+    smtpTestTo: 'Test senden an...',
+    smtpSaveSuccess: 'SMTP-Einstellungen gespeichert.',
+    smtpTestSent: 'Test-E-Mail gesendet.',
+    smtpTestFailed: 'Die Test-E-Mail konnte nicht gesendet werden.',
     usernameLengthError:
       'Der Benutzername muss zwischen 3 und 32 Zeichen lang sein.',
     usernameInvalidCharsError:
@@ -786,6 +803,24 @@ export const de: Translations = {
     unlimited: 'Unbegrenzt',
   },
   auth: {
+    forgotPassword: 'Passwort vergessen?',
+    forgotPasswordDesc:
+      'Gib deinen Benutzernamen oder deine E-Mail-Adresse ein, um einen Reset-Link zu erhalten.',
+    forgotPasswordUsernamePlaceholder: 'Benutzername oder E-Mail',
+    forgotPasswordSent:
+      'Wenn das Konto existiert und eine E-Mail-Adresse hat, wurde ein Reset-Link gesendet.',
+    forgotPasswordFailed: 'Der Reset-Link konnte nicht gesendet werden.',
+    sendResetLink: 'Reset-Link senden',
+    setPasswordTitle: 'Neues Passwort festlegen',
+    resetPasswordInvalid: 'Dieser Reset-Link ist ungültig oder abgelaufen.',
+    resetPasswordBackToLogin: 'Zurück zur Anmeldung',
+    email: 'E-Mail-Adresse',
+    emailDesc:
+      'Wird ausschließlich für Links zur Passwortwiederherstellung verwendet.',
+    emailPlaceholder: 'name@beispiel.de',
+    emailSaveSuccess: 'E-Mail-Adresse gespeichert.',
+    emailSaveFailed: 'Die E-Mail-Adresse konnte nicht gespeichert werden.',
+    emailInvalid: 'Gib eine gültige E-Mail-Adresse ein.',
     login: 'Anmelden',
     logout: 'Abmelden',
     username: 'Benutzername',

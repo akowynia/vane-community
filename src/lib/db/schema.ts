@@ -9,6 +9,7 @@ export const users = sqliteTable('users', {
   username: text('username').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   displayName: text('display_name'),
+  email: text('email'),
   role: text('role').notNull().default('member'), // 'admin' | 'member'
   status: text('status').notNull().default('active'), // 'active' | 'disabled'
   allowedProviders: text('allowed_providers', { mode: 'json' })
@@ -46,6 +47,17 @@ export const userSessions = sqliteTable('user_sessions', {
     .references(() => users.id, { onDelete: 'cascade' }),
   token: text('token').notNull(),
   expiresAt: text('expires_at').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+export const passwordResetTokens = sqliteTable('password_reset_tokens', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull(),
+  expiresAt: text('expires_at').notNull(),
+  usedAt: text('used_at'),
   createdAt: text('created_at').notNull(),
 });
 

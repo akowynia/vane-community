@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   X,
   Lock,
+  Mail,
   Server,
   UserCheck,
   SlidersHorizontal,
@@ -139,6 +140,7 @@ export const AccessControlDialog = ({
   const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newDisplayName, setNewDisplayName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
   const [newRole, setNewRole] = useState<'admin' | 'member'>('member');
 
   // Network exposure password prompt state
@@ -152,6 +154,21 @@ export const AccessControlDialog = ({
   const [resetPasswordValue, setResetPasswordValue] = useState('');
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [hasAdminPassword, setHasAdminPassword] = useState(false);
+
+  // SMTP relay settings state
+  const [smtpHost, setSmtpHost] = useState('');
+  const [smtpPort, setSmtpPort] = useState('587');
+  const [smtpEncryption, setSmtpEncryption] = useState<
+    'none' | 'starttls' | 'tls'
+  >('starttls');
+  const [smtpUsername, setSmtpUsername] = useState('');
+  const [smtpPassword, setSmtpPassword] = useState('');
+  const [smtpFrom, setSmtpFrom] = useState('');
+  const [smtpHasPassword, setSmtpHasPassword] = useState(false);
+  const [smtpConfigured, setSmtpConfigured] = useState(false);
+  const [smtpSaving, setSmtpSaving] = useState(false);
+  const [smtpTestTo, setSmtpTestTo] = useState('');
+  const [smtpTesting, setSmtpTesting] = useState(false);
 
   // Multi-user admin setup modal state
   const [showMultiUserSetupModal, setShowMultiUserSetupModal] = useState(false);
@@ -236,6 +253,25 @@ export const AccessControlDialog = ({
           );
         }
       }
+
+      // Fetch SMTP settings
+      try {
+        const smtpRes = await fetch('/api/config/smtp');
+        if (smtpRes.ok) {
+          const smtpData = await smtpRes.json();
+          if (smtpData.smtp) {
+            setSmtpHost(smtpData.smtp.host || '');
+            setSmtpPort(String(smtpData.smtp.port || 587));
+            setSmtpEncryption(smtpData.smtp.encryption || 'starttls');
+            setSmtpUsername(smtpData.smtp.username || '');
+            setSmtpFrom(smtpData.smtp.fromAddress || '');
+            setSmtpHasPassword(Boolean(smtpData.smtp.hasPassword));
+          }
+          if (typeof smtpData.configured === 'boolean') {
+            setSmtpConfigured(smtpData.configured);
+          }
+        }
+      } catch {}
 
       // Fetch Providers & Models
       let activeList: ProviderOption[] = [];
@@ -543,6 +579,7 @@ export const AccessControlDialog = ({
           username: newUsername.trim(),
           password: newPassword,
           displayName: newDisplayName.trim() || undefined,
+          email: newEmail.trim() || undefined,
           role: newRole,
           tokenLimit5h: 50000,
           tokenLimitWeekly: 250000,
@@ -564,6 +601,7 @@ export const AccessControlDialog = ({
       setNewUsername('');
       setNewPassword('');
       setNewDisplayName('');
+      setNewEmail('');
       loadData();
     } catch (err: any) {
       toast.error(
@@ -662,6 +700,88 @@ export const AccessControlDialog = ({
       );
     } finally {
       setIsResettingPassword(false);
+    }
+  };
+
+  const handleSaveSmtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSmtpSaving(true);
+    try {
+      const res = await fetch('/api/config/smtp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          host: smtpHost,
+          port: Number(smtpPort) || 587,
+          encryption: smtpEncryption,
+          username: smtpUsername,
+          password: smtpPassword,
+          fromAddress: smtpFrom,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.message || t('accessControl.saveError') || 'Failed to save',
+        );
+      }
+
+      toast.success(
+        data.message ||
+          t('accessControl.smtpSaveSuccess') ||
+          'SMTP settings saved.',
+      );
+      if (typeof data.configured === 'boolean') {
+        setSmtpConfigured(data.configured);
+      }
+      if (smtpPassword) {
+        setSmtpHasPassword(true);
+      }
+      setSmtpPassword('');
+    } catch (err: any) {
+      toast.error(
+        err.message || t('accessControl.saveError') || 'Failed to save',
+      );
+    } finally {
+      setSmtpSaving(false);
+    }
+  };
+
+  const handleTestSmtp = async () => {
+    if (!smtpTestTo.trim()) {
+      toast.error(t('auth.emailInvalid') || 'Enter a valid email address.');
+      return;
+    }
+    setSmtpTesting(true);
+    try {
+      const res = await fetch('/api/config/smtp/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: smtpTestTo.trim() }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.message ||
+            t('accessControl.smtpTestFailed') ||
+            'Failed to send the test email.',
+        );
+      }
+
+      toast.success(
+        data.message || t('accessControl.smtpTestSent') || 'Test email sent.',
+      );
+      setSmtpTestTo('');
+    } catch (err: any) {
+      toast.error(
+        err.message ||
+          t('accessControl.smtpTestFailed') ||
+          'Failed to send the test email.',
+      );
+    } finally {
+      setSmtpTesting(false);
     }
   };
 
@@ -1313,7 +1433,7 @@ export const AccessControlDialog = ({
                               {t('accessControl.cancel') || 'Cancel'}
                             </button>
                           </div>
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                             <div>
                               <label className="text-xs text-stone-400">
                                 {t('accessControl.username') || 'User'}
@@ -1341,6 +1461,21 @@ export const AccessControlDialog = ({
                                 placeholder="••••••••"
                                 className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                                 required
+                              />
+                            </div>
+                            <div>
+                              <label className="text-xs text-stone-400">
+                                {t('auth.email') || 'Email (optional)'}
+                              </label>
+                              <input
+                                type="email"
+                                value={newEmail}
+                                onChange={(e) => setNewEmail(e.target.value)}
+                                placeholder={
+                                  t('auth.emailPlaceholder') ||
+                                  'name@example.com'
+                                }
+                                className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                               />
                             </div>
                             <div>
@@ -2590,6 +2725,155 @@ export const AccessControlDialog = ({
                           </span>
                         </div>
                       </div>
+
+                      {/* SMTP relay for password reset emails */}
+                      <form
+                        onSubmit={handleSaveSmtp}
+                        className="p-5 rounded-xl border border-light-200 dark:border-[#261f18] bg-light-secondary/30 dark:bg-[#14100c] space-y-4"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-3">
+                            <div className="p-2 rounded-xl bg-[#b8864d]/15 text-[#b8864d]">
+                              <Mail size={20} />
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-semibold text-black dark:text-stone-100">
+                                {t('accessControl.smtpTitle') ||
+                                  'SMTP (email server)'}
+                              </h4>
+                              <p className="text-xs text-stone-400 mt-0.5">
+                                {t('accessControl.smtpDesc') ||
+                                  'Configure an SMTP relay to enable password reset by email.'}
+                              </p>
+                            </div>
+                          </div>
+                          {smtpConfigured && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400">
+                              {t('accessControl.smtpActive') || 'Active'}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                          <div className="md:col-span-2">
+                            <label className="text-xs text-stone-400">
+                              {t('accessControl.smtpHost') || 'Host'}
+                            </label>
+                            <input
+                              type="text"
+                              value={smtpHost}
+                              onChange={(e) => setSmtpHost(e.target.value)}
+                              placeholder="smtp.example.com"
+                              className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-stone-400">
+                              {t('accessControl.smtpPort') || 'Port'}
+                            </label>
+                            <input
+                              type="text"
+                              value={smtpPort}
+                              onChange={(e) => setSmtpPort(e.target.value)}
+                              placeholder="587"
+                              className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-stone-400">
+                              {t('accessControl.smtpEncryption') ||
+                                'Encryption'}
+                            </label>
+                            <select
+                              value={smtpEncryption}
+                              onChange={(e) =>
+                                setSmtpEncryption(
+                                  e.target.value as 'none' | 'starttls' | 'tls',
+                                )
+                              }
+                              className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                            >
+                              <option value="starttls">STARTTLS</option>
+                              <option value="tls">
+                                {t('accessControl.smtpTls') || 'TLS/SSL'}
+                              </option>
+                              <option value="none">
+                                {t('accessControl.smtpNone') || 'None'}
+                              </option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-xs text-stone-400">
+                              {t('accessControl.smtpUsername') || 'Username'}
+                            </label>
+                            <input
+                              type="text"
+                              value={smtpUsername}
+                              onChange={(e) => setSmtpUsername(e.target.value)}
+                              className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-stone-400">
+                              {t('accessControl.smtpPassword') || 'Password'}
+                            </label>
+                            <input
+                              type="password"
+                              value={smtpPassword}
+                              onChange={(e) => setSmtpPassword(e.target.value)}
+                              placeholder={smtpHasPassword ? '••••••••' : ''}
+                              className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-xs text-stone-400">
+                            {t('accessControl.smtpFrom') || 'Sender address'}
+                          </label>
+                          <input
+                            type="email"
+                            value={smtpFrom}
+                            onChange={(e) => setSmtpFrom(e.target.value)}
+                            placeholder="vane@example.com"
+                            className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 flex-wrap">
+                          <div className="flex items-center space-x-2 flex-1 min-w-[220px]">
+                            <input
+                              type="email"
+                              value={smtpTestTo}
+                              onChange={(e) => setSmtpTestTo(e.target.value)}
+                              placeholder={
+                                t('accessControl.smtpTestTo') ||
+                                'Send test to...'
+                              }
+                              disabled={!smtpConfigured}
+                              className="flex-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d] disabled:opacity-50"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleTestSmtp}
+                              disabled={!smtpConfigured || smtpTesting}
+                              className="px-3 py-1.5 rounded-lg border border-[#b8864d]/40 text-[#b8864d] hover:bg-[#b8864d]/15 text-xs font-medium transition disabled:opacity-50"
+                            >
+                              {t('accessControl.smtpTest') || 'Send test'}
+                            </button>
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={smtpSaving}
+                            className="px-4 py-1.5 rounded-lg bg-[#b8864d] hover:bg-[#a37540] text-white text-xs font-medium transition active:scale-95 disabled:opacity-50"
+                          >
+                            {t('common.save') || 'Save'}
+                          </button>
+                        </div>
+                      </form>
                     </div>
                   )}
                 </>
