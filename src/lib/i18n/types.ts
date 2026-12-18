@@ -264,6 +264,7 @@ export interface Translations {
     desktopBundledSearxngDesc: string;
     desktopSlimSearxngTitle: string;
     desktopSlimSearxngDesc: string;
+    desktopAppLabel: string;
     testConnection: string;
     testingConnection: string;
     connectionSuccessful: string;

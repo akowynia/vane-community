@@ -286,6 +286,7 @@ export const de: Translations = {
       'Externes SearXNG erforderlich (Slim-Desktop-Version)',
     desktopSlimSearxngDesc:
       'Diese Slim-Desktop-Version enthält keinen integrierten SearXNG-Server. Gib unten die URL einer externen oder Docker-basierten SearXNG-Instanz ein und speichere sie.',
+    desktopAppLabel: 'Desktop-App',
     testConnection: 'Verbindung testen',
     testingConnection: 'Verbindung wird getestet...',
     connectionSuccessful: 'Verbindung erfolgreich ({latency}ms)',

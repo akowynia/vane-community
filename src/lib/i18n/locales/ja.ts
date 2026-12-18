@@ -277,6 +277,7 @@ export const ja: Translations = {
     desktopSlimSearxngTitle: '外部 SearXNG が必要です（Slim デスクトップ版）',
     desktopSlimSearxngDesc:
       'この Slim デスクトップビルドには SearXNG サーバーが含まれていません。外部または Docker の SearXNG インスタンスの URL を下に入力して保存してください。',
+    desktopAppLabel: 'デスクトップアプリ',
     testConnection: '接続テスト',
     testingConnection: '接続テスト中...',
     connectionSuccessful: '接続に成功しました ({latency}ms)',

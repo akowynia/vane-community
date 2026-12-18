@@ -280,6 +280,7 @@ export const uk: Translations = {
     desktopSlimSearxngTitle: 'Потрібен зовнішній SearXNG (версія Slim)',
     desktopSlimSearxngDesc:
       'Ця Slim-збірка для робочого столу не містить вбудованого сервера SearXNG. Введіть і збережіть нижче URL зовнішнього або Docker-інстансу SearXNG.',
+    desktopAppLabel: 'Десктопний застосунок',
     testConnection: 'Перевірити зʼєднання',
     testingConnection: 'Перевірка зʼєднання...',
     connectionSuccessful: 'Зʼєднання успішне ({latency}мс)',

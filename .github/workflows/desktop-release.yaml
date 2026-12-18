@@ -92,13 +92,18 @@ jobs:
         id: version
         shell: bash
         run: |
+          raw_version=""
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.release_version }}" ]; then
-            version="${{ inputs.release_version }}"
+            raw_version="${{ inputs.release_version }}"
           elif [ "${{ github.event_name }}" = "release" ]; then
-            version="${{ github.event.release.tag_name }}"
-            version="${version#v}"
-          else
-            version=""
+            raw_version="${{ github.event.release.tag_name }}"
+          fi
+
+          version=""
+          if [[ "$raw_version" =~ ([0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?)$ ]]; then
+            version="${BASH_REMATCH[1]}"
+          elif [ -n "$raw_version" ]; then
+            version="${raw_version#v}"
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 

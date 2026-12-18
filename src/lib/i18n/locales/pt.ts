@@ -279,6 +279,7 @@ export const pt: Translations = {
     desktopSlimSearxngTitle: 'SearXNG externo necessário (edição Slim)',
     desktopSlimSearxngDesc:
       'Esta versão Slim para desktop não inclui um servidor SearXNG integrado. Insira e salve abaixo a URL de uma instância externa ou Docker do SearXNG.',
+    desktopAppLabel: 'Aplicativo para desktop',
     testConnection: 'Testar conexão',
     testingConnection: 'Testando conexão...',
     connectionSuccessful: 'Conexão bem-sucedida ({latency}ms)',

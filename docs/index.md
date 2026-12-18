@@ -11,6 +11,7 @@ Welcome to the official documentation for **Vane-Community**, a privacy-focused,
 - **Deep Research & Autonomous Agents**: Multi-step recursive search, intelligent citation synthesis, and comprehensive research reports.
 - **Model Context Protocol (MCP)**: Dynamic client and server architecture connecting custom tools, headless scrapers, and external APIs directly to the LLM runtime.
 - **AI Scratchpad & Presentation Engine**: Interactive canvas for collaborative writing, revision history, and automated research-to-presentation slide generation.
+- **Native Desktop Application (Beta)**: Standalone Electron builds for macOS and Windows (`full` edition with embedded SearXNG and `slim` edition for external SearXNG).
 - **Enterprise-Grade Governance**: Role-based access control (Admin / Member), token budgets, encrypted credential vaults, and robust SSRF defenses.
 
 ---

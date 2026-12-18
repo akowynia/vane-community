@@ -271,6 +271,7 @@ export const ko: Translations = {
     desktopSlimSearxngTitle: '외부 SearXNG 필요 (Slim 데스크톱 에디션)',
     desktopSlimSearxngDesc:
       '이 Slim 데스크톱 빌드에는 내장 SearXNG 서버가 포함되어 있지 않습니다. 아래에 외부 또는 Docker SearXNG 인스턴스 URL을 입력하고 저장하세요.',
+    desktopAppLabel: '데스크톱 앱',
     testConnection: '연결 테스트',
     testingConnection: '연결 테스트 중...',
     connectionSuccessful: '연결 성공 ({latency}ms)',

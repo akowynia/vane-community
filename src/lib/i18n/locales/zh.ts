@@ -265,6 +265,7 @@ export const zh: Translations = {
     desktopSlimSearxngTitle: '需要外部 SearXNG（Slim 桌面版）',
     desktopSlimSearxngDesc:
       '此 Slim 桌面版不包含内置 SearXNG 服务器。请在下方输入并保存外部或 Docker SearXNG 实例的 URL。',
+    desktopAppLabel: '桌面应用',
     testConnection: '测试连接',
     testingConnection: '正在测试连接...',
     connectionSuccessful: '连接成功 ({latency}ms)',

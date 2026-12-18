@@ -269,6 +269,16 @@ const SettingsDialogue = ({
                       ) || 'Based on Vane v1.12.2'}
                       )
                     </p>
+                    {config?.runtimeInfo?.isDesktop && (
+                      <div className="flex items-center gap-1.5 pt-0.5">
+                        <span className="text-[11px] font-medium text-black/65 dark:text-white/65">
+                          {t('settings.desktopAppLabel')}
+                        </span>
+                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                          {t('common.beta')}
+                        </span>
+                      </div>
+                    )}
                     <a
                       href="https://github.com/akowynia/vane-community"
                       target="_blank"

@@ -39,11 +39,16 @@ const Search = ({
             <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
           )}
           <div className="space-y-1 text-xs">
-            <p className="font-semibold">
-              {hasBundledSearxng
-                ? t('settings.desktopBundledSearxngTitle')
-                : t('settings.desktopSlimSearxngTitle')}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="font-semibold">
+                {hasBundledSearxng
+                  ? t('settings.desktopBundledSearxngTitle')
+                  : t('settings.desktopSlimSearxngTitle')}
+              </p>
+              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                {t('common.beta')}
+              </span>
+            </div>
             <p className="opacity-85 leading-relaxed">
               {hasBundledSearxng
                 ? t('settings.desktopBundledSearxngDesc')

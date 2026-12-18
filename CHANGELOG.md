@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0]
+
+### Added
+
+- **Desktop Application (Beta) — macOS & Windows**: Introduced standalone Electron desktop builds in two editions — **Full** (bundled portable Python 3.12 + embedded SearXNG runtime with Waitress WSGI, automatic DNS fallback probe, and settings live-reload) and **Slim** (lightweight package connecting to an external or Docker SearXNG instance) — distributed as macOS `.dmg`/`.zip` (`arm64` and `x64`) and Windows NSIS installer / portable `.exe` (`x64`). Marked across the desktop launcher, Settings UI, and documentation as **Beta** (unsigned installers; macOS Gatekeeper / Windows SmartScreen override may be required on first launch).
+- **Self-Service Password Change & Admin Password Reset (#12)**: Added `POST /api/auth/change-password` for authenticated users (including config-backed single-user admins) with `scrypt` verification and login rate limiting, a collapsible password-change form in `LoginDialog`, and admin-initiated password resets via `PATCH /api/users/[id]` in the Access Control Users tab.
+- **Email Password Reset via Admin-Configured SMTP Relay (#12)**: Added `users.email` and `password_reset_tokens` schema/migrations, an SMTP relay configuration panel in Access Control Security (vault-encrypted password, SSRF-guarded host validation, and test-email action), `PATCH /api/auth/me` email management, `POST /api/auth/forgot-password` and `POST /api/auth/reset-password` with single-use 30-minute SHA-256 hashed tokens, per-IP and per-identifier rate limiting, and a public `/reset-password` recovery page, localized across all 12 supported languages.
+
+### Fixes & Improvements
+
+- **SearXNG Persistence & Connection Diagnostics**: Fixed `SEARXNG_API_URL` persistence, unified connection handling, surfaced search errors cleanly in assistant steps and settings diagnostics, and added desktop runtime mode detection in `/api/config` and Settings.
+- **Desktop Packaging & Cross-Target Native Addons**: Upgraded `better-sqlite3` to `13.2.0` (N-API compatibility), staged cross-platform `@napi-rs/canvas` bindings and `onnxruntime-node` Windows shared libraries (`onnxruntime.dll`, `DirectML.dll`), guarded the Unix-only `pwd` import in embedded `searx/valkeydb.py` on Windows, and hardened Electron loopback security (`Host` check + ephemeral `VANE_DESKTOP_TOKEN`).
+- **CI, Docker & Linting**: Migrated linting to ESLint 9 flat config (`eslint.config.mjs`), updated all three `Dockerfile*` variants to copy `eslint.config.mjs` instead of the removed `.eslintrc.json`, and fixed `.github/workflows/desktop-release.yaml` matrix resolution and tag version extraction (`vane-community-v*`).
+
 ## [1.3.3]
 
 ### Fixes & Improvements

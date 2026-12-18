@@ -135,7 +135,7 @@ function getSplashHtml() {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vane-Community</title>
+  <title>Vane-Community (Desktop Beta)</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -185,6 +185,19 @@ function getSplashHtml() {
       font-size: 20px;
       font-weight: 600;
     }
+    .beta-badge {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(245, 158, 11, 0.16);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
     p {
       margin: 0;
       font-size: 14px;
@@ -198,6 +211,7 @@ function getSplashHtml() {
 <body>
   <div class="card">
     <div class="spinner" aria-hidden="true"></div>
+    <span class="beta-badge">Desktop Beta</span>
     <h1>Starting Vane-Community...</h1>
     <p>Preparing your local workspace and database.</p>
   </div>
@@ -216,7 +230,7 @@ function getErrorHtml(title, details) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vane-Community - Startup Error</title>
+  <title>Vane-Community (Desktop Beta) - Startup Error</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -1031,7 +1045,7 @@ function createMainWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 640,
-    title: 'Vane-Community',
+    title: 'Vane-Community (Desktop Beta)',
     backgroundColor: '#0f172a',
     show: false,
     webPreferences: {

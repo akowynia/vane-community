@@ -1,4 +1,6 @@
-# Desktop Application Architecture (macOS & Windows)
+# Desktop Application Architecture (macOS & Windows) — Beta
+
+> **Release Status — Beta:** The standalone Desktop Application (`full` and `slim` editions for macOS and Windows) is currently distributed as a **Beta** release. Core functionality is feature-complete, while OS packaging, code signing/notarization, and platform edge cases continue to be refined based on community feedback.
 
 ## 1. Executive Summary & Architectural Motivation
 
