@@ -110,10 +110,10 @@ nav:
           - API Access & Playground: architecture/API_ACCESS_AND_PLAYGROUND.md
           - Pull Request Verification Pipeline: architecture/PULL_REQUEST_VERIFICATION_PIPELINE.md
           - Docker Multi-Arch Build Pipeline: architecture/DOCKER_RELEASE_PIPELINE.md
+          - Desktop Application Architecture: architecture/DESKTOP_APPLICATION_ARCHITECTURE.md
           - GitHub Pages Deployment: architecture/GITHUB_PAGES_DEPLOYMENT.md
   - API Reference:
       - Search API: API/SEARCH.md
   - Releases:
       - Changelog: CHANGELOG.md
       - License: LICENSE.md
-

@@ -115,7 +115,9 @@ const ModelSelect = ({
       <div className="space-y-3 lg:space-y-5">
         <div>
           <h4 className="text-sm lg:text-sm text-black dark:text-white">
-            {type === 'chat' ? t('settings.selectChatModel') : t('settings.selectEmbeddingModel')}
+            {type === 'chat'
+              ? t('settings.selectChatModel')
+              : t('settings.selectEmbeddingModel')}
           </h4>
           <p className="text-[11px] lg:text-xs text-black/50 dark:text-white/50">
             {type === 'chat'

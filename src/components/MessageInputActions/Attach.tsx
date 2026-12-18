@@ -118,7 +118,9 @@ const Attach = ({ position = 'bottom' }: AttachProps) => {
                   transition={{ duration: 0.1, ease: 'easeOut' }}
                   className={cn(
                     'bg-light-primary dark:bg-dark-primary border rounded-md border-light-200 dark:border-dark-200 w-full max-h-[200px] md:max-h-none overflow-y-auto flex flex-col shadow-xl',
-                    position === 'top' ? 'origin-bottom-right' : 'origin-top-right',
+                    position === 'top'
+                      ? 'origin-bottom-right'
+                      : 'origin-top-right',
                   )}
                 >
                   <div className="flex flex-row items-center justify-between px-3 py-2">

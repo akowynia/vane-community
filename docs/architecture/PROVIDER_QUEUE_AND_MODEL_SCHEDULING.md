@@ -7,11 +7,13 @@ This document describes the architecture of the LLM request queuing system for l
 ## 1. Goal and Context
 
 Local language-model instances (e.g. Ollama, LM Studio) run on local hardware (GPU / VRAM / RAM). Running multiple requests in parallel:
+
 1. Leads to VRAM exhaustion (Out Of Memory / CUDA error) or a drastic drop in generation speed (thrashing).
 2. When parallel requests target different models, the model weights are repeatedly unloaded from and reloaded into VRAM (so-called model thrashing), causing multi-second delays for every request.
 3. When the user runs, say, 2 chat searches while a scheduled job (Waypoint Cron) fires in the background, the requests should line up in a sequential queue.
 
 ### Key Requirements:
+
 - **Sequential execution**: only one task per local provider is processed at any given time (`maxConcurrency = 1`).
 - **Provider configuration toggle**: a `queueEnabled` option (enabled by default for Ollama and LM Studio, can be disabled in settings).
 - **VRAM-optimized scheduling (Model-Aware Scheduling)**: if model $X$ is currently loaded in VRAM, the queue first picks the next pending task for model $X$, before performing an expensive switch to model $Y$.
@@ -53,6 +55,7 @@ Local language-model instances (e.g. Ollama, LM Studio) run on local hardware (G
 ## 3. Components and Implementation
 
 ### 3.1. `ProviderQueueManager` and `ProviderQueue`
+
 Files: `src/lib/queue/types.ts`, `src/lib/queue/providerQueue.ts`, `src/lib/queue/index.ts`.
 
 - **`ProviderQueueManager`**: manages the queue instances for each provider.
@@ -97,13 +100,14 @@ Files: `src/lib/queue/types.ts`, `src/lib/queue/providerQueue.ts`, `src/lib/queu
   - Displays the list of queued tasks, along with whether each will run on the currently loaded model or require a VRAM weight switch.
   - Includes buttons to cancel individual tasks, a queue enable/disable toggle, and a history of recently completed tasks.
 - **Chat window notification (`MessageBox.tsx`)**:
-  - While a message is waiting in the queue, an elegant status bar is shown, reporting the queue position along with a *"Show queue"* shortcut button.
+  - While a message is waiting in the queue, an elegant status bar is shown, reporting the queue position along with a _"Show queue"_ shortcut button.
 
 ---
 
 ## 4. Provider Configuration
 
 In `src/lib/models/providers/ollama/index.ts` and `src/lib/models/providers/lmstudio/index.ts`:
+
 - A configuration field was added:
   ```typescript
   {

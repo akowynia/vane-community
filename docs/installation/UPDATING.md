@@ -96,4 +96,13 @@ docker run -d -p 3000:3000 -e SEARXNG_API_URL=http://your-searxng-url:8080 -v va
 
 5. Go to http://localhost:3000 and verify the latest changes. Your settings are preserved automatically.
 
+## For Desktop App (Beta) users
+
+> **Note:** The standalone Desktop Application for macOS and Windows is currently in **Beta**.
+
+1. Close the running **Vane-Community** desktop application completely (including background processes).
+2. Download the latest matching variant (`full` or `slim`) installer or archive for your OS from [GitHub Releases](https://github.com/akowynia/vane-community/releases).
+3. Replace the `.app` bundle in Applications (macOS) or run the updated `-setup-x64.exe` / replace `-portable-x64.exe` (Windows).
+4. Launch Vane-Community. Your SQLite database, encrypted credential vault, and uploads stored in the OS user data directory are preserved automatically across upgrades.
+
 ---

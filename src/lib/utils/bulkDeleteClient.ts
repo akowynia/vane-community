@@ -40,26 +40,36 @@ export async function executeBulkDelete({
     if (res.status === 401) {
       onUnauthorized?.();
       const data = await res.json().catch(() => ({}));
-      toast.error(data?.message || t('crons.loginRequired') || 'Login required.');
+      toast.error(
+        data?.message || t('crons.loginRequired') || 'Login required.',
+      );
       return { ok: false, deletedIds: [], skippedIds: ids };
     }
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       throw new Error(
-        data?.message || fallbackError || t('bulkDelete.deleteError') || 'Failed to delete selected items.',
+        data?.message ||
+          fallbackError ||
+          t('bulkDelete.deleteError') ||
+          'Failed to delete selected items.',
       );
     }
 
-    const deletedIds: string[] = Array.isArray(data?.deletedIds) ? data.deletedIds : ids;
-    const skippedIds: string[] = Array.isArray(data?.skippedIds) ? data.skippedIds : [];
+    const deletedIds: string[] = Array.isArray(data?.deletedIds)
+      ? data.deletedIds
+      : ids;
+    const skippedIds: string[] = Array.isArray(data?.skippedIds)
+      ? data.skippedIds
+      : [];
 
     if (skippedIds.length > 0) {
       toast.warning(
         t('bulkDelete.deletedPartial', {
           deleted: deletedIds.length,
           skipped: skippedIds.length,
-        }) || `Deleted ${deletedIds.length} item(s). ${skippedIds.length} skipped due to permissions.`,
+        }) ||
+          `Deleted ${deletedIds.length} item(s). ${skippedIds.length} skipped due to permissions.`,
       );
     } else {
       toast.success(
@@ -71,9 +81,11 @@ export async function executeBulkDelete({
     return { ok: true, deletedIds, skippedIds };
   } catch (err: any) {
     toast.error(
-      err?.message || fallbackError || t('bulkDelete.deleteError') || 'Failed to delete selected items.',
+      err?.message ||
+        fallbackError ||
+        t('bulkDelete.deleteError') ||
+        'Failed to delete selected items.',
     );
     return { ok: false, deletedIds: [], skippedIds: ids };
   }
 }
-

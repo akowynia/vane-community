@@ -118,23 +118,26 @@ const Chat = () => {
 
       {/* Main Chat Column */}
       <div className="flex-1 min-w-0 max-w-screen-lg mx-auto w-full flex flex-col space-y-6 pt-8 pb-44 lg:pb-28 sm:px-4 md:px-6">
-        {artifactsBetaEnabled && !artifactsPanelOpen && artifacts.length > 0 && (
-          <div className="xl:hidden flex justify-start">
-            <button
-              type="button"
-              onClick={() => setArtifactsPanelOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-[#b8864d]/40 bg-[#b8864d]/10 text-[#b8864d]"
-            >
-              <Files className="w-3.5 h-3.5" />
-              <span>
-                {t('artifacts.panelTitle') || 'Artifacts'} ({artifacts.length})
-              </span>
-              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider">
-                {t('common.beta') || 'BETA'}
-              </span>
-            </button>
-          </div>
-        )}
+        {artifactsBetaEnabled &&
+          !artifactsPanelOpen &&
+          artifacts.length > 0 && (
+            <div className="xl:hidden flex justify-start">
+              <button
+                type="button"
+                onClick={() => setArtifactsPanelOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-[#b8864d]/40 bg-[#b8864d]/10 text-[#b8864d]"
+              >
+                <Files className="w-3.5 h-3.5" />
+                <span>
+                  {t('artifacts.panelTitle') || 'Artifacts'} ({artifacts.length}
+                  )
+                </span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider">
+                  {t('common.beta') || 'BETA'}
+                </span>
+              </button>
+            </div>
+          )}
 
         {sections.map((section, i) => {
           const isLast = i === sections.length - 1;

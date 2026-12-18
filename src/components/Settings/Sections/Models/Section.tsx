@@ -51,7 +51,10 @@ const Models = ({
         <p className="text-xs lg:text-xs text-black/70 dark:text-white/70">
           {t('settings.manageConnections')}
         </p>
-        <AddProvider modelProviders={fields || []} setProviders={setProviders} />
+        <AddProvider
+          modelProviders={fields || []}
+          setProviders={setProviders}
+        />
       </div>
       <div className="flex flex-col px-6 gap-y-4">
         {providers.length === 0 ? (
@@ -84,8 +87,8 @@ const Models = ({
             <ModelProvider
               key={`provider-${provider.id}`}
               fields={
-                ((fields || []).find((f) => f && f.key === provider.type)?.fields ??
-                  []) as UIConfigField[]
+                ((fields || []).find((f) => f && f.key === provider.type)
+                  ?.fields ?? []) as UIConfigField[]
               }
               modelProvider={provider}
               setProviders={setProviders}

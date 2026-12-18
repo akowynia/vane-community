@@ -146,7 +146,10 @@ async function checkModelAndLimits(
 function hasReadableTextBlock(blocks: Block[] | null | undefined): boolean {
   if (!Array.isArray(blocks)) return false;
   return blocks.some(
-    (b) => b?.type === 'text' && typeof b.data === 'string' && b.data.trim().length > 0,
+    (b) =>
+      b?.type === 'text' &&
+      typeof b.data === 'string' &&
+      b.data.trim().length > 0,
   );
 }
 
@@ -175,7 +178,10 @@ export const POST = async (
     }
 
     const data = parsed.data;
-    const limitError = await checkModelAndLimits(auth.user ?? null, data.chatModel);
+    const limitError = await checkModelAndLimits(
+      auth.user ?? null,
+      data.chatModel,
+    );
     if (limitError) return limitError;
 
     const chatMessages = await db.query.messages.findMany({
@@ -299,7 +305,9 @@ export const POST = async (
       db.transaction((tx) => {
         for (const m of chatMessages) {
           if (m.id !== lastMessage.id && Array.isArray(m.responseBlocks)) {
-            const hasFc = m.responseBlocks.some((b) => b?.type === 'flashcards');
+            const hasFc = m.responseBlocks.some(
+              (b) => b?.type === 'flashcards',
+            );
             if (hasFc) {
               const cleaned = m.responseBlocks.filter(
                 (b) => b?.type !== 'flashcards',
@@ -396,11 +404,7 @@ export const PATCH = async (
           new Set(
             (c.tags || [])
               .map((t) =>
-                t
-                  .trim()
-                  .toLowerCase()
-                  .replace(/\s+/g, '-')
-                  .slice(0, 32),
+                t.trim().toLowerCase().replace(/\s+/g, '-').slice(0, 32),
               )
               .filter(Boolean),
           ),

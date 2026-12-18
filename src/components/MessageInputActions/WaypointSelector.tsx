@@ -66,7 +66,9 @@ const WaypointSelector = ({
               onClick={() => fetchWaypoints()}
               title={
                 activeWaypoint
-                  ? t('waypoints.selectorTooltip', { name: activeWaypoint.name })
+                  ? t('waypoints.selectorTooltip', {
+                      name: activeWaypoint.name,
+                    })
                   : t('waypoints.selectorTooltipDefault')
               }
               className={`flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-xs transition duration-200 focus:outline-none ${
@@ -76,7 +78,11 @@ const WaypointSelector = ({
               }`}
             >
               {activeWaypoint ? (
-                <WaypointIcon name={activeWaypoint.icon} size={14} className="text-[#b8864d]" />
+                <WaypointIcon
+                  name={activeWaypoint.icon}
+                  size={14}
+                  className="text-[#b8864d]"
+                />
               ) : (
                 <Waypoints size={15} />
               )}
@@ -101,8 +107,12 @@ const WaypointSelector = ({
                   align === 'left' ? 'left-0' : 'right-0',
                   position === 'top' ? 'bottom-full mb-2' : 'top-full mt-2',
                   position === 'top'
-                    ? (align === 'left' ? 'origin-bottom-left' : 'origin-bottom-right')
-                    : (align === 'left' ? 'origin-top-left' : 'origin-top-right'),
+                    ? align === 'left'
+                      ? 'origin-bottom-left'
+                      : 'origin-bottom-right'
+                    : align === 'left'
+                      ? 'origin-top-left'
+                      : 'origin-top-right',
                 )}
               >
                 <div className="px-2 py-1.5 border-b border-light-200/50 dark:border-[#261f18] flex items-center justify-between">
@@ -140,7 +150,10 @@ const WaypointSelector = ({
                             toast.success(t('waypoints.unlinkedToast'));
                           }
                         } catch (err) {
-                          console.error('Failed to unlink chat from waypoint:', err);
+                          console.error(
+                            'Failed to unlink chat from waypoint:',
+                            err,
+                          );
                         }
                       }
                     }}
@@ -155,11 +168,17 @@ const WaypointSelector = ({
                         <Waypoints size={13} />
                       </div>
                       <div>
-                        <div className="leading-tight">{t('waypoints.defaultSpaceName')}</div>
-                        <div className="text-[10px] text-black/40 dark:text-stone-500">{t('waypoints.noMasterprompt')}</div>
+                        <div className="leading-tight">
+                          {t('waypoints.defaultSpaceName')}
+                        </div>
+                        <div className="text-[10px] text-black/40 dark:text-stone-500">
+                          {t('waypoints.noMasterprompt')}
+                        </div>
                       </div>
                     </div>
-                    {!waypointId && <Check size={14} className="text-[#b8864d]" />}
+                    {!waypointId && (
+                      <Check size={14} className="text-[#b8864d]" />
+                    )}
                   </button>
 
                   {/* Waypoints list */}
@@ -180,10 +199,15 @@ const WaypointSelector = ({
                                 body: JSON.stringify({ waypointId: wp.id }),
                               });
                               if (res.ok) {
-                                toast.success(t('waypoints.linkedToast', { name: wp.name }));
+                                toast.success(
+                                  t('waypoints.linkedToast', { name: wp.name }),
+                                );
                               }
                             } catch (err) {
-                              console.error('Failed to link chat to waypoint:', err);
+                              console.error(
+                                'Failed to link chat to waypoint:',
+                                err,
+                              );
                             }
                           }
                         }}
@@ -198,7 +222,9 @@ const WaypointSelector = ({
                             <WaypointIcon name={wp.icon} size={13} />
                           </div>
                           <div className="min-w-0">
-                            <div className="truncate leading-tight">{wp.name}</div>
+                            <div className="truncate leading-tight">
+                              {wp.name}
+                            </div>
                             <div className="text-[10px] text-black/40 dark:text-stone-500 truncate">
                               {wp.systemInstructions
                                 ? `${wp.systemInstructions.slice(0, 32)}...`
@@ -206,7 +232,12 @@ const WaypointSelector = ({
                             </div>
                           </div>
                         </div>
-                        {isSelected && <Check size={14} className="text-[#b8864d] shrink-0 ml-1" />}
+                        {isSelected && (
+                          <Check
+                            size={14}
+                            className="text-[#b8864d] shrink-0 ml-1"
+                          />
+                        )}
                       </button>
                     );
                   })}

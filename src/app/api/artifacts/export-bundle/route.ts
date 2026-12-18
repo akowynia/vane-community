@@ -56,7 +56,10 @@ export const POST = async (req: Request) => {
     const parsed = bundleRequestSchema.safeParse(body);
     if (!parsed.success) {
       return Response.json(
-        { message: 'Invalid export bundle payload', errors: parsed.error.issues },
+        {
+          message: 'Invalid export bundle payload',
+          errors: parsed.error.issues,
+        },
         { status: 400 },
       );
     }
@@ -162,7 +165,8 @@ export const POST = async (req: Request) => {
       status: 200,
       headers: {
         'Content-Type': 'application/zip',
-        'Content-Disposition': 'attachment; filename="vane-artifacts-bundle.zip"',
+        'Content-Disposition':
+          'attachment; filename="vane-artifacts-bundle.zip"',
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'no-store',
       },

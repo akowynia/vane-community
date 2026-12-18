@@ -1,7 +1,12 @@
 export const dynamic = 'force-dynamic';
 
 import db from '@/lib/db';
-import { chatArtifacts, chatArtifactVersions, chats, messages } from '@/lib/db/schema';
+import {
+  chatArtifacts,
+  chatArtifactVersions,
+  chats,
+  messages,
+} from '@/lib/db/schema';
 import { eq, or, isNull, and, inArray } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { resolveRequestUser } from '@/lib/security/rbac';
@@ -34,9 +39,14 @@ export const GET = async (req: Request) => {
           where: waypointId ? eq(chats.waypointId, waypointId) : undefined,
         });
       } else {
-        const userCondition = or(eq(chats.userId, user.id), isNull(chats.userId));
+        const userCondition = or(
+          eq(chats.userId, user.id),
+          isNull(chats.userId),
+        );
         chatsList = await db.query.chats.findMany({
-          where: waypointId ? and(userCondition, eq(chats.waypointId, waypointId)) : userCondition,
+          where: waypointId
+            ? and(userCondition, eq(chats.waypointId, waypointId))
+            : userCondition,
         });
       }
     } else {
@@ -110,7 +120,11 @@ export const DELETE = async (req: Request) => {
 
     if (existingChats.length === 0) {
       return Response.json(
-        { message: 'No matching chats found.', deletedIds: [], deletedCount: 0 },
+        {
+          message: 'No matching chats found.',
+          deletedIds: [],
+          deletedCount: 0,
+        },
         { status: 404 },
       );
     }
@@ -150,7 +164,9 @@ export const DELETE = async (req: Request) => {
             .where(inArray(chatArtifactVersions.artifactId, artifactChunk))
             .run();
         }
-        tx.delete(chatArtifacts).where(inArray(chatArtifacts.chatId, chunk)).run();
+        tx.delete(chatArtifacts)
+          .where(inArray(chatArtifacts.chatId, chunk))
+          .run();
         tx.delete(messages).where(inArray(messages.chatId, chunk)).run();
         tx.delete(chats).where(inArray(chats.id, chunk)).run();
       }
@@ -176,4 +192,3 @@ export const DELETE = async (req: Request) => {
     );
   }
 };
-

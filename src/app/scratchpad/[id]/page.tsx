@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -34,10 +40,14 @@ import {
 import ScratchpadEditor from '@/components/Scratchpad/ScratchpadEditor';
 import PresentationCanvas from '@/components/Presentation/PresentationCanvas';
 import type { PresentationProgressEvent } from '@/lib/presentation/types';
-import ScratchpadChat, { ScratchpadChatMessage } from '@/components/Scratchpad/ScratchpadChat';
+import ScratchpadChat, {
+  ScratchpadChatMessage,
+} from '@/components/Scratchpad/ScratchpadChat';
 import ScratchpadTOC from '@/components/Scratchpad/ScratchpadTOC';
 import ScratchpadSourcesPanel from '@/components/Scratchpad/ScratchpadSourcesPanel';
-import ScratchpadVersionHistory, { ScratchpadVersion } from '@/components/Scratchpad/ScratchpadVersionHistory';
+import ScratchpadVersionHistory, {
+  ScratchpadVersion,
+} from '@/components/Scratchpad/ScratchpadVersionHistory';
 import ScratchpadTemplateDialog from '@/components/Scratchpad/ScratchpadTemplateDialog';
 import ScratchpadExportDialog from '@/components/Scratchpad/ScratchpadExportDialog';
 import LoginDialog from '@/components/Auth/LoginDialog';
@@ -70,7 +80,9 @@ const ScratchpadWorkspacePage = () => {
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [sketchType, setSketchType] = useState<'note' | 'presentation' | 'batch'>('note');
+  const [sketchType, setSketchType] = useState<
+    'note' | 'presentation' | 'batch'
+  >('note');
   const [metadata, setMetadata] = useState<any>({});
   const [sources, setSources] = useState<any[]>([]);
   const [messages, setMessages] = useState<ScratchpadChatMessage[]>([]);
@@ -80,7 +92,9 @@ const ScratchpadWorkspacePage = () => {
 
   // Batch Query Studio state
   const [activeQueryIndex, setActiveQueryIndex] = useState<number | null>(0);
-  const [batchViewMode, setBatchViewMode] = useState<'queries' | 'full'>('queries');
+  const [batchViewMode, setBatchViewMode] = useState<'queries' | 'full'>(
+    'queries',
+  );
 
   // Selection & AI context
   const [selectedText, setSelectedText] = useState<string | null>(null);
@@ -92,13 +106,18 @@ const ScratchpadWorkspacePage = () => {
 
   // Dialogs & Drawers
   const [drawerTab, setDrawerTab] = useState<'toc' | 'sources' | null>(null);
-  const [hoveredSourceIndex, setHoveredSourceIndex] = useState<number | null>(null);
+  const [hoveredSourceIndex, setHoveredSourceIndex] = useState<number | null>(
+    null,
+  );
   const [isVersionHistoryOpen, setIsVersionHistoryOpen] = useState(false);
   const [isSaveTemplateOpen, setIsSaveTemplateOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
+    'single',
+  );
+  const [hasAdminPassword, setHasAdminPassword] = useState(true);
 
   const fetchCurrentUser = async () => {
     try {
@@ -107,6 +126,9 @@ const ScratchpadWorkspacePage = () => {
         const data = await res.json();
         setCurrentUser(data.user || null);
         if (data.instanceMode) setInstanceMode(data.instanceMode);
+        if (typeof data.hasAdminPassword === 'boolean') {
+          setHasAdminPassword(data.hasAdminPassword);
+        }
       }
     } catch {
       setCurrentUser(null);
@@ -162,7 +184,9 @@ const ScratchpadWorkspacePage = () => {
       }
     } catch (err) {
       console.error('Failed to load scratchpad:', err);
-      toast.error(t('common.error') || 'An error occurred while loading the note.');
+      toast.error(
+        t('common.error') || 'An error occurred while loading the note.',
+      );
     } finally {
       setLoading(false);
     }
@@ -221,14 +245,23 @@ const ScratchpadWorkspacePage = () => {
   }, [content]);
 
   const isBatchDocument = Boolean(
-    sketchType === 'batch' || metadata?.isBatchExport || parsedSections.length >= 2,
+    sketchType === 'batch' ||
+    metadata?.isBatchExport ||
+    parsedSections.length >= 2,
   );
 
   const activeQueryScope = useMemo(() => {
-    if (!isBatchDocument || batchViewMode !== 'queries' || parsedSections.length === 0) {
+    if (
+      !isBatchDocument ||
+      batchViewMode !== 'queries' ||
+      parsedSections.length === 0
+    ) {
       return null;
     }
-    const idx = Math.max(0, Math.min(parsedSections.length - 1, activeQueryIndex ?? 0));
+    const idx = Math.max(
+      0,
+      Math.min(parsedSections.length - 1, activeQueryIndex ?? 0),
+    );
     const sec = parsedSections[idx];
     if (!sec) return null;
     return {
@@ -278,12 +311,16 @@ const ScratchpadWorkspacePage = () => {
   const activePresentationModelKey =
     chatModelProvider?.key ||
     metadata?.chatModel?.key ||
-    (typeof window !== 'undefined' ? localStorage.getItem('chatModelKey') : '') ||
+    (typeof window !== 'undefined'
+      ? localStorage.getItem('chatModelKey')
+      : '') ||
     '';
   const activePresentationProviderId =
     chatModelProvider?.providerId ||
     metadata?.chatModel?.providerId ||
-    (typeof window !== 'undefined' ? localStorage.getItem('chatModelProviderId') : '') ||
+    (typeof window !== 'undefined'
+      ? localStorage.getItem('chatModelProviderId')
+      : '') ||
     '';
 
   const handleAcceptPlan = async (approvedPlan: any) => {
@@ -294,11 +331,14 @@ const ScratchpadWorkspacePage = () => {
       planStatus: 'approved',
     };
     setMetadata(nextMeta);
-    await handleSendMessage('Presentation plan approved. Generate the final slides.', {
-      isPresentation: true,
-      planApproved: true,
-      approvedPlan,
-    });
+    await handleSendMessage(
+      'Presentation plan approved. Generate the final slides.',
+      {
+        isPresentation: true,
+        planApproved: true,
+        approvedPlan,
+      },
+    );
   };
 
   const handleChangeTheme = async (newTheme: string) => {
@@ -310,7 +350,9 @@ const ScratchpadWorkspacePage = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ metadata: nextMeta }),
       });
-      toast.success(t('presentation.themeUpdatedToast') || 'Visual theme updated');
+      toast.success(
+        t('presentation.themeUpdatedToast') || 'Visual theme updated',
+      );
     } catch (err) {
       console.error('Failed to update presentation theme:', err);
     }
@@ -344,7 +386,11 @@ const ScratchpadWorkspacePage = () => {
       planApproved?: boolean;
       approvedPlan?: any;
       targetSlideIndex?: number;
-      slideAction?: 'edit_slide' | 'regenerate_slide' | 'condense_slide' | 'add_visual';
+      slideAction?:
+        | 'edit_slide'
+        | 'regenerate_slide'
+        | 'condense_slide'
+        | 'add_visual';
     },
   ) => {
     if (!userQuery.trim() || isAiGenerating) return;
@@ -357,7 +403,9 @@ const ScratchpadWorkspacePage = () => {
     let userDisplayText = userQuery;
     if (options?.clarificationResponse?.selectedOption) {
       userDisplayText = `[Clarification: ${options.clarificationResponse.selectedOption}${
-        options.clarificationResponse.customText ? ` - ${options.clarificationResponse.customText}` : ''
+        options.clarificationResponse.customText
+          ? ` - ${options.clarificationResponse.customText}`
+          : ''
       }]`;
     } else if (options?.clarificationResponse?.customText) {
       userDisplayText = `[Clarification: ${options.clarificationResponse.customText}]`;
@@ -403,9 +451,12 @@ const ScratchpadWorkspacePage = () => {
       localStorage.getItem('chatModelKey') ||
       metadata?.chatModel?.key ||
       'gpt-4o';
-    const embeddingModelProviderId = localStorage.getItem('embeddingModelProviderId') || 'openai';
-    const embeddingModelKey = localStorage.getItem('embeddingModelKey') || 'text-embedding-3-small';
-    const optimizationMode = localStorage.getItem('optimizationMode') || 'balanced';
+    const embeddingModelProviderId =
+      localStorage.getItem('embeddingModelProviderId') || 'openai';
+    const embeddingModelKey =
+      localStorage.getItem('embeddingModelKey') || 'text-embedding-3-small';
+    const optimizationMode =
+      localStorage.getItem('optimizationMode') || 'balanced';
     let activeSources: string[] = ['web'];
     try {
       const stored = localStorage.getItem('sources');
@@ -502,7 +553,9 @@ const ScratchpadWorkspacePage = () => {
             }
 
             if (data.type === 'error') {
-              toast.error(data.data || 'An error occurred while generating the response.');
+              toast.error(
+                data.data || 'An error occurred while generating the response.',
+              );
               continue;
             }
 
@@ -514,7 +567,8 @@ const ScratchpadWorkspacePage = () => {
             if (data.type === 'clarification') {
               setMessages((prev) =>
                 prev.map((msg) =>
-                  msg.id === assistantMsgId || (msg.messageId === messageId && msg.role === 'assistant')
+                  msg.id === assistantMsgId ||
+                  (msg.messageId === messageId && msg.role === 'assistant')
                     ? {
                         ...msg,
                         clarification: data.clarification,
@@ -532,7 +586,8 @@ const ScratchpadWorkspacePage = () => {
             } else if (data.type === 'presentation_clarification') {
               setMessages((prev) =>
                 prev.map((msg) =>
-                  msg.id === assistantMsgId || (msg.messageId === messageId && msg.role === 'assistant')
+                  msg.id === assistantMsgId ||
+                  (msg.messageId === messageId && msg.role === 'assistant')
                     ? {
                         ...msg,
                         presentationClarification: data.clarification,
@@ -556,7 +611,8 @@ const ScratchpadWorkspacePage = () => {
               }));
               setMessages((prev) =>
                 prev.map((msg) =>
-                  msg.id === assistantMsgId || (msg.messageId === messageId && msg.role === 'assistant')
+                  msg.id === assistantMsgId ||
+                  (msg.messageId === messageId && msg.role === 'assistant')
                     ? {
                         ...msg,
                         presentationPlan: data.plan,
@@ -572,11 +628,14 @@ const ScratchpadWorkspacePage = () => {
                 ),
               );
             } else if (data.type === 'sources') {
-              const newSources = Array.isArray(data.sources) ? data.sources : [];
+              const newSources = Array.isArray(data.sources)
+                ? data.sources
+                : [];
               setSources(newSources);
               setMessages((prev) =>
                 prev.map((msg) =>
-                  msg.id === assistantMsgId || (msg.messageId === messageId && msg.role === 'assistant')
+                  msg.id === assistantMsgId ||
+                  (msg.messageId === messageId && msg.role === 'assistant')
                     ? { ...msg, sources: newSources }
                     : msg,
                 ),
@@ -585,7 +644,9 @@ const ScratchpadWorkspacePage = () => {
               const block = data.block;
               if (block) {
                 if (block.type === 'source' || block.type === 'sources') {
-                  const newSources = Array.isArray(block.data) ? block.data : [];
+                  const newSources = Array.isArray(block.data)
+                    ? block.data
+                    : [];
                   if (newSources.length > 0) {
                     setSources(newSources);
                   }
@@ -593,9 +654,14 @@ const ScratchpadWorkspacePage = () => {
 
                 setMessages((prev) =>
                   prev.map((msg) => {
-                    if (msg.id === assistantMsgId || (msg.messageId === messageId && msg.role === 'assistant')) {
+                    if (
+                      msg.id === assistantMsgId ||
+                      (msg.messageId === messageId && msg.role === 'assistant')
+                    ) {
                       const existingBlocks = msg.responseBlocks || [];
-                      const existsIdx = existingBlocks.findIndex((b) => b && b.id === block.id);
+                      const existsIdx = existingBlocks.findIndex(
+                        (b) => b && b.id === block.id,
+                      );
                       let nextBlocks;
                       if (existsIdx !== -1) {
                         nextBlocks = [...existingBlocks];
@@ -606,7 +672,12 @@ const ScratchpadWorkspacePage = () => {
                       return {
                         ...msg,
                         responseBlocks: nextBlocks,
-                        sources: (block.type === 'source' || block.type === 'sources') && Array.isArray(block.data) ? block.data : msg.sources,
+                        sources:
+                          (block.type === 'source' ||
+                            block.type === 'sources') &&
+                          Array.isArray(block.data)
+                            ? block.data
+                            : msg.sources,
                       };
                     }
                     return msg;
@@ -616,7 +687,10 @@ const ScratchpadWorkspacePage = () => {
             } else if (data.type === 'updateBlock') {
               setMessages((prev) =>
                 prev.map((msg) => {
-                  if (msg.id === assistantMsgId || (msg.messageId === messageId && msg.role === 'assistant')) {
+                  if (
+                    msg.id === assistantMsgId ||
+                    (msg.messageId === messageId && msg.role === 'assistant')
+                  ) {
                     const existingBlocks = msg.responseBlocks || [];
                     const updatedBlocks = existingBlocks.map((block) => {
                       if (block && block.id === data.blockId) {
@@ -628,28 +702,63 @@ const ScratchpadWorkspacePage = () => {
                     });
 
                     // Real-time live update of editor or slide content as it is generated
-                    const textBlock = updatedBlocks.find((b) => b && b.type === 'text');
+                    const textBlock = updatedBlocks.find(
+                      (b) => b && b.type === 'text',
+                    );
                     if (textBlock && typeof textBlock.data === 'string') {
-                      const presMatch = textBlock.data.match(/<presentation_update(?:\s+title="[^"]*")?>([\s\S]*?)(?:<presentation_suggestions>|<\/presentation_update>|$)/i);
-                      if (presMatch && presMatch[1] !== undefined && presMatch[1].trim()) {
+                      const presMatch = textBlock.data.match(
+                        /<presentation_update(?:\s+title="[^"]*")?>([\s\S]*?)(?:<presentation_suggestions>|<\/presentation_update>|$)/i,
+                      );
+                      if (
+                        presMatch &&
+                        presMatch[1] !== undefined &&
+                        presMatch[1].trim()
+                      ) {
                         setContent(presMatch[1].trim());
                       } else {
-                        const liveMatch = textBlock.data.match(/<note_update(?:\s+title="[^"]*")?>([\s\S]*?)(?:<note_suggestions>|<\/note_update>|$)/i);
-                        if (liveMatch && liveMatch[1] !== undefined && liveMatch[1].trim()) {
+                        const liveMatch = textBlock.data.match(
+                          /<note_update(?:\s+title="[^"]*")?>([\s\S]*?)(?:<note_suggestions>|<\/note_update>|$)/i,
+                        );
+                        if (
+                          liveMatch &&
+                          liveMatch[1] !== undefined &&
+                          liveMatch[1].trim()
+                        ) {
                           const updatedSection = liveMatch[1].trim();
                           if (activeQueryScope) {
-                            setContent((prev) => replaceBatchSection(prev, activeQueryScope.index, updatedSection));
+                            setContent((prev) =>
+                              replaceBatchSection(
+                                prev,
+                                activeQueryScope.index,
+                                updatedSection,
+                              ),
+                            );
                           } else {
                             setContent(updatedSection);
                           }
-                        } else if (textBlock.data.includes('---') && textBlock.data.includes('# ')) {
+                        } else if (
+                          textBlock.data.includes('---') &&
+                          textBlock.data.includes('# ')
+                        ) {
                           const cleaned = textBlock.data
-                            .replace(/<presentation_suggestions[\s\S]*?(?:<\/presentation_suggestions>|$)/gi, '')
-                            .replace(/<note_suggestions[\s\S]*?(?:<\/note_suggestions>|$)/gi, '')
+                            .replace(
+                              /<presentation_suggestions[\s\S]*?(?:<\/presentation_suggestions>|$)/gi,
+                              '',
+                            )
+                            .replace(
+                              /<note_suggestions[\s\S]*?(?:<\/note_suggestions>|$)/gi,
+                              '',
+                            )
                             .trim();
                           if (cleaned.length > 20) {
                             if (activeQueryScope) {
-                              setContent((prev) => replaceBatchSection(prev, activeQueryScope.index, cleaned));
+                              setContent((prev) =>
+                                replaceBatchSection(
+                                  prev,
+                                  activeQueryScope.index,
+                                  cleaned,
+                                ),
+                              );
                             } else {
                               setContent(cleaned);
                             }
@@ -672,15 +781,27 @@ const ScratchpadWorkspacePage = () => {
               }
               setMessages((prev) =>
                 prev.map((msg) =>
-                  msg.id === assistantMsgId || (msg.messageId === messageId && msg.role === 'assistant')
+                  msg.id === assistantMsgId ||
+                  (msg.messageId === messageId && msg.role === 'assistant')
                     ? {
                         ...msg,
                         ...(data.chatText
                           ? {
                               responseBlocks: [
-                                { id: 'final', type: 'text', data: data.chatText },
-                                ...(data.suggestions && data.suggestions.length > 0
-                                  ? [{ id: 'suggestions', type: 'suggestions', data: data.suggestions }]
+                                {
+                                  id: 'final',
+                                  type: 'text',
+                                  data: data.chatText,
+                                },
+                                ...(data.suggestions &&
+                                data.suggestions.length > 0
+                                  ? [
+                                      {
+                                        id: 'suggestions',
+                                        type: 'suggestions',
+                                        data: data.suggestions,
+                                      },
+                                    ]
                                   : []),
                               ],
                             }
@@ -697,10 +818,13 @@ const ScratchpadWorkspacePage = () => {
             } else if (data.type === 'commentary') {
               setMessages((prev) =>
                 prev.map((msg) =>
-                  msg.id === assistantMsgId || (msg.messageId === messageId && msg.role === 'assistant')
+                  msg.id === assistantMsgId ||
+                  (msg.messageId === messageId && msg.role === 'assistant')
                     ? {
                         ...msg,
-                        responseBlocks: [{ id: '1', type: 'text', data: data.data }],
+                        responseBlocks: [
+                          { id: '1', type: 'text', data: data.data },
+                        ],
                       }
                     : msg,
                 ),
@@ -782,16 +906,22 @@ const ScratchpadWorkspacePage = () => {
 
   const handleRevertVersion = async (version: ScratchpadVersion) => {
     try {
-      const res = await fetch(`/api/scratchpad/${id}/versions/${version.id}/revert`, {
-        method: 'POST',
-      });
+      const res = await fetch(
+        `/api/scratchpad/${id}/versions/${version.id}/revert`,
+        {
+          method: 'POST',
+        },
+      );
       if (res.ok) {
         const data = await res.json();
         setTitle(data.scratchpad.title);
         setContent(data.scratchpad.content);
         setVersions(data.scratchpad.versions || []);
         setIsVersionHistoryOpen(false);
-        toast.success(t('scratchpad.revertedSuccess') || 'Successfully reverted to the selected version.');
+        toast.success(
+          t('scratchpad.revertedSuccess') ||
+            'Successfully reverted to the selected version.',
+        );
       } else {
         toast.error('Failed to revert to this version.');
       }
@@ -805,7 +935,9 @@ const ScratchpadWorkspacePage = () => {
       <div className="flex items-center justify-center min-h-screen bg-light-primary dark:bg-[#0c0a09]">
         <div className="flex flex-col items-center space-y-3">
           <NotebookPen className="w-8 h-8 text-[#b8864d] animate-bounce" />
-          <span className="text-xs text-stone-500 font-medium">{t('common.loading') || 'Loading scratchpad...'}</span>
+          <span className="text-xs text-stone-500 font-medium">
+            {t('common.loading') || 'Loading scratchpad...'}
+          </span>
         </div>
       </div>
     );
@@ -839,7 +971,9 @@ const ScratchpadWorkspacePage = () => {
             {sketchType === 'presentation' ? (
               <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-500 font-bold shrink-0 flex items-center space-x-1 uppercase tracking-wider">
                 <PresentationIcon className="w-3 h-3" />
-                <span>{t('presentation.badgePresentation') || 'PRESENTATION'}</span>
+                <span>
+                  {t('presentation.badgePresentation') || 'PRESENTATION'}
+                </span>
               </span>
             ) : sketchType === 'batch' || metadata?.isBatchExport ? (
               <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 font-bold shrink-0 flex items-center space-x-1 uppercase tracking-wider">
@@ -875,7 +1009,9 @@ const ScratchpadWorkspacePage = () => {
             >
               <Cpu className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate font-mono text-[11px]">
-                {activePresentationModelKey || t('chat.selectModel') || 'Select model'}
+                {activePresentationModelKey ||
+                  t('chat.selectModel') ||
+                  'Select model'}
               </span>
             </button>
           )}
@@ -892,7 +1028,9 @@ const ScratchpadWorkspacePage = () => {
                   sources,
                 });
               }}
-              title={t('library.loadIntoStudio') || 'Load into studio & regenerate'}
+              title={
+                t('library.loadIntoStudio') || 'Load into studio & regenerate'
+              }
               className="p-2 rounded-xl text-xs font-semibold border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 transition flex items-center space-x-1.5 cursor-pointer shadow-sm"
             >
               <RotateCcw className="w-4 h-4 text-cyan-400" />
@@ -914,13 +1052,17 @@ const ScratchpadWorkspacePage = () => {
             }`}
           >
             <ListTree className="w-4 h-4" />
-            <span className="hidden sm:inline">{t('scratchpad.tableOfContents') || 'Table of Contents'}</span>
+            <span className="hidden sm:inline">
+              {t('scratchpad.tableOfContents') || 'Table of Contents'}
+            </span>
           </button>
 
           {/* Sources Panel Toggle */}
           <button
             type="button"
-            onClick={() => setDrawerTab(drawerTab === 'sources' ? null : 'sources')}
+            onClick={() =>
+              setDrawerTab(drawerTab === 'sources' ? null : 'sources')
+            }
             title={t('scratchpad.sourcesTab') || 'Sources'}
             className={`p-2 rounded-xl text-xs font-medium border transition flex items-center space-x-1.5 ${
               drawerTab === 'sources'
@@ -929,7 +1071,9 @@ const ScratchpadWorkspacePage = () => {
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            <span className="hidden sm:inline">{t('scratchpad.sourcesTab') || 'Sources'}</span>
+            <span className="hidden sm:inline">
+              {t('scratchpad.sourcesTab') || 'Sources'}
+            </span>
             {sources.length > 0 && (
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#b8864d]/20 text-[#b8864d] font-bold">
                 {sources.length}
@@ -945,7 +1089,9 @@ const ScratchpadWorkspacePage = () => {
             className="p-2 rounded-xl text-xs font-medium border border-light-200 dark:border-[#26201a] text-stone-600 dark:text-stone-400 hover:bg-black/5 dark:hover:bg-white/5 transition flex items-center space-x-1.5"
           >
             <History className="w-4 h-4 text-[#b8864d]" />
-            <span className="hidden sm:inline">v{versions[0]?.versionNumber || 1}</span>
+            <span className="hidden sm:inline">
+              v{versions[0]?.versionNumber || 1}
+            </span>
           </button>
 
           {/* Save as Template Button */}
@@ -962,7 +1108,9 @@ const ScratchpadWorkspacePage = () => {
           {/* Queue Trigger Button */}
           <button
             type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('open-queue-drawer'))}
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent('open-queue-drawer'))
+            }
             title={t('queue.title') || 'Model Task Queue'}
             className="p-2 rounded-xl text-xs font-medium border border-light-200 dark:border-[#26201a] text-stone-600 dark:text-stone-400 hover:bg-black/5 dark:hover:bg-white/5 transition hidden md:flex items-center space-x-1.5"
           >
@@ -978,7 +1126,9 @@ const ScratchpadWorkspacePage = () => {
             className="p-2 rounded-xl text-xs font-medium border border-light-200 dark:border-[#26201a] text-stone-600 dark:text-stone-400 hover:bg-black/5 dark:hover:bg-white/5 transition flex items-center space-x-1.5"
           >
             <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">{t('common.export') || 'Export'}</span>
+            <span className="hidden sm:inline">
+              {t('common.export') || 'Export'}
+            </span>
           </button>
         </div>
       </header>
@@ -1044,7 +1194,10 @@ const ScratchpadWorkspacePage = () => {
                 onSelectText={(text) => {
                   setSelectedText(text);
                   if (text && isBatchDocument && parsedSections.length > 0) {
-                    const snippetIdx = findSectionIndexBySnippet(parsedSections, text);
+                    const snippetIdx = findSectionIndexBySnippet(
+                      parsedSections,
+                      text,
+                    );
                     if (snippetIdx !== -1 && snippetIdx !== activeQueryIndex) {
                       setActiveQueryIndex(snippetIdx);
                     }
@@ -1070,7 +1223,10 @@ const ScratchpadWorkspacePage = () => {
                 onAskAiAboutSelection={(text) => {
                   setSelectedText(text);
                   if (text && isBatchDocument && parsedSections.length > 0) {
-                    const snippetIdx = findSectionIndexBySnippet(parsedSections, text);
+                    const snippetIdx = findSectionIndexBySnippet(
+                      parsedSections,
+                      text,
+                    );
                     if (snippetIdx !== -1) {
                       setActiveQueryIndex(snippetIdx);
                     }
@@ -1134,27 +1290,37 @@ const ScratchpadWorkspacePage = () => {
                     onSelectHeading={(heading) => {
                       if (isBatchDocument && parsedSections.length > 0) {
                         const matchedIdx = parsedSections.findIndex(
-                          (s) => s.header.includes(heading) || s.title.includes(heading),
+                          (s) =>
+                            s.header.includes(heading) ||
+                            s.title.includes(heading),
                         );
                         if (matchedIdx !== -1) {
                           setActiveQueryIndex(matchedIdx);
                           setBatchViewMode('queries');
                         }
                       }
-                      toast.info(t('scratchpad.navigatedToSectionToast', { heading }) || `Navigated to section: "${heading}"`);
+                      toast.info(
+                        t('scratchpad.navigatedToSectionToast', { heading }) ||
+                          `Navigated to section: "${heading}"`,
+                      );
                     }}
                     onAskAiForHeading={(heading) => {
                       setSelectedText(heading);
                       if (isBatchDocument && parsedSections.length > 0) {
                         const matchedIdx = parsedSections.findIndex(
-                          (s) => s.header.includes(heading) || s.title.includes(heading),
+                          (s) =>
+                            s.header.includes(heading) ||
+                            s.title.includes(heading),
                         );
                         if (matchedIdx !== -1) {
                           setActiveQueryIndex(matchedIdx);
                           setBatchViewMode('queries');
                         }
                       }
-                      toast.info(t('scratchpad.sectionContextSetToast', { heading }) || `Set section "${heading}" as chat context.`);
+                      toast.info(
+                        t('scratchpad.sectionContextSetToast', { heading }) ||
+                          `Set section "${heading}" as chat context.`,
+                      );
                     }}
                   />
                 ) : (
@@ -1163,7 +1329,12 @@ const ScratchpadWorkspacePage = () => {
                     hoveredSourceIndex={hoveredSourceIndex}
                     onHoverSource={setHoveredSourceIndex}
                     onSelectSource={(idx) => {
-                      toast.info(t('scratchpad.highlightedSourceToast', { index: idx }) || `Highlighted references to source [${idx}] in the text.`);
+                      toast.info(
+                        t('scratchpad.highlightedSourceToast', {
+                          index: idx,
+                        }) ||
+                          `Highlighted references to source [${idx}] in the text.`,
+                      );
                     }}
                   />
                 )}
@@ -1202,7 +1373,6 @@ const ScratchpadWorkspacePage = () => {
         theme={metadata?.theme || 'dark-modern'}
       />
 
-
       <LoginDialog
         isOpen={isLoginOpen}
         setIsOpen={setIsLoginOpen}
@@ -1211,6 +1381,8 @@ const ScratchpadWorkspacePage = () => {
           fetchCurrentUser();
           fetchScratchpad();
         }}
+        hasAdminPassword={hasAdminPassword}
+        instanceMode={instanceMode}
       />
 
       <ModelPickerModal

@@ -134,10 +134,7 @@ class LMStudioProvider extends BaseModelProvider<LMStudioConfig> {
         ...defaultModels.embedding,
         ...(configProvider?.embeddingModels || []),
       ],
-      chat: [
-        ...defaultModels.chat,
-        ...(configProvider?.chatModels || []),
-      ],
+      chat: [...defaultModels.chat, ...(configProvider?.chatModels || [])],
     };
   }
 
@@ -146,8 +143,14 @@ class LMStudioProvider extends BaseModelProvider<LMStudioConfig> {
       const modelList = await this.getModelList();
       const exists = modelList.chat.find((m) => m.key === key);
 
-      if (!exists && modelList.chat.length > 0 && !modelList.chat.some((m) => m.key === 'error')) {
-        console.warn(`Model "${key}" not in LM Studio list, but attempting to load.`);
+      if (
+        !exists &&
+        modelList.chat.length > 0 &&
+        !modelList.chat.some((m) => m.key === 'error')
+      ) {
+        console.warn(
+          `Model "${key}" not in LM Studio list, but attempting to load.`,
+        );
       }
     } catch {}
 
@@ -163,8 +166,14 @@ class LMStudioProvider extends BaseModelProvider<LMStudioConfig> {
       const modelList = await this.getModelList();
       const exists = modelList.embedding.find((m) => m.key === key);
 
-      if (!exists && modelList.embedding.length > 0 && !modelList.embedding.some((m) => m.key === 'error')) {
-        console.warn(`Embedding model "${key}" not in LM Studio list, but attempting to load.`);
+      if (
+        !exists &&
+        modelList.embedding.length > 0 &&
+        !modelList.embedding.some((m) => m.key === 'error')
+      ) {
+        console.warn(
+          `Embedding model "${key}" not in LM Studio list, but attempting to load.`,
+        );
       }
     } catch {}
 
@@ -179,7 +188,9 @@ class LMStudioProvider extends BaseModelProvider<LMStudioConfig> {
     if (!raw || typeof raw !== 'object')
       throw new Error('Invalid config provided. Expected object');
     if (!raw.baseURL || typeof raw.baseURL !== 'string')
-      throw new Error('Invalid config provided. Base URL must be provided as a string');
+      throw new Error(
+        'Invalid config provided. Base URL must be provided as a string',
+      );
 
     const trimmed = raw.baseURL.trim();
     try {

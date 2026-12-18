@@ -369,7 +369,8 @@ class OpenAILLM extends BaseLLM<OpenAIConfig> {
         model: this.config.model,
         max_completion_tokens:
           input.options?.maxTokens ?? this.config.options?.maxTokens,
-        stop: input.options?.stopSequences ?? this.config.options?.stopSequences,
+        stop:
+          input.options?.stopSequences ?? this.config.options?.stopSequences,
         ...(!isReasoning
           ? {
               temperature:
@@ -420,7 +421,8 @@ class OpenAILLM extends BaseLLM<OpenAIConfig> {
           model: this.config.model,
           max_completion_tokens:
             input.options?.maxTokens ?? this.config.options?.maxTokens,
-          stop: input.options?.stopSequences ?? this.config.options?.stopSequences,
+          stop:
+            input.options?.stopSequences ?? this.config.options?.stopSequences,
           ...(!isReasoning
             ? {
                 temperature:

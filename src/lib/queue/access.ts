@@ -57,8 +57,8 @@ export function sanitizeQueueStateForUser(
     pendingTasks: state.pendingTasks.map((t) =>
       sanitizeQueueTaskForUser(t, user, instanceMode),
     ),
-    history: state.history.filter(
-      (h) => Boolean(user && h.userId && h.userId === user.id),
+    history: state.history.filter((h) =>
+      Boolean(user && h.userId && h.userId === user.id),
     ),
   };
 }
@@ -79,6 +79,8 @@ export function sanitizeQueuesForUser(
   }
 
   return queues
-    .filter((q) => canViewQueueProvider(user, instanceMode, q.providerId, q.providerType))
+    .filter((q) =>
+      canViewQueueProvider(user, instanceMode, q.providerId, q.providerType),
+    )
     .map((q) => sanitizeQueueStateForUser(q, user, instanceMode));
 }

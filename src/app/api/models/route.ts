@@ -37,13 +37,18 @@ export const GET = async (req: NextRequest) => {
       );
     });
 
-    const disabledModels: string[] = configManager.getConfig('disabledModels', []) || [];
+    const disabledModels: string[] =
+      configManager.getConfig('disabledModels', []) || [];
     if (disabledModels.length > 0) {
       filteredProviders = filteredProviders
         .map((p) => ({
           ...p,
-          chatModels: (p.chatModels || []).filter((m) => !disabledModels.includes(m.key)),
-          embeddingModels: (p.embeddingModels || []).filter((m) => !disabledModels.includes(m.key)),
+          chatModels: (p.chatModels || []).filter(
+            (m) => !disabledModels.includes(m.key),
+          ),
+          embeddingModels: (p.embeddingModels || []).filter(
+            (m) => !disabledModels.includes(m.key),
+          ),
         }))
         .filter((p) => p.chatModels.length > 0 || p.embeddingModels.length > 0);
     }
@@ -57,8 +62,12 @@ export const GET = async (req: NextRequest) => {
         )
         .map((p) => ({
           ...p,
-          chatModels: (p.chatModels || []).filter((m) => canAccessModel(user, m.key)),
-          embeddingModels: (p.embeddingModels || []).filter((m) => canAccessModel(user, m.key)),
+          chatModels: (p.chatModels || []).filter((m) =>
+            canAccessModel(user, m.key),
+          ),
+          embeddingModels: (p.embeddingModels || []).filter((m) =>
+            canAccessModel(user, m.key),
+          ),
         }))
         .filter((p) => p.chatModels.length > 0 || p.embeddingModels.length > 0);
     }

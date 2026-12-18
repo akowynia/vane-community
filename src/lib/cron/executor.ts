@@ -1,5 +1,11 @@
 import db, { ensureWaypointCronsTable } from '@/lib/db';
-import { waypointCrons, waypoints, chats, users, messages } from '@/lib/db/schema';
+import {
+  waypointCrons,
+  waypoints,
+  chats,
+  users,
+  messages,
+} from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';
 import ModelRegistry from '@/lib/models/registry';
 import SearchAgent from '@/lib/agents/search';
@@ -18,7 +24,9 @@ export interface ExecuteCronResult {
   error?: string;
 }
 
-export async function executeCronJob(cronId: string): Promise<ExecuteCronResult> {
+export async function executeCronJob(
+  cronId: string,
+): Promise<ExecuteCronResult> {
   ensureWaypointCronsTable();
   const now = new Date();
 
@@ -39,7 +47,11 @@ export async function executeCronJob(cronId: string): Promise<ExecuteCronResult>
     })
     .where(eq(waypointCrons.id, cronId));
 
-  const nextRunDate = computeNextRun(cron.schedule, now, cron.timezone || 'UTC');
+  const nextRunDate = computeNextRun(
+    cron.schedule,
+    now,
+    cron.timezone || 'UTC',
+  );
   const nextRunAtIso = nextRunDate ? nextRunDate.toISOString() : null;
 
   try {
@@ -49,7 +61,9 @@ export async function executeCronJob(cronId: string): Promise<ExecuteCronResult>
     });
 
     if (!waypoint) {
-      throw new Error(`Associated waypoint (${cron.waypointId}) does not exist.`);
+      throw new Error(
+        `Associated waypoint (${cron.waypointId}) does not exist.`,
+      );
     }
 
     // 2. Multi-user & User validation if applicable
@@ -60,7 +74,9 @@ export async function executeCronJob(cronId: string): Promise<ExecuteCronResult>
         where: eq(users.id, cron.userId),
       });
       if (user && user.status === 'disabled') {
-        throw new Error('The user account associated with this task is disabled.');
+        throw new Error(
+          'The user account associated with this task is disabled.',
+        );
       }
     }
 
@@ -70,9 +86,14 @@ export async function executeCronJob(cronId: string): Promise<ExecuteCronResult>
     let embedding: any;
 
     try {
-      llm = await registry.loadChatModel(cron.chatModelProvider, cron.chatModelKey);
+      llm = await registry.loadChatModel(
+        cron.chatModelProvider,
+        cron.chatModelKey,
+      );
     } catch (err: any) {
-      throw new Error(`Failed to load LLM model (${cron.chatModelProvider}/${cron.chatModelKey}): ${err?.message || err}`);
+      throw new Error(
+        `Failed to load LLM model (${cron.chatModelProvider}/${cron.chatModelKey}): ${err?.message || err}`,
+      );
     }
 
     try {
@@ -160,7 +181,12 @@ export async function executeCronJob(cronId: string): Promise<ExecuteCronResult>
           llm,
           embedding,
           sources: safeSources as SearchSources[],
-          mode: (cron.optimizationMode as 'speed' | 'balanced' | 'quality' | 'deep') || 'balanced',
+          mode:
+            (cron.optimizationMode as
+              | 'speed'
+              | 'balanced'
+              | 'quality'
+              | 'deep') || 'balanced',
           fileIds: [],
           systemInstructions: effectiveSystemInstructions || 'None',
           providerId: cron.chatModelProvider,
@@ -192,7 +218,10 @@ export async function executeCronJob(cronId: string): Promise<ExecuteCronResult>
     // 8. Extract response blocks and dispatch webhooks
     try {
       const generatedMsg = await db.query.messages.findFirst({
-        where: and(eq(messages.chatId, chatId), eq(messages.messageId, messageId)),
+        where: and(
+          eq(messages.chatId, chatId),
+          eq(messages.messageId, messageId),
+        ),
       });
 
       let fullContent = '';
@@ -219,7 +248,10 @@ export async function executeCronJob(cronId: string): Promise<ExecuteCronResult>
       }
 
       fullContent = fullContent.trim();
-      const summaryText = fullContent.length > 500 ? fullContent.substring(0, 497) + '...' : fullContent;
+      const summaryText =
+        fullContent.length > 500
+          ? fullContent.substring(0, 497) + '...'
+          : fullContent;
 
       await dispatchCronWebhooks(cron.webhooks, {
         cronId: cron.id,
@@ -234,13 +266,17 @@ export async function executeCronJob(cronId: string): Promise<ExecuteCronResult>
         executedAt: now.toISOString(),
       });
     } catch (whErr) {
-      console.warn(`[CronExecutor] Webhook notification dispatch warning (${cronId}):`, whErr);
+      console.warn(
+        `[CronExecutor] Webhook notification dispatch warning (${cronId}):`,
+        whErr,
+      );
     }
 
     return { success: true, chatId };
   } catch (err: any) {
     console.error(`Error executing cron job (${cronId}):`, err);
-    const errorMessage = err?.message || 'Unexpected error while executing the task.';
+    const errorMessage =
+      err?.message || 'Unexpected error while executing the task.';
 
     await db
       .update(waypointCrons)
@@ -266,7 +302,10 @@ export async function executeCronJob(cronId: string): Promise<ExecuteCronResult>
         });
       }
     } catch (whErr) {
-      console.warn(`[CronExecutor] Webhook error notification warning (${cronId}):`, whErr);
+      console.warn(
+        `[CronExecutor] Webhook error notification warning (${cronId}):`,
+        whErr,
+      );
     }
 
     return { success: false, error: errorMessage };

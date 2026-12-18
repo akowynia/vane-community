@@ -33,7 +33,7 @@ flowchart TD
     API -->|"Update and save settings.yml"| EnginesMgr["EnginesManager (enginesManager.ts)"]
     EnginesMgr -->|"Persistent write"| PersistentYaml["data/searxng-settings.yml"]
     PersistentYaml -->|"Copied on startup"| SearXNG["SearXNG (/etc/searxng/settings.yml)"]
-    
+
     Researcher["Research Agent (baseSearch.ts)"] -->|"Search"| SearXNG
     SearXNG -->|"unresponsive_engines warning"| UIWarning["UI Research Progress (AssistantSteps.tsx)"]
     UIWarning -->|"Explanatory tooltip + link to settings"| SettingsUI["Settings → Search"]
@@ -46,48 +46,51 @@ flowchart TD
 ### 3.1. Default SearXNG Configuration (`searxng/settings.yml`)
 
 The configuration file ships with sensible defaults:
-* **Stable engines enabled:** `google`, `bing`, `qwant`, `startpage`, `wikidata`, `wikipedia`, `github`, `hackernews`, `stackexchange`, `arxiv`, `pubmed`, `crossref`.
-* **Block-prone engines disabled:** `duckduckgo`, `brave` (requires an API key), `yahoo`, `mojeek`, `google news`.
+
+- **Stable engines enabled:** `google`, `bing`, `qwant`, `startpage`, `wikidata`, `wikipedia`, `github`, `hackernews`, `stackexchange`, `arxiv`, `pubmed`, `crossref`.
+- **Block-prone engines disabled:** `duckduckgo`, `brave` (requires an API key), `yahoo`, `mojeek`, `google news`.
 
 ### 3.2. Engine Manager (`src/lib/searxng/enginesManager.ts`)
 
 Responsible for:
-* Reading and parsing the `engines:` section from the active `settings.yml` file.
-* Categorizing engines (`web`, `academic`, `social`, `encyclopedia`, `news`).
-* Flagging block-prone engines (`isProblematic: true`).
-* Handling official API keys for the engines:
+
+- Reading and parsing the `engines:` section from the active `settings.yml` file.
+- Categorizing engines (`web`, `academic`, `social`, `encyclopedia`, `news`).
+- Flagging block-prone engines (`isProblematic: true`).
+- Handling official API keys for the engines:
   - **Brave Search:** `https://brave.com/search/api/`
   - **Bing Web Search API:** `https://www.microsoft.com/en-us/bing/apis/bing-web-search-api`
   - **Google Custom Search API:** `https://developers.google.com/custom-search/v1/overview`
   - **Mojeek Search API:** `https://www.mojeek.com/services/search/api/`
   - **PubMed / NCBI E-Utilities API:** `https://ncbiinsights.ncbi.nlm.nih.gov/2017/11/02/new-api-keys-for-the-e-utilities/`
-* Secure key storage:
+- Secure key storage:
   - Keys are encrypted in the vault (`vault.encrypt`) under `search.apiKeys.<engine>` (with backward compatibility for `search.braveApiKey`).
   - The `api_key: "..."` parameter is injected into the relevant engine's section in `settings.yml`, and the engine is automatically enabled once a valid key is configured.
   - The key is removed from `settings.yml` and the engine disabled if the field is cleared.
-* Persistent writes to the `data/searxng-settings.yml` volume and to `/etc/searxng/settings.yml`, so the configuration survives container restarts.
+- Persistent writes to the `data/searxng-settings.yml` volume and to `/etc/searxng/settings.yml`, so the configuration survives container restarts.
 
 ### 3.3. API Endpoint (`/api/config/search-engines`)
 
-* `GET /api/config/search-engines`: returns the list of engines, their status (`disabled: boolean`), metadata, whether the engine supports an API key (`supportsApiKey: boolean`), a `hasApiKey: boolean` flag, masked keys (`••••••••`), and helper links for registering API keys (`apiKeyHelpUrl`).
-* `POST /api/config/search-engines`: saves the enabled/disabled state of each engine and a dictionary of API keys `{ apiKeys: { brave: "...", bing: "...", ... } }`. In multi-user mode this requires administrator privileges (`requireAdmin`).
+- `GET /api/config/search-engines`: returns the list of engines, their status (`disabled: boolean`), metadata, whether the engine supports an API key (`supportsApiKey: boolean`), a `hasApiKey: boolean` flag, masked keys (`••••••••`), and helper links for registering API keys (`apiKeyHelpUrl`).
+- `POST /api/config/search-engines`: saves the enabled/disabled state of each engine and a dictionary of API keys `{ apiKeys: { brave: "...", bing: "...", ... } }`. In multi-user mode this requires administrator privileges (`requireAdmin`).
 
 ### 3.4. Settings UI (`SearchEngines.tsx`)
 
-* A list of engines with on/off switches and category labels.
-* Dedicated API-key configuration accordions for engines that support an official API (Brave, Bing, Google, Mojeek, PubMed):
+- A list of engines with on/off switches and category labels.
+- Dedicated API-key configuration accordions for engines that support an official API (Brave, Bing, Google, Mojeek, PubMed):
   - A key-icon button showing the status ("API key active" / "Configure API key").
   - An expandable form with a password field (show/hide), a direct external link to register a key with the provider, and Save/Delete buttons.
-* Amber warning badges with tooltips for block-prone engines that have no API key configured.
-* Bulk action buttons:
+- Amber warning badges with tooltips for block-prone engines that have no API key configured.
+- Bulk action buttons:
   - **Enable stable only** (enables the proven engines, skips block-prone ones without a key).
   - **All** / **None**.
 
 ### 3.5. In-progress Research Messages (`AssistantSteps.tsx`)
 
 When an engine-unavailability warning still appears despite all this (e.g. if the user manually enabled DuckDuckGo on a server):
-* A **"Why is this happening?"** button next to the warning expands an accessible explanation of anti-bot blocking causes (Cloudflare, no JS).
-* A **"Configure search engines"** button immediately opens the Settings modal on the Search section, letting the user disable the unreliable engine with a single click.
+
+- A **"Why is this happening?"** button next to the warning expands an accessible explanation of anti-bot blocking causes (Cloudflare, no JS).
+- A **"Configure search engines"** button immediately opens the Settings modal on the Search section, letting the user disable the unreliable engine with a single click.
 
 ---
 

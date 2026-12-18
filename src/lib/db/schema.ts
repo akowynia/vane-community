@@ -9,6 +9,7 @@ export const users = sqliteTable('users', {
   username: text('username').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   displayName: text('display_name'),
+  email: text('email'),
   role: text('role').notNull().default('member'), // 'admin' | 'member'
   status: text('status').notNull().default('active'), // 'active' | 'disabled'
   allowedProviders: text('allowed_providers', { mode: 'json' })
@@ -46,6 +47,17 @@ export const userSessions = sqliteTable('user_sessions', {
     .references(() => users.id, { onDelete: 'cascade' }),
   token: text('token').notNull(),
   expiresAt: text('expires_at').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+export const passwordResetTokens = sqliteTable('password_reset_tokens', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull(),
+  expiresAt: text('expires_at').notNull(),
+  usedAt: text('used_at'),
   createdAt: text('created_at').notNull(),
 });
 
@@ -202,7 +214,9 @@ export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
   icon: text('icon').default('FileText'),
   content: text('content').notNull(),
   systemInstructions: text('system_instructions'),
-  isBuiltin: integer('is_builtin', { mode: 'boolean' }).notNull().default(false),
+  isBuiltin: integer('is_builtin', { mode: 'boolean' })
+    .notNull()
+    .default(false),
   userId: text('user_id'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
@@ -213,11 +227,15 @@ export const scratchpads = sqliteTable('scratchpads', {
   title: text('title').notNull(),
   content: text('content').notNull().default(''),
   type: text('type').notNull().default('note'),
-  metadata: text('metadata', { mode: 'json' }).$type<any>().default(sql`'{}'`),
+  metadata: text('metadata', { mode: 'json' })
+    .$type<any>()
+    .default(sql`'{}'`),
   userId: text('user_id'),
   waypointId: text('waypoint_id'),
   templateId: text('template_id'),
-  sources: text('sources', { mode: 'json' }).$type<any[]>().default(sql`'[]'`),
+  sources: text('sources', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
@@ -232,7 +250,9 @@ export const scratchpadVersions = sqliteTable('scratchpad_versions', {
   content: text('content').notNull(),
   summary: text('summary'),
   prompt: text('prompt'),
-  sources: text('sources', { mode: 'json' }).$type<any[]>().default(sql`'[]'`),
+  sources: text('sources', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
   author: text('author').notNull().default('ai'), // 'ai' | 'user'
   createdAt: text('created_at').notNull(),
 });
@@ -248,7 +268,9 @@ export const scratchpadMessages = sqliteTable('scratchpad_messages', {
   responseBlocks: text('response_blocks', { mode: 'json' })
     .$type<any[]>()
     .default(sql`'[]'`),
-  sources: text('sources', { mode: 'json' }).$type<any[]>().default(sql`'[]'`),
+  sources: text('sources', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
   metrics: text('metrics', { mode: 'json' }).$type<any>(),
   selectedText: text('selected_text'),
   createdAt: text('created_at').notNull(),
@@ -336,5 +358,3 @@ export const discoverCustomSearches = sqliteTable('discover_custom_searches', {
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
-
-

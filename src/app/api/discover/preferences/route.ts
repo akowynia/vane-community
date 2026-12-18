@@ -98,7 +98,8 @@ export const PUT = async (req: Request) => {
     const current = await getUserDiscoverPreferences(actor.persistentUserId);
 
     const nextCountry =
-      parsed.data.country && isValidCountryCode(parsed.data.country.toUpperCase())
+      parsed.data.country &&
+      isValidCountryCode(parsed.data.country.toUpperCase())
         ? (parsed.data.country.toUpperCase() as typeof current.country)
         : current.country;
 

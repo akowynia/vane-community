@@ -75,7 +75,10 @@ class MCPClientManager {
           stdioSession.process.kill('SIGTERM');
         }
       } catch (err) {
-        console.warn(`[MCPClient] Error terminating subprocess for server ${serverId}:`, err);
+        console.warn(
+          `[MCPClient] Error terminating subprocess for server ${serverId}:`,
+          err,
+        );
       }
       this.stdioSessions.delete(serverId);
     }
@@ -88,7 +91,11 @@ class MCPClientManager {
    */
   private getOrCreateStdioSession(server: MCPServerConfig): StdioSession {
     const existing = this.stdioSessions.get(server.id);
-    if (existing && !existing.process.killed && existing.process.exitCode === null) {
+    if (
+      existing &&
+      !existing.process.killed &&
+      existing.process.exitCode === null
+    ) {
       return existing;
     }
 
@@ -235,12 +242,13 @@ class MCPClientManager {
     }
     const id = session.nextId++;
 
-    const payload = JSON.stringify({
-      jsonrpc: '2.0',
-      id,
-      method,
-      params,
-    }) + '\n';
+    const payload =
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id,
+        method,
+        params,
+      }) + '\n';
 
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
@@ -281,7 +289,9 @@ class MCPClientManager {
       const combined = dataLines.join('\n');
       return JSON.parse(combined);
     }
-    throw new Error(`Unable to parse MCP response payload: ${trimmed.substring(0, 120)}`);
+    throw new Error(
+      `Unable to parse MCP response payload: ${trimmed.substring(0, 120)}`,
+    );
   }
 
   /**
@@ -306,13 +316,17 @@ class MCPClientManager {
   private resolveCandidateUrls(rawUrl: string, serviceHint?: string): string[] {
     let normalized = (rawUrl || '').trim();
     if (!normalized) return [];
-    if (!normalized.startsWith('http://') && !normalized.startsWith('https://')) {
+    if (
+      !normalized.startsWith('http://') &&
+      !normalized.startsWith('https://')
+    ) {
       normalized = `http://${normalized}`;
     }
 
     const inDocker = this.isDockerEnvironment();
     const candidates: string[] = [];
-    const isLocal = normalized.includes('localhost') || normalized.includes('127.0.0.1');
+    const isLocal =
+      normalized.includes('localhost') || normalized.includes('127.0.0.1');
 
     if (inDocker && isLocal) {
       // In Docker, host.docker.internal and container names must be prioritized over 127.0.0.1
@@ -323,12 +337,26 @@ class MCPClientManager {
 
       const lowerHint = (serviceHint || '').toLowerCase();
       if (lowerHint.includes('crawl4ai') || normalized.includes(':11235')) {
-        candidates.push(normalized.replace(/localhost(:\d+)?|127\.0\.0\.1(:\d+)?/, 'crawl4ai:11235'));
+        candidates.push(
+          normalized.replace(
+            /localhost(:\d+)?|127\.0\.0\.1(:\d+)?/,
+            'crawl4ai:11235',
+          ),
+        );
       }
       if (lowerHint.includes('firecrawl') || normalized.includes(':3002')) {
-        candidates.push(normalized.replace(/localhost(:\d+)?|127\.0\.0\.1(:\d+)?/, 'firecrawl:3002'));
+        candidates.push(
+          normalized.replace(
+            /localhost(:\d+)?|127\.0\.0\.1(:\d+)?/,
+            'firecrawl:3002',
+          ),
+        );
       }
-      if (lowerHint.includes('presenton') || normalized.includes(':5000') || normalized.includes(':5001')) {
+      if (
+        lowerHint.includes('presenton') ||
+        normalized.includes(':5000') ||
+        normalized.includes(':5001')
+      ) {
         candidates.push('http://presenton/mcp', 'http://presenton:80/mcp');
       }
 
@@ -378,7 +406,9 @@ class MCPClientManager {
     let lastError: any;
 
     for (const targetUrl of candidateUrls) {
-      const ssrfCheck = await validateUrlForSSRF(targetUrl, { allowLocal: true });
+      const ssrfCheck = await validateUrlForSSRF(targetUrl, {
+        allowLocal: true,
+      });
       if (!ssrfCheck.valid) continue;
 
       const controller = new AbortController();
@@ -389,7 +419,7 @@ class MCPClientManager {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Accept': 'application/json, text/event-stream',
+            Accept: 'application/json, text/event-stream',
             ...server.env,
           },
           body: JSON.stringify({
@@ -408,7 +438,9 @@ class MCPClientManager {
         clearTimeout(timeout);
 
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status}: Failed to initialize MCP SSE session`);
+          throw new Error(
+            `HTTP ${res.status}: Failed to initialize MCP SSE session`,
+          );
         }
 
         const rawText = await res.text();
@@ -427,7 +459,9 @@ class MCPClientManager {
       }
     }
 
-    const fallbackSession: SSESession = { targetUrl: candidateUrls[0] || server.url! };
+    const fallbackSession: SSESession = {
+      targetUrl: candidateUrls[0] || server.url!,
+    };
     this.sseSessions.set(server.id, fallbackSession);
     return fallbackSession;
   }
@@ -454,7 +488,9 @@ class MCPClientManager {
     let lastError: any;
 
     for (const targetUrl of candidateUrls) {
-      const ssrfCheck = await validateUrlForSSRF(targetUrl, { allowLocal: true });
+      const ssrfCheck = await validateUrlForSSRF(targetUrl, {
+        allowLocal: true,
+      });
       if (!ssrfCheck.valid) continue;
 
       const controller = new AbortController();
@@ -462,7 +498,7 @@ class MCPClientManager {
 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        'Accept': 'application/json, text/event-stream',
+        Accept: 'application/json, text/event-stream',
         ...server.env,
       };
 
@@ -490,7 +526,9 @@ class MCPClientManager {
         }
 
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status}: Failed to communicate with MCP server`);
+          throw new Error(
+            `HTTP ${res.status}: Failed to communicate with MCP server`,
+          );
         }
 
         const rawText = await res.text();
@@ -498,7 +536,10 @@ class MCPClientManager {
 
         const newSessionId = res.headers.get('mcp-session-id');
         if (newSessionId) {
-          this.sseSessions.set(server.id, { targetUrl, sessionId: newSessionId });
+          this.sseSessions.set(server.id, {
+            targetUrl,
+            sessionId: newSessionId,
+          });
         }
 
         if (data.error) {
@@ -512,7 +553,10 @@ class MCPClientManager {
       }
     }
 
-    throw lastError || new Error(`Failed to communicate with ${server.name} on ${server.url}`);
+    throw (
+      lastError ||
+      new Error(`Failed to communicate with ${server.name} on ${server.url}`)
+    );
   }
 
   /**
@@ -545,7 +589,10 @@ class MCPClientManager {
   private isCrawl4Ai(server: MCPServerConfig): boolean {
     const name = (server.name || '').toLowerCase();
     const url = (server.url || '').toLowerCase();
-    return server.transport !== 'stdio' && (name.includes('crawl4ai') || url.includes(':11235'));
+    return (
+      server.transport !== 'stdio' &&
+      (name.includes('crawl4ai') || url.includes(':11235'))
+    );
   }
 
   /**
@@ -560,7 +607,9 @@ class MCPClientManager {
   /**
    * Health check for Crawl4AI container
    */
-  private async checkCrawl4AiStatus(server: MCPServerConfig): Promise<MCPServerStatus> {
+  private async checkCrawl4AiStatus(
+    server: MCPServerConfig,
+  ): Promise<MCPServerStatus> {
     const candidateUrls = this.getCrawl4AiCandidateUrls(server);
     const token =
       server.env?.CRAWL4AI_API_TOKEN ||
@@ -571,7 +620,9 @@ class MCPClientManager {
 
     for (const baseUrl of candidateUrls) {
       const targetUrl = `${baseUrl}/health`;
-      const ssrfCheck = await validateUrlForSSRF(targetUrl, { allowLocal: true });
+      const ssrfCheck = await validateUrlForSSRF(targetUrl, {
+        allowLocal: true,
+      });
       if (!ssrfCheck.valid) continue;
 
       const controller = new AbortController();
@@ -595,7 +646,9 @@ class MCPClientManager {
             toolsCount: 1,
           };
         } else {
-          lastError = new Error(`HTTP ${res.status}: ${res.statusText || 'Crawl4AI service error'}`);
+          lastError = new Error(
+            `HTTP ${res.status}: ${res.statusText || 'Crawl4AI service error'}`,
+          );
         }
       } catch (err: any) {
         clearTimeout(timeout);
@@ -615,9 +668,11 @@ class MCPClientManager {
 
     let errorMsg: string;
     if (isConnRefused) {
-      errorMsg = 'Crawl4AI offline (verify container is running: docker compose up -d crawl4ai)';
+      errorMsg =
+        'Crawl4AI offline (verify container is running: docker compose up -d crawl4ai)';
     } else if (isTimeout) {
-      errorMsg = 'Connection timed out. If running in Docker, ensure Crawl4AI listens on 0.0.0.0 and use host.docker.internal';
+      errorMsg =
+        'Connection timed out. If running in Docker, ensure Crawl4AI listens on 0.0.0.0 and use host.docker.internal';
     } else {
       errorMsg = lastError?.message || 'Crawl4AI unreachable';
     }
@@ -657,7 +712,9 @@ class MCPClientManager {
 
     for (const baseUrl of candidateUrls) {
       const crawlUrl = `${baseUrl}/crawl_direct`;
-      const ssrfCheck = await validateUrlForSSRF(crawlUrl, { allowLocal: true });
+      const ssrfCheck = await validateUrlForSSRF(crawlUrl, {
+        allowLocal: true,
+      });
       if (!ssrfCheck.valid) continue;
 
       const controller = new AbortController();
@@ -679,7 +736,9 @@ class MCPClientManager {
         clearTimeout(timeout);
 
         if (!res.ok) {
-          throw new Error(`Crawl4AI returned HTTP ${res.status}: ${res.statusText}`);
+          throw new Error(
+            `Crawl4AI returned HTTP ${res.status}: ${res.statusText}`,
+          );
         }
 
         const data = await res.json();
@@ -695,7 +754,8 @@ class MCPClientManager {
 
         if (!markdown && !resultData?.success) {
           throw new Error(
-            resultData?.error_message || 'Crawl4AI failed to extract page content',
+            resultData?.error_message ||
+              'Crawl4AI failed to extract page content',
           );
         }
 
@@ -726,7 +786,10 @@ class MCPClientManager {
   private isFirecrawl(server: MCPServerConfig): boolean {
     const name = (server.name || '').toLowerCase();
     const url = (server.url || '').toLowerCase();
-    return server.transport !== 'stdio' && (name.includes('firecrawl') || url.includes(':3002'));
+    return (
+      server.transport !== 'stdio' &&
+      (name.includes('firecrawl') || url.includes(':3002'))
+    );
   }
 
   /**
@@ -741,7 +804,9 @@ class MCPClientManager {
   /**
    * Health check for self-hosted Firecrawl API container
    */
-  private async checkFirecrawlStatus(server: MCPServerConfig): Promise<MCPServerStatus> {
+  private async checkFirecrawlStatus(
+    server: MCPServerConfig,
+  ): Promise<MCPServerStatus> {
     const candidateUrls = this.getFirecrawlCandidateUrls(server);
     const apiKey =
       server.env?.FIRECRAWL_API_KEY ||
@@ -753,9 +818,15 @@ class MCPClientManager {
 
     for (const baseUrl of candidateUrls) {
       // Test readiness, health, or root endpoints
-      const testEndpoints = [`${baseUrl}/v0/health/readiness`, `${baseUrl}/health`, `${baseUrl}/`];
+      const testEndpoints = [
+        `${baseUrl}/v0/health/readiness`,
+        `${baseUrl}/health`,
+        `${baseUrl}/`,
+      ];
       for (const targetUrl of testEndpoints) {
-        const ssrfCheck = await validateUrlForSSRF(targetUrl, { allowLocal: true });
+        const ssrfCheck = await validateUrlForSSRF(targetUrl, {
+          allowLocal: true,
+        });
         if (!ssrfCheck.valid) continue;
 
         const controller = new AbortController();
@@ -763,7 +834,7 @@ class MCPClientManager {
 
         try {
           const headers: Record<string, string> = {
-            'Accept': 'application/json',
+            Accept: 'application/json',
           };
           if (apiKey) {
             headers['Authorization'] = `Bearer ${apiKey}`;
@@ -784,7 +855,9 @@ class MCPClientManager {
               toolsCount: 1,
             };
           } else {
-            lastError = new Error(`HTTP ${res.status}: ${res.statusText || 'Firecrawl service error'}`);
+            lastError = new Error(
+              `HTTP ${res.status}: ${res.statusText || 'Firecrawl service error'}`,
+            );
           }
         } catch (err: any) {
           clearTimeout(timeout);
@@ -807,7 +880,8 @@ class MCPClientManager {
     if (isConnRefused) {
       errorMsg = 'Firecrawl offline (run: docker compose up -d firecrawl)';
     } else if (isTimeout) {
-      errorMsg = 'Connection timed out. If running in Docker, ensure Firecrawl listens on 0.0.0.0 and use host.docker.internal:3002';
+      errorMsg =
+        'Connection timed out. If running in Docker, ensure Firecrawl listens on 0.0.0.0 and use host.docker.internal:3002';
     } else {
       errorMsg = lastError?.message || 'Firecrawl unreachable';
     }
@@ -847,7 +921,9 @@ class MCPClientManager {
 
     for (const baseUrl of candidateUrls) {
       const scrapeUrl = `${baseUrl}/v1/scrape`;
-      const ssrfCheck = await validateUrlForSSRF(scrapeUrl, { allowLocal: true });
+      const ssrfCheck = await validateUrlForSSRF(scrapeUrl, {
+        allowLocal: true,
+      });
       if (!ssrfCheck.valid) continue;
 
       const controller = new AbortController();
@@ -873,7 +949,9 @@ class MCPClientManager {
         clearTimeout(timeout);
 
         if (!res.ok) {
-          throw new Error(`Firecrawl returned HTTP ${res.status}: ${res.statusText}`);
+          throw new Error(
+            `Firecrawl returned HTTP ${res.status}: ${res.statusText}`,
+          );
         }
 
         const data = await res.json();
@@ -885,7 +963,9 @@ class MCPClientManager {
           '';
 
         if (!markdown && !data?.success) {
-          throw new Error(data?.error || 'Firecrawl failed to extract page content');
+          throw new Error(
+            data?.error || 'Firecrawl failed to extract page content',
+          );
         }
 
         return {
@@ -971,7 +1051,10 @@ class MCPClientManager {
 
       return tools;
     } catch (err: any) {
-      console.warn(`[MCPClient] Failed to list tools for ${server.name}:`, err?.message);
+      console.warn(
+        `[MCPClient] Failed to list tools for ${server.name}:`,
+        err?.message,
+      );
       return [];
     }
   }
@@ -981,7 +1064,9 @@ class MCPClientManager {
    */
   async listAllTools(): Promise<MCPTool[]> {
     const servers = this.getServers().filter((s) => s.enabled);
-    const results = await Promise.all(servers.map((s) => this.listServerTools(s)));
+    const results = await Promise.all(
+      servers.map((s) => this.listServerTools(s)),
+    );
     return results.flat();
   }
 
@@ -1006,7 +1091,12 @@ class MCPClientManager {
     if (!server.enabled) {
       return {
         isError: true,
-        content: [{ type: 'text', text: `MCP server ${server.name} is currently disabled.` }],
+        content: [
+          {
+            type: 'text',
+            text: `MCP server ${server.name} is currently disabled.`,
+          },
+        ],
       };
     }
 
@@ -1031,7 +1121,9 @@ class MCPClientManager {
             : summaryText
           : 'Success',
         status: isError ? 'error' : 'success',
-        errorMessage: isError ? summaryText || 'Tool returned error' : undefined,
+        errorMessage: isError
+          ? summaryText || 'Tool returned error'
+          : undefined,
         durationMs,
       }).catch(() => {});
 
@@ -1057,7 +1149,9 @@ class MCPClientManager {
             : summaryText
           : 'Success',
         status: isError ? 'error' : 'success',
-        errorMessage: isError ? summaryText || 'Tool returned error' : undefined,
+        errorMessage: isError
+          ? summaryText || 'Tool returned error'
+          : undefined,
         durationMs,
       }).catch(() => {});
 
@@ -1093,15 +1187,24 @@ class MCPClientManager {
         toolName,
         callerUser: 'search-agent',
         inputPayload: args,
-        outputSummary: summaryText ? (summaryText.length > 200 ? summaryText.substring(0, 200) + '...' : summaryText) : 'Success',
+        outputSummary: summaryText
+          ? summaryText.length > 200
+            ? summaryText.substring(0, 200) + '...'
+            : summaryText
+          : 'Success',
         status: isError ? 'error' : 'success',
-        errorMessage: isError ? (summaryText || 'Tool returned error') : undefined,
+        errorMessage: isError
+          ? summaryText || 'Tool returned error'
+          : undefined,
         durationMs,
       }).catch(() => {});
 
       return {
         content: result?.content || [
-          { type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) },
+          {
+            type: 'text',
+            text: typeof result === 'string' ? result : JSON.stringify(result),
+          },
         ],
         isError,
       };
@@ -1170,4 +1273,3 @@ class MCPClientManager {
 
 export const mcpClientManager = MCPClientManager.getInstance();
 export default mcpClientManager;
-

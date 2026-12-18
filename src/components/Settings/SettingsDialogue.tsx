@@ -77,7 +77,9 @@ const SettingsDialogue = ({
     {
       key: 'beta',
       name: t('settings.betaOptions') || 'Beta Options',
-      description: t('settings.betaOptionsDesc') || 'Experimental features and tools in testing.',
+      description:
+        t('settings.betaOptionsDesc') ||
+        'Experimental features and tools in testing.',
       icon: FlaskConical,
       component: Beta,
       dataAdd: 'beta',
@@ -85,7 +87,9 @@ const SettingsDialogue = ({
     {
       key: 'mcp',
       name: t('settings.mcpTitle') || 'MCP Servers',
-      description: t('settings.mcpDesc') || 'Model Context Protocol tool connections and integrations.',
+      description:
+        t('settings.mcpDesc') ||
+        'Model Context Protocol tool connections and integrations.',
       icon: Plug,
       component: MCPSection,
       dataAdd: 'mcp',
@@ -104,7 +108,9 @@ const SettingsDialogue = ({
   }, [initialSection]);
 
   useEffect(() => {
-    setSelectedSection(sections.find((s) => s.key === activeSection) || sections[0]);
+    setSelectedSection(
+      sections.find((s) => s.key === activeSection) || sections[0],
+    );
   }, [activeSection, sections]);
 
   useEffect(() => {
@@ -120,7 +126,7 @@ const SettingsDialogue = ({
             },
           });
 
-            if (res.status === 401 || res.status === 403) {
+          if (res.status === 401 || res.status === 403) {
             const errData = await res.json().catch(() => ({}));
             setAuthError(
               errData.message ||
@@ -257,8 +263,22 @@ const SettingsDialogue = ({
                   <div className="flex flex-col space-y-1 py-[18px] px-2">
                     <p className="text-xs text-black/70 dark:text-white/70">
                       {t('common.version')}: {process.env.NEXT_PUBLIC_VERSION} (
-                      {t('common.basedOnVane')?.replace('{version}', '1.12.2') || 'Based on Vane v1.12.2'})
+                      {t('common.basedOnVane')?.replace(
+                        '{version}',
+                        '1.12.2',
+                      ) || 'Based on Vane v1.12.2'}
+                      )
                     </p>
+                    {config?.runtimeInfo?.isDesktop && (
+                      <div className="flex items-center gap-1.5 pt-0.5">
+                        <span className="text-[11px] font-medium text-black/65 dark:text-white/65">
+                          {t('settings.desktopAppLabel')}
+                        </span>
+                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                          {t('common.beta')}
+                        </span>
+                      </div>
+                    )}
                     <a
                       href="https://github.com/akowynia/vane-community"
                       target="_blank"
@@ -296,26 +316,33 @@ const SettingsDialogue = ({
                       className="!text-xs lg:!text-sm"
                     />
                   </div>
-                  {selectedSection.component && config?.fields && config?.values && (
-                    <div className="flex flex-1 flex-col overflow-hidden">
-                      <div className="border-b border-light-200/60 px-6 pb-6 lg:pt-6 dark:border-dark-200/60 flex-shrink-0">
-                        <div className="flex flex-col">
-                          <h4 className="font-medium text-black dark:text-white text-sm lg:text-sm">
-                            {selectedSection.name}
-                          </h4>
-                          <p className="text-[11px] lg:text-xs text-black/50 dark:text-white/50">
-                            {selectedSection.description}
-                          </p>
+                  {selectedSection.component &&
+                    config?.fields &&
+                    config?.values && (
+                      <div className="flex flex-1 flex-col overflow-hidden">
+                        <div className="border-b border-light-200/60 px-6 pb-6 lg:pt-6 dark:border-dark-200/60 flex-shrink-0">
+                          <div className="flex flex-col">
+                            <h4 className="font-medium text-black dark:text-white text-sm lg:text-sm">
+                              {selectedSection.name}
+                            </h4>
+                            <p className="text-[11px] lg:text-xs text-black/50 dark:text-white/50">
+                              {selectedSection.description}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex-1 overflow-y-auto">
+                          <selectedSection.component
+                            fields={
+                              config.fields[selectedSection.dataAdd] || []
+                            }
+                            values={
+                              config.values[selectedSection.dataAdd] || {}
+                            }
+                            runtimeInfo={config.runtimeInfo}
+                          />
                         </div>
                       </div>
-                      <div className="flex-1 overflow-y-auto">
-                        <selectedSection.component
-                          fields={config.fields[selectedSection.dataAdd] || []}
-                          values={config.values[selectedSection.dataAdd] || {}}
-                        />
-                      </div>
-                    </div>
-                  )}
+                    )}
                 </div>
               </div>
             )}

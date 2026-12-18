@@ -7,7 +7,13 @@ yarn-error.log
 .next/
 out/
 dist/
+dist-desktop/
+.desktop-stage/
+.desktop-cache/
 site/
+
+# TypeScript incremental compilation cache
+*.tsbuildinfo
 
 # IDE/Editor specific
 .vscode/
@@ -40,3 +46,6 @@ db.sqlite
 /searxng
 
 certificates
+# Python bytecode from local desktop runtime tests
+__pycache__/
+*.py[cod]

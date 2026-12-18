@@ -80,7 +80,8 @@ class OllamaCloudProvider extends BaseModelProvider<OllamaCloudConfig> {
           if (chat.length > 0 || embedding.length > 0) {
             return {
               chat: chat.length > 0 ? chat : defaultChatModels,
-              embedding: embedding.length > 0 ? embedding : defaultEmbeddingModels,
+              embedding:
+                embedding.length > 0 ? embedding : defaultEmbeddingModels,
             };
           }
         }
@@ -115,12 +116,16 @@ class OllamaCloudProvider extends BaseModelProvider<OllamaCloudConfig> {
 
           return {
             chat: chat.length > 0 ? chat : defaultChatModels,
-            embedding: embedding.length > 0 ? embedding : defaultEmbeddingModels,
+            embedding:
+              embedding.length > 0 ? embedding : defaultEmbeddingModels,
           };
         }
       }
     } catch (err) {
-      console.warn('Could not fetch dynamic models from Ollama Cloud, using defaults:', err);
+      console.warn(
+        'Could not fetch dynamic models from Ollama Cloud, using defaults:',
+        err,
+      );
     }
 
     return {
@@ -162,8 +167,14 @@ class OllamaCloudProvider extends BaseModelProvider<OllamaCloudConfig> {
     const modelList = await this.getModelList();
     const exists = modelList.chat.find((m) => m.key === key);
 
-    if (!exists && modelList.chat.length > 0 && !modelList.chat.some((m) => m.key === 'error')) {
-      throw new Error(`Error Loading Ollama Cloud Chat Model. Invalid Model Selected: "${key}"`);
+    if (
+      !exists &&
+      modelList.chat.length > 0 &&
+      !modelList.chat.some((m) => m.key === 'error')
+    ) {
+      throw new Error(
+        `Error Loading Ollama Cloud Chat Model. Invalid Model Selected: "${key}"`,
+      );
     }
 
     return new OllamaCloudLLM({

@@ -57,13 +57,14 @@ const FORMAT_CHIPS = [
   { id: 'code', label: 'Code' },
 ];
 
-const TONE_OPTIONS: Array<{ id: ArtifactTone; key: string; fallback: string }> = [
-  { id: 'formal', key: 'artifacts.toneFormal', fallback: 'Formal' },
-  { id: 'executive', key: 'artifacts.toneExecutive', fallback: 'Executive' },
-  { id: 'technical', key: 'artifacts.toneTechnical', fallback: 'Technical' },
-  { id: 'academic', key: 'artifacts.toneAcademic', fallback: 'Academic' },
-  { id: 'concise', key: 'artifacts.toneConcise', fallback: 'Concise' },
-];
+const TONE_OPTIONS: Array<{ id: ArtifactTone; key: string; fallback: string }> =
+  [
+    { id: 'formal', key: 'artifacts.toneFormal', fallback: 'Formal' },
+    { id: 'executive', key: 'artifacts.toneExecutive', fallback: 'Executive' },
+    { id: 'technical', key: 'artifacts.toneTechnical', fallback: 'Technical' },
+    { id: 'academic', key: 'artifacts.toneAcademic', fallback: 'Academic' },
+    { id: 'concise', key: 'artifacts.toneConcise', fallback: 'Concise' },
+  ];
 
 interface ArtifactModeSelectorProps {
   position?: 'top' | 'bottom';
@@ -74,8 +75,11 @@ export const ArtifactModeSelector: React.FC<ArtifactModeSelectorProps> = ({
   position = 'bottom',
   align = 'left',
 }) => {
-  const { artifactDraftConfig, setArtifactDraftConfig, clearArtifactDraftConfig } =
-    useChat();
+  const {
+    artifactDraftConfig,
+    setArtifactDraftConfig,
+    clearArtifactDraftConfig,
+  } = useChat();
   const { t } = useTranslation();
 
   const activeModeCfg = getArtifactModeConfig(artifactDraftConfig.mode);

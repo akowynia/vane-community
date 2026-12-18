@@ -376,11 +376,7 @@ class OllamaLLM extends BaseLLM<OllamaConfig> {
             truncated: true,
           },
         };
-      } else if (
-        receivedDone &&
-        doneReason &&
-        doneReason !== 'stop'
-      ) {
+      } else if (receivedDone && doneReason && doneReason !== 'stop') {
         console.warn(
           `[OllamaLLM] Stream for model "${this.config.model}" finished with done_reason="${doneReason}" (eval_count=${evalCount ?? 'unknown'}, prompt_eval_count=${promptEvalCount ?? 'unknown'}).`,
         );

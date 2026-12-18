@@ -33,10 +33,15 @@ export const POST = async (req: Request) => {
       waypointName: 'Test Space',
       status: 'success',
       prompt: 'What are the latest advances in AI?',
-      summary: 'This is a test notification confirming that your Vane-Community webhook integration is configured properly and delivering alerts successfully.',
-      fullContent: 'This is a test notification confirming that your Vane-Community webhook integration is configured properly and delivering alerts successfully.\n\nEverything is working as expected!',
+      summary:
+        'This is a test notification confirming that your Vane-Community webhook integration is configured properly and delivering alerts successfully.',
+      fullContent:
+        'This is a test notification confirming that your Vane-Community webhook integration is configured properly and delivering alerts successfully.\n\nEverything is working as expected!',
       sources: [
-        { title: 'Vane Community Hub', url: 'https://github.com/akowynia/vane-community' },
+        {
+          title: 'Vane Community Hub',
+          url: 'https://github.com/akowynia/vane-community',
+        },
       ],
       executedAt: new Date().toISOString(),
     };
@@ -73,4 +78,3 @@ export const POST = async (req: Request) => {
     );
   }
 };
-

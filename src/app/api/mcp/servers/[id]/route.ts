@@ -23,22 +23,32 @@ export const PUT = async (
 
     const body = await req.json().catch(() => null);
     if (!body) {
-      return Response.json({ message: 'Request body required' }, { status: 400 });
+      return Response.json(
+        { message: 'Request body required' },
+        { status: 400 },
+      );
     }
 
     const servers = mcpClientManager.getServers();
     const idx = servers.findIndex((s) => s.id === id);
     if (idx === -1) {
-      return Response.json({ message: 'MCP server not found' }, { status: 404 });
+      return Response.json(
+        { message: 'MCP server not found' },
+        { status: 404 },
+      );
     }
 
     const current = servers[idx];
-    const newTransport = body.transport !== undefined ? body.transport : current.transport;
+    const newTransport =
+      body.transport !== undefined ? body.transport : current.transport;
 
     if (newTransport === 'sse') {
       const targetUrl = body.url !== undefined ? body.url?.trim() : current.url;
       if (!targetUrl) {
-        return Response.json({ message: 'URL is required for SSE transport.' }, { status: 400 });
+        return Response.json(
+          { message: 'URL is required for SSE transport.' },
+          { status: 400 },
+        );
       }
       try {
         const parsed = new URL(targetUrl);
@@ -49,10 +59,14 @@ export const PUT = async (
           );
         }
       } catch {
-        return Response.json({ message: 'Invalid URL format.' }, { status: 400 });
+        return Response.json(
+          { message: 'Invalid URL format.' },
+          { status: 400 },
+        );
       }
     } else if (newTransport === 'stdio') {
-      const targetCommand = body.command !== undefined ? body.command?.trim() : current.command;
+      const targetCommand =
+        body.command !== undefined ? body.command?.trim() : current.command;
       if (!targetCommand) {
         return Response.json(
           { message: 'Executable command is required for stdio transport.' },
@@ -65,18 +79,40 @@ export const PUT = async (
       ...current,
       name: body.name !== undefined ? body.name.trim() : current.name,
       transport: newTransport,
-      command: newTransport === 'stdio' ? (body.command !== undefined ? body.command?.trim() : current.command) : undefined,
-      args: newTransport === 'stdio'
-        ? ('args' in body
-            ? (Array.isArray(body.args) && body.args.length > 0 ? body.args : undefined)
-            : current.args)
-        : undefined,
-      url: newTransport === 'sse' ? (body.url !== undefined ? body.url?.trim() : current.url) : undefined,
-      env: 'env' in body
-        ? (body.env && typeof body.env === 'object' && Object.keys(body.env).length > 0 ? body.env : undefined)
-        : current.env,
-      enabled: body.enabled !== undefined ? Boolean(body.enabled) : current.enabled,
-      autoApprove: body.autoApprove !== undefined ? Boolean(body.autoApprove) : current.autoApprove,
+      command:
+        newTransport === 'stdio'
+          ? body.command !== undefined
+            ? body.command?.trim()
+            : current.command
+          : undefined,
+      args:
+        newTransport === 'stdio'
+          ? 'args' in body
+            ? Array.isArray(body.args) && body.args.length > 0
+              ? body.args
+              : undefined
+            : current.args
+          : undefined,
+      url:
+        newTransport === 'sse'
+          ? body.url !== undefined
+            ? body.url?.trim()
+            : current.url
+          : undefined,
+      env:
+        'env' in body
+          ? body.env &&
+            typeof body.env === 'object' &&
+            Object.keys(body.env).length > 0
+            ? body.env
+            : undefined
+          : current.env,
+      enabled:
+        body.enabled !== undefined ? Boolean(body.enabled) : current.enabled,
+      autoApprove:
+        body.autoApprove !== undefined
+          ? Boolean(body.autoApprove)
+          : current.autoApprove,
       updatedAt: new Date().toISOString(),
     };
 
@@ -132,7 +168,10 @@ export const DELETE = async (
     const filtered = servers.filter((s) => s.id !== id);
 
     if (filtered.length === servers.length) {
-      return Response.json({ message: 'MCP server not found' }, { status: 404 });
+      return Response.json(
+        { message: 'MCP server not found' },
+        { status: 404 },
+      );
     }
 
     mcpClientManager.disconnectServer(id);
@@ -146,4 +185,3 @@ export const DELETE = async (
     );
   }
 };
-

@@ -38,7 +38,11 @@ export const GET = async (req: Request) => {
 
     if (instanceMode === 'multi' && !actor.user) {
       return Response.json(
-        { searches: [], canPersist: false, message: 'Authentication required.' },
+        {
+          searches: [],
+          canPersist: false,
+          message: 'Authentication required.',
+        },
         { status: 401 },
       );
     }
@@ -102,7 +106,10 @@ export const POST = async (req: Request) => {
     const parsed = createSearchSchema.safeParse(body);
     if (!parsed.success) {
       return Response.json(
-        { message: 'Please enter a valid search description (2-500 characters).' },
+        {
+          message:
+            'Please enter a valid search description (2-500 characters).',
+        },
         { status: 400 },
       );
     }

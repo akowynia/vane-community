@@ -35,7 +35,12 @@ export const POST = async (
 
     const isOwner =
       instanceMode === 'single' ||
-      Boolean(user && (user.role === 'admin' || user.id === cron.userId || (waypoint && waypoint.userId === user.id)));
+      Boolean(
+        user &&
+        (user.role === 'admin' ||
+          user.id === cron.userId ||
+          (waypoint && waypoint.userId === user.id)),
+      );
 
     if (instanceMode === 'multi') {
       if (!user) {
@@ -52,12 +57,16 @@ export const POST = async (
       }
     }
 
-    console.log(`[Manual Trigger] Executing cron job: "${cron.name}" (${cron.id})...`);
+    console.log(
+      `[Manual Trigger] Executing cron job: "${cron.name}" (${cron.id})...`,
+    );
     const result = await executeCronJob(id);
 
     if (!result.success) {
       return Response.json(
-        { message: result.error || 'An error occurred while running the task.' },
+        {
+          message: result.error || 'An error occurred while running the task.',
+        },
         { status: 500 },
       );
     }

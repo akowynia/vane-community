@@ -1,7 +1,10 @@
 import { BatchQueryItem, HeaderFormatType } from './types';
 
 function detectDelimiter(text: string): string {
-  const firstLines = text.split(/\r?\n/).filter((l) => l.trim().length > 0).slice(0, 5);
+  const firstLines = text
+    .split(/\r?\n/)
+    .filter((l) => l.trim().length > 0)
+    .slice(0, 5);
   let semicolonCount = 0;
   let commaCount = 0;
   let tabCount = 0;
@@ -12,7 +15,11 @@ function detectDelimiter(text: string): string {
     tabCount += (line.match(/\t/g) || []).length;
   }
 
-  if (semicolonCount >= commaCount && semicolonCount >= tabCount && semicolonCount > 0) {
+  if (
+    semicolonCount >= commaCount &&
+    semicolonCount >= tabCount &&
+    semicolonCount > 0
+  ) {
     return ';';
   }
   if (commaCount > semicolonCount && commaCount >= tabCount) {
@@ -86,7 +93,10 @@ export function parseCsvInput(
   }
 
   const delimiter = detectDelimiter(rawText);
-  const rawLines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const rawLines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   const items: BatchQueryItem[] = [];
 
   let autoIndex = 1;
@@ -106,7 +116,11 @@ export function parseCsvInput(
       queryText = columns[0].replace(/^["']|["']$/g, '').trim();
     } else {
       const firstCol = columns[0].replace(/^["']|["']$/g, '').trim();
-      let restCols = columns.slice(1).join(' ').replace(/^["']|["']$/g, '').trim();
+      let restCols = columns
+        .slice(1)
+        .join(' ')
+        .replace(/^["']|["']$/g, '')
+        .trim();
 
       if (idx === 0 && isHeaderRow(firstCol, restCols)) {
         continue;
@@ -120,13 +134,27 @@ export function parseCsvInput(
         const lastCol = columns[columns.length - 1].toLowerCase().trim();
         if (['speed', 'szybki'].includes(lastCol)) {
           itemOptimization = 'speed';
-          queryText = columns.slice(1, -1).join(' ').replace(/^["']|["']$/g, '').trim();
-        } else if (['balanced', 'zrównoważony', 'zrownowazony'].includes(lastCol)) {
+          queryText = columns
+            .slice(1, -1)
+            .join(' ')
+            .replace(/^["']|["']$/g, '')
+            .trim();
+        } else if (
+          ['balanced', 'zrównoważony', 'zrownowazony'].includes(lastCol)
+        ) {
           itemOptimization = 'balanced';
-          queryText = columns.slice(1, -1).join(' ').replace(/^["']|["']$/g, '').trim();
+          queryText = columns
+            .slice(1, -1)
+            .join(' ')
+            .replace(/^["']|["']$/g, '')
+            .trim();
         } else if (['quality', 'jakość', 'jakosc'].includes(lastCol)) {
           itemOptimization = 'quality';
-          queryText = columns.slice(1, -1).join(' ').replace(/^["']|["']$/g, '').trim();
+          queryText = columns
+            .slice(1, -1)
+            .join(' ')
+            .replace(/^["']|["']$/g, '')
+            .trim();
         }
       }
     }

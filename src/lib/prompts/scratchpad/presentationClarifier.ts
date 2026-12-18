@@ -52,4 +52,3 @@ You must respond strictly with a JSON object adhering to the schema:
 }
 </output_format>
 `;
-

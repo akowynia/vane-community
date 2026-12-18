@@ -72,10 +72,15 @@ ${input.selectedText ? `SELECTED SNIPPET: "${input.selectedText}"` : ''}
       status: 'success',
     });
 
-    if (output.needsClarification && output.options && output.options.length >= 2) {
+    if (
+      output.needsClarification &&
+      output.options &&
+      output.options.length >= 2
+    ) {
       return {
         needsClarification: true,
-        question: output.question || 'Choose your preferred direction for this note:',
+        question:
+          output.question || 'Choose your preferred direction for this note:',
         options: output.options.slice(0, 4),
       };
     }
@@ -87,7 +92,10 @@ ${input.selectedText ? `SELECTED SNIPPET: "${input.selectedText}"` : ''}
     };
   } catch (err: any) {
     const durationMs = Math.round(performance.now() - startTime);
-    console.warn('[ScratchpadClarifier] Clarification evaluation skipped due to error:', err?.message);
+    console.warn(
+      '[ScratchpadClarifier] Clarification evaluation skipped due to error:',
+      err?.message,
+    );
 
     await recordLlmMetric({
       providerId: input.providerId || 'default',

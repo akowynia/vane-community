@@ -13,7 +13,10 @@ import { parseMarkdownToSlides } from './slidesParser';
 import { generateDocxUint8Array } from '@/lib/export/exportDocx';
 import { generateXlsxUint8Array } from '@/lib/export/exportXlsx';
 import { generatePptxUint8Array } from '@/lib/presentation/exportPptx';
-import { buildNotePrintDocumentHtml, PrintSourceItem } from '@/lib/utils/printExport';
+import {
+  buildNotePrintDocumentHtml,
+  PrintSourceItem,
+} from '@/lib/utils/printExport';
 
 export interface RenderedArtifactDownload {
   data: Uint8Array | string;
@@ -41,7 +44,11 @@ function toPrintSources(rawSources: any[]): PrintSourceItem[] {
   return rawSources.map((s: any, idx: number) => ({
     id: idx + 1,
     metadata: {
-      title: s?.metadata?.title || s?.title || s?.metadata?.url || `Source [${idx + 1}]`,
+      title:
+        s?.metadata?.title ||
+        s?.title ||
+        s?.metadata?.url ||
+        `Source [${idx + 1}]`,
       url: s?.metadata?.url || s?.url || '',
       snippet: s?.content || s?.snippet || '',
     },
@@ -68,7 +75,11 @@ export async function renderArtifactForDownload(params: {
 
   const effectiveFormat = (
     requestedFormat ||
-    getDefaultExtensionForArtifact(kind, artifact.language, artifact.targetFormat)
+    getDefaultExtensionForArtifact(
+      kind,
+      artifact.language,
+      artifact.targetFormat,
+    )
   )
     .toLowerCase()
     .trim();

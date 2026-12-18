@@ -77,7 +77,8 @@ export const CronList: React.FC<CronListProps> = ({
     items: crons,
     getId: (c) => c.id,
     canSelect: (c) => c.isOwner !== false,
-    disableEscape: Boolean(deleteTarget) || Boolean(bulkDeleteIds) || isEditDialogOpen,
+    disableEscape:
+      Boolean(deleteTarget) || Boolean(bulkDeleteIds) || isEditDialogOpen,
   });
 
   const selectedCronItems = useMemo(() => {
@@ -91,14 +92,17 @@ export const CronList: React.FC<CronListProps> = ({
           `**Prompt / Query**:\n${c.prompt || ''}`,
           `**Schedule Expression**:\n\`${c.schedule}\``,
           c.waypointName ? `**Waypoint Space**:\n${c.waypointName}` : '',
-          c.lastRunAt ? `**Last Run**:\n${new Date(c.lastRunAt).toLocaleString()}` : '',
+          c.lastRunAt
+            ? `**Last Run**:\n${new Date(c.lastRunAt).toLocaleString()}`
+            : '',
         ]
           .filter(Boolean)
           .join('\n\n'),
         sources: Array.isArray(c.sources)
           ? c.sources.map((s, idx) => ({
               title: typeof s === 'string' ? s : `Source ${idx + 1}`,
-              url: typeof s === 'string' && s.startsWith('http') ? s : undefined,
+              url:
+                typeof s === 'string' && s.startsWith('http') ? s : undefined,
             }))
           : [],
       }));
@@ -112,7 +116,8 @@ export const CronList: React.FC<CronListProps> = ({
       ids: bulkDeleteIds,
       onUnauthorized: onRequireLogin,
       t,
-      fallbackError: t('crons.deleteErrorFallback') || 'Failed to delete schedules.',
+      fallbackError:
+        t('crons.deleteErrorFallback') || 'Failed to delete schedules.',
     });
     setIsBulkDeleting(false);
 
@@ -141,16 +146,32 @@ export const CronList: React.FC<CronListProps> = ({
 
       if (res.ok) {
         const data = await res.json();
-        toast.success(data.message || t('crons.toggleSuccess') || 'Schedule status changed.');
+        toast.success(
+          data.message ||
+            t('crons.toggleSuccess') ||
+            'Schedule status changed.',
+        );
         onCronsChange(
-          crons.map((c) => (c.id === cron.id ? { ...c, ...data.cron, enabled: data.enabled } : c)),
+          crons.map((c) =>
+            c.id === cron.id
+              ? { ...c, ...data.cron, enabled: data.enabled }
+              : c,
+          ),
         );
       } else {
         const err = await res.json();
-        throw new Error(err?.message || t('crons.toggleErrorGeneric') || 'Error toggling status');
+        throw new Error(
+          err?.message ||
+            t('crons.toggleErrorGeneric') ||
+            'Error toggling status',
+        );
       }
     } catch (err: any) {
-      toast.error(err?.message || t('crons.toggleErrorFallback') || 'Failed to change the task status.');
+      toast.error(
+        err?.message ||
+          t('crons.toggleErrorFallback') ||
+          'Failed to change the task status.',
+      );
     }
   };
 
@@ -170,19 +191,16 @@ export const CronList: React.FC<CronListProps> = ({
 
       if (res.ok) {
         const data = await res.json();
-        toast.success(
-          t('crons.runSuccess') || 'Task executed successfully!',
-          {
-            action: data.chatId
-              ? {
-                  label: t('crons.openChatAction') || 'Open chat',
-                  onClick: () => {
-                    window.location.href = `/c/${data.chatId}`;
-                  },
-                }
-              : undefined,
-          },
-        );
+        toast.success(t('crons.runSuccess') || 'Task executed successfully!', {
+          action: data.chatId
+            ? {
+                label: t('crons.openChatAction') || 'Open chat',
+                onClick: () => {
+                  window.location.href = `/c/${data.chatId}`;
+                },
+              }
+            : undefined,
+        });
 
         if (data.cron) {
           onCronsChange(
@@ -191,10 +209,18 @@ export const CronList: React.FC<CronListProps> = ({
         }
       } else {
         const err = await res.json();
-        throw new Error(err?.message || t('crons.runErrorGeneric') || 'Error running the task');
+        throw new Error(
+          err?.message ||
+            t('crons.runErrorGeneric') ||
+            'Error running the task',
+        );
       }
     } catch (err: any) {
-      toast.error(err?.message || t('crons.runErrorFallback') || 'An error occurred while running the task.');
+      toast.error(
+        err?.message ||
+          t('crons.runErrorFallback') ||
+          'An error occurred while running the task.',
+      );
     } finally {
       setRunningCronId(null);
     }
@@ -216,15 +242,23 @@ export const CronList: React.FC<CronListProps> = ({
       }
 
       if (res.ok) {
-        toast.success(t('crons.deleteSuccess') || 'Schedule deleted successfully.');
+        toast.success(
+          t('crons.deleteSuccess') || 'Schedule deleted successfully.',
+        );
         onCronsChange(crons.filter((c) => c.id !== deleteTarget.id));
         setDeleteTarget(null);
       } else {
         const err = await res.json();
-        throw new Error(err?.message || t('crons.deleteErrorGeneric') || 'Error deleting');
+        throw new Error(
+          err?.message || t('crons.deleteErrorGeneric') || 'Error deleting',
+        );
       }
     } catch (err: any) {
-      toast.error(err?.message || t('crons.deleteErrorFallback') || 'Failed to delete the schedule.');
+      toast.error(
+        err?.message ||
+          t('crons.deleteErrorFallback') ||
+          'Failed to delete the schedule.',
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -248,10 +282,13 @@ export const CronList: React.FC<CronListProps> = ({
           <Clock size={32} />
         </div>
         <h3 className="text-sm sm:text-base font-semibold text-black dark:text-stone-200 mb-1">
-          {emptyTitle || t('crons.noCronsFound') || 'No scheduled tasks configured.'}
+          {emptyTitle ||
+            t('crons.noCronsFound') ||
+            'No scheduled tasks configured.'}
         </h3>
         <p className="text-xs text-black/60 dark:text-stone-400 max-w-md mx-auto mb-5 leading-relaxed">
-          {emptyDesc || t('crons.noCronsDesc') ||
+          {emptyDesc ||
+            t('crons.noCronsDesc') ||
             'Define a recurring task with a prompt, and the AI model will automatically generate analyses at the times you choose.'}
         </p>
         {onCreateNew && (
@@ -294,7 +331,8 @@ export const CronList: React.FC<CronListProps> = ({
 
       <div className="grid grid-cols-1 gap-4">
         {crons.map((cron) => {
-          const isRunning = runningCronId === cron.id || cron.lastStatus === 'running';
+          const isRunning =
+            runningCronId === cron.id || cron.lastStatus === 'running';
           const humanSchedule = describeSchedule(cron.schedule, locale);
           const safeSources = Array.isArray(cron.sources) ? cron.sources : [];
           const isSelectable = cron.isOwner !== false;
@@ -327,9 +365,15 @@ export const CronList: React.FC<CronListProps> = ({
                       disabled={!isSelectable}
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (isSelectable) selection.toggleItem(cron.id, e.shiftKey);
+                        if (isSelectable)
+                          selection.toggleItem(cron.id, e.shiftKey);
                       }}
-                      title={!isSelectable ? t('bulkDelete.notOwnerTooltip') || 'Only the owner or an administrator can delete this item.' : undefined}
+                      title={
+                        !isSelectable
+                          ? t('bulkDelete.notOwnerTooltip') ||
+                            'Only the owner or an administrator can delete this item.'
+                          : undefined
+                      }
                       className={cn(
                         'mt-2 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition',
                         !isSelectable
@@ -385,7 +429,7 @@ export const CronList: React.FC<CronListProps> = ({
 
                     {/* Prompt snippet */}
                     <p className="text-xs text-black/70 dark:text-stone-300 line-clamp-2 leading-relaxed mb-2 font-mono bg-light-secondary/40 dark:bg-[#0c0a09] p-2 rounded-xl border border-light-200/40 dark:border-[#221c16]">
-                      "{cron.prompt}"
+                      &quot;{cron.prompt}&quot;
                     </p>
 
                     {/* Schedule, Model, and Run Metadata */}
@@ -409,9 +453,14 @@ export const CronList: React.FC<CronListProps> = ({
                           <span>
                             {safeSources
                               .map((s) => {
-                                if (s === 'web') return t('focusModes.web') || 'Web';
-                                if (s === 'academic') return t('focusModes.academic') || 'Academic';
-                                if (s === 'discussions') return t('focusModes.discussions') || 'Discussions';
+                                if (s === 'web')
+                                  return t('focusModes.web') || 'Web';
+                                if (s === 'academic')
+                                  return t('focusModes.academic') || 'Academic';
+                                if (s === 'discussions')
+                                  return (
+                                    t('focusModes.discussions') || 'Discussions'
+                                  );
                                 return s;
                               })
                               .join(', ')}
@@ -424,13 +473,23 @@ export const CronList: React.FC<CronListProps> = ({
                         <span className="inline-flex items-center gap-1">
                           <span>{t('crons.lastRunShort') || 'Last:'}</span>
                           <span className="font-medium text-black/80 dark:text-stone-300">
-                            {formatTimeDifference(new Date(), cron.lastRunAt, locale)}
+                            {formatTimeDifference(
+                              new Date(),
+                              cron.lastRunAt,
+                              locale,
+                            )}
                           </span>
                           {cron.lastStatus === 'success' && (
-                            <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
+                            <CheckCircle2
+                              size={13}
+                              className="text-emerald-500 shrink-0"
+                            />
                           )}
                           {cron.lastStatus === 'error' && (
-                            <span className="inline-flex items-center gap-0.5 text-red-500 font-semibold" title={cron.lastError || ''}>
+                            <span
+                              className="inline-flex items-center gap-0.5 text-red-500 font-semibold"
+                              title={cron.lastError || ''}
+                            >
                               <AlertCircle size={13} />
                               <span>{t('crons.statusError') || 'Error'}</span>
                             </span>
@@ -443,7 +502,11 @@ export const CronList: React.FC<CronListProps> = ({
                         <span className="inline-flex items-center gap-1 text-black/50 dark:text-stone-500">
                           <span>• {t('crons.nextRunShort') || 'Next:'}</span>
                           <span className="font-medium text-black/70 dark:text-stone-300">
-                            {formatTimeDifference(new Date(), cron.nextRunAt, locale)}
+                            {formatTimeDifference(
+                              new Date(),
+                              cron.nextRunAt,
+                              locale,
+                            )}
                           </span>
                         </span>
                       )}
@@ -453,74 +516,89 @@ export const CronList: React.FC<CronListProps> = ({
 
                 {/* Right side: Action buttons */}
                 {!selection.isSelectionMode && (
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                  {/* Link to last generated chat */}
-                  {cron.lastChatId && (
-                    <Link
-                      href={`/c/${cron.lastChatId}`}
-                      className="p-2 rounded-xl text-black/50 dark:text-stone-400 hover:text-[#b8864d] hover:bg-light-200 dark:hover:bg-[#1e1915] border border-light-200 dark:border-[#2b231b] transition flex items-center gap-1 text-xs"
-                      title={t('crons.viewLastChatTitle') || 'View last generated chat'}
-                    >
-                      <MessageSquare size={14} />
-                      <span className="hidden md:inline">{t('crons.lastChatLabel') || 'Last chat'}</span>
-                    </Link>
-                  )}
-
-                  {/* Run Now Button */}
-                  <button
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => handleRunNow(cron)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#b8864d]/15 text-[#b8864d] border border-[#b8864d]/30 hover:bg-[#b8864d]/25 active:scale-95 transition disabled:opacity-50"
-                    title={t('crons.runNow') || 'Run Now'}
-                  >
-                    {isRunning ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <Play size={13} className="fill-[#b8864d]" />
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    {/* Link to last generated chat */}
+                    {cron.lastChatId && (
+                      <Link
+                        href={`/c/${cron.lastChatId}`}
+                        className="p-2 rounded-xl text-black/50 dark:text-stone-400 hover:text-[#b8864d] hover:bg-light-200 dark:hover:bg-[#1e1915] border border-light-200 dark:border-[#2b231b] transition flex items-center gap-1 text-xs"
+                        title={
+                          t('crons.viewLastChatTitle') ||
+                          'View last generated chat'
+                        }
+                      >
+                        <MessageSquare size={14} />
+                        <span className="hidden md:inline">
+                          {t('crons.lastChatLabel') || 'Last chat'}
+                        </span>
+                      </Link>
                     )}
-                    <span>{isRunning ? t('crons.running') || 'Running...' : t('crons.runNow') || 'Run Now'}</span>
-                  </button>
 
-                  {/* Toggle Switch */}
-                  <button
-                    type="button"
-                    onClick={() => handleToggleEnabled(cron)}
-                    title={cron.enabled ? t('crons.pauseTask') || 'Pause task' : t('crons.enableTask') || 'Enable task'}
-                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      cron.enabled ? 'bg-[#b8864d]' : 'bg-stone-300 dark:bg-stone-700'
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                        cron.enabled ? 'translate-x-4' : 'translate-x-0'
+                    {/* Run Now Button */}
+                    <button
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => handleRunNow(cron)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#b8864d]/15 text-[#b8864d] border border-[#b8864d]/30 hover:bg-[#b8864d]/25 active:scale-95 transition disabled:opacity-50"
+                      title={t('crons.runNow') || 'Run Now'}
+                    >
+                      {isRunning ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Play size={13} className="fill-[#b8864d]" />
+                      )}
+                      <span>
+                        {isRunning
+                          ? t('crons.running') || 'Running...'
+                          : t('crons.runNow') || 'Run Now'}
+                      </span>
+                    </button>
+
+                    {/* Toggle Switch */}
+                    <button
+                      type="button"
+                      onClick={() => handleToggleEnabled(cron)}
+                      title={
+                        cron.enabled
+                          ? t('crons.pauseTask') || 'Pause task'
+                          : t('crons.enableTask') || 'Enable task'
+                      }
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                        cron.enabled
+                          ? 'bg-[#b8864d]'
+                          : 'bg-stone-300 dark:bg-stone-700'
                       }`}
-                    />
-                  </button>
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          cron.enabled ? 'translate-x-4' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
 
-                  {/* Edit */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingCron(cron);
-                      setIsEditDialogOpen(true);
-                    }}
-                    title={t('common.edit') || 'Edit'}
-                    className="p-2 rounded-xl text-black/50 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200 dark:hover:bg-[#1e1915] border border-light-200 dark:border-[#2b231b] transition"
-                  >
-                    <Edit2 size={14} />
-                  </button>
+                    {/* Edit */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCron(cron);
+                        setIsEditDialogOpen(true);
+                      }}
+                      title={t('common.edit') || 'Edit'}
+                      className="p-2 rounded-xl text-black/50 dark:text-stone-400 hover:text-black dark:hover:text-stone-100 hover:bg-light-200 dark:hover:bg-[#1e1915] border border-light-200 dark:border-[#2b231b] transition"
+                    >
+                      <Edit2 size={14} />
+                    </button>
 
-                  {/* Delete */}
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(cron)}
-                    title={t('common.delete') || 'Delete'}
-                    className="p-2 rounded-xl text-black/50 dark:text-stone-400 hover:text-red-500 hover:bg-red-500/10 border border-light-200 dark:border-[#2b231b] transition"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
+                    {/* Delete */}
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(cron)}
+                      title={t('common.delete') || 'Delete'}
+                      className="p-2 rounded-xl text-black/50 dark:text-stone-400 hover:text-red-500 hover:bg-red-500/10 border border-light-200 dark:border-[#2b231b] transition"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -536,16 +614,20 @@ export const CronList: React.FC<CronListProps> = ({
         isDeleting={isBulkDeleting}
         title={
           bulkDeleteIsAll
-            ? t('bulkDelete.confirmAllTitle', { count: bulkDeleteIds?.length || 0 }) ||
-              `Delete all ${bulkDeleteIds?.length || 0} item(s)?`
-            : t('bulkDelete.confirmTitle', { count: bulkDeleteIds?.length || 0 }) ||
-              `Delete ${bulkDeleteIds?.length || 0} selected item(s)?`
+            ? t('bulkDelete.confirmAllTitle', {
+                count: bulkDeleteIds?.length || 0,
+              }) || `Delete all ${bulkDeleteIds?.length || 0} item(s)?`
+            : t('bulkDelete.confirmTitle', {
+                count: bulkDeleteIds?.length || 0,
+              }) || `Delete ${bulkDeleteIds?.length || 0} selected item(s)?`
         }
         description={
           t('bulkDelete.confirmDescCrons') ||
           'This action cannot be undone. Selected scheduled tasks will no longer run.'
         }
-        deletingLabel={t('crons.deletingLabel') || t('bulkDelete.deleting') || 'Deleting...'}
+        deletingLabel={
+          t('crons.deletingLabel') || t('bulkDelete.deleting') || 'Deleting...'
+        }
       />
 
       {/* Bulk Export Dialog */}
@@ -591,7 +673,8 @@ export const CronList: React.FC<CronListProps> = ({
               >
                 <DialogPanel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-light-primary dark:bg-[#14110f] border border-light-200 dark:border-[#2e261e] p-6 text-left align-middle shadow-2xl transition-all">
                   <DialogTitle className="text-base font-semibold text-black dark:text-stone-100">
-                    {t('crons.confirmDeleteTitle') || 'Are you sure you want to delete this schedule?'}
+                    {t('crons.confirmDeleteTitle') ||
+                      'Are you sure you want to delete this schedule?'}
                   </DialogTitle>
                   <p className="mt-2 text-xs text-black/60 dark:text-stone-400 leading-relaxed">
                     {t('crons.confirmDeleteDesc') ||
@@ -612,7 +695,9 @@ export const CronList: React.FC<CronListProps> = ({
                       onClick={confirmDelete}
                       className="px-4 py-2 text-xs font-medium rounded-xl bg-red-500 hover:bg-red-600 text-white transition active:scale-95 disabled:opacity-50"
                     >
-                      {isDeleting ? t('crons.deletingLabel') || 'Deleting...' : t('common.delete') || 'Delete'}
+                      {isDeleting
+                        ? t('crons.deletingLabel') || 'Deleting...'
+                        : t('common.delete') || 'Delete'}
                     </button>
                   </div>
                 </DialogPanel>

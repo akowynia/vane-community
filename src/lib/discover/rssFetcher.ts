@@ -49,7 +49,9 @@ export const safeFetchFeedXml = async (
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get('location');
       if (!location || hop === MAX_REDIRECTS) {
-        throw new Error(`Too many or invalid redirects from feed (${res.status})`);
+        throw new Error(
+          `Too many or invalid redirects from feed (${res.status})`,
+        );
       }
       const nextUrl = new URL(location, currentUrl).toString();
       currentUrl = nextUrl;
@@ -135,7 +137,10 @@ const decodeXmlEntities = (input: string): string => {
     });
 };
 
-export const stripHtmlAndNormalize = (raw: string, maxLength: number): string => {
+export const stripHtmlAndNormalize = (
+  raw: string,
+  maxLength: number,
+): string => {
   if (!raw) return '';
   const decoded = decodeXmlEntities(raw);
   const withoutTags = decoded
@@ -211,7 +216,9 @@ const extractThumbnailUrl = (block: string, rawBody: string): string => {
   }
 
   const decodedBody = decodeXmlEntities(rawBody);
-  const imgMatch = decodedBody.match(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/i);
+  const imgMatch = decodedBody.match(
+    /<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/i,
+  );
   if (imgMatch && imgMatch[1]) {
     const candidate = decodeXmlEntities(imgMatch[1]).trim();
     if (isSafeHttpUrl(candidate)) return candidate;
@@ -303,7 +310,9 @@ export const parseFeedXml = (
             title = title.slice(0, -suffix.length).trim();
           }
         }
-        const sourceUrlMatch = sourceTagMatch[1].match(/\burl=["']([^"']+)["']/i);
+        const sourceUrlMatch = sourceTagMatch[1].match(
+          /\burl=["']([^"']+)["']/i,
+        );
         if (sourceUrlMatch && isSafeHttpUrl(sourceUrlMatch[1])) {
           sourceDomain = extractDomainFromUrl(sourceUrlMatch[1]);
         }

@@ -1,4 +1,11 @@
-import { ChevronDown, Sliders, Star, Zap, Sparkles, Presentation } from 'lucide-react';
+import {
+  ChevronDown,
+  Sliders,
+  Star,
+  Zap,
+  Sparkles,
+  Presentation,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Popover,
@@ -67,10 +74,7 @@ const Optimization = ({
         t('optimization.deepDesc') ||
         'Multi-hop autonomous recursive exploration with full whitepaper synthesis.',
       icon: (
-        <Sparkles
-          size={16}
-          className="text-purple-500 fill-purple-500/20"
-        />
+        <Sparkles size={16} className="text-purple-500 fill-purple-500/20" />
       ),
     },
     ...(presentonEnabled
@@ -133,8 +137,12 @@ const Optimization = ({
                   className={cn(
                     'flex flex-col space-y-2 bg-light-primary dark:bg-dark-primary border rounded-lg border-light-200 dark:border-dark-200 w-full p-2 max-h-[200px] md:max-h-none overflow-y-auto shadow-xl',
                     position === 'top'
-                      ? (align === 'right' ? 'origin-bottom-right' : 'origin-bottom-left')
-                      : (align === 'right' ? 'origin-top-right' : 'origin-top-left'),
+                      ? align === 'right'
+                        ? 'origin-bottom-right'
+                        : 'origin-bottom-left'
+                      : align === 'right'
+                        ? 'origin-top-right'
+                        : 'origin-top-left',
                   )}
                 >
                   {optimizationModes.map((mode, i) => (

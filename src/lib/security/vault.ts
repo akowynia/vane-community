@@ -25,7 +25,10 @@ class CredentialVault {
     // 1. Check environment variable first
     const envSecret = process.env.VAULT_SECRET || process.env.ENCRYPTION_KEY;
     if (envSecret && envSecret.trim().length >= 32) {
-      this.masterKey = crypto.createHash('sha256').update(envSecret.trim()).digest();
+      this.masterKey = crypto
+        .createHash('sha256')
+        .update(envSecret.trim())
+        .digest();
       return this.masterKey;
     }
 
@@ -158,6 +161,8 @@ const vault = new CredentialVault();
 export default vault;
 
 export const encryptSecret = (secret?: string): string => vault.encrypt(secret);
-export const decryptSecret = (encrypted?: string): string => vault.decrypt(encrypted);
-export const isEncrypted = (value?: string): boolean => vault.isEncrypted(value);
+export const decryptSecret = (encrypted?: string): string =>
+  vault.decrypt(encrypted);
+export const isEncrypted = (value?: string): boolean =>
+  vault.isEncrypted(value);
 export const maskSecret = (secret?: string): string => vault.maskSecret(secret);

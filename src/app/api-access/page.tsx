@@ -79,7 +79,9 @@ export default function ApiAccessPage() {
   const { t, locale } = useTranslation();
 
   // Active Tab
-  const [activeTab, setActiveTab] = useState<'keys' | 'playground' | 'snippets'>('keys');
+  const [activeTab, setActiveTab] = useState<
+    'keys' | 'playground' | 'snippets'
+  >('keys');
 
   // User & Mode
   const [currentUser, setCurrentUser] = useState<{
@@ -88,7 +90,10 @@ export default function ApiAccessPage() {
     role: string;
     displayName?: string | null;
   } | null>(null);
-  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
+    'single',
+  );
+  const [hasAdminPassword, setHasAdminPassword] = useState(true);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   // API Keys state
@@ -98,7 +103,9 @@ export default function ApiAccessPage() {
 
   // Waypoints & Models
   const [waypoints, setWaypoints] = useState<WaypointOption[]>([]);
-  const [modelProviders, setModelProviders] = useState<Record<string, Record<string, string>>>({});
+  const [modelProviders, setModelProviders] = useState<
+    Record<string, Record<string, string>>
+  >({});
   const [selectedProvider, setSelectedProvider] = useState<string>('');
   const [selectedModel, setSelectedModel] = useState<string>('');
 
@@ -141,7 +148,9 @@ export default function ApiAccessPage() {
   // Playground state
   const [playgroundKeyId, setPlaygroundKeyId] = useState<string>('');
   const [playgroundQuery, setPlaygroundQuery] = useState('');
-  const [playgroundOptimization, setPlaygroundOptimization] = useState<'speed' | 'balanced' | 'quality' | 'deep'>('balanced');
+  const [playgroundOptimization, setPlaygroundOptimization] = useState<
+    'speed' | 'balanced' | 'quality' | 'deep'
+  >('balanced');
   const [playgroundFocusMode, setPlaygroundFocusMode] = useState<string>('web');
   const [playgroundWaypointId, setPlaygroundWaypointId] = useState<string>('');
   const [playgroundStream, setPlaygroundStream] = useState<boolean>(true);
@@ -157,28 +166,35 @@ export default function ApiAccessPage() {
     rateLimitRemaining?: string | null;
     status?: number;
   } | null>(null);
-  const [playgroundViewMode, setPlaygroundViewMode] = useState<'formatted' | 'raw' | 'sources'>('formatted');
+  const [playgroundViewMode, setPlaygroundViewMode] = useState<
+    'formatted' | 'raw' | 'sources'
+  >('formatted');
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Snippets state
-  const [snippetLanguage, setSnippetLanguage] = useState<'curl' | 'python' | 'javascript' | 'n8n'>('curl');
+  const [snippetLanguage, setSnippetLanguage] = useState<
+    'curl' | 'python' | 'javascript' | 'n8n'
+  >('curl');
   const [copiedSnippet, setCopiedSnippet] = useState(false);
 
   // List of all localized default sample queries to detect when switching language
-  const defaultSampleQueries = useMemo(() => [
-    'Provide a concise summary of Vane platform search API capabilities.',
-    'Podaj zwięzłe podsumowanie możliwości API platformy Vane.',
-    'Geben Sie eine prägnante Zusammenfassung der API-Funktionen der Vane-Plattform.',
-    "Fournissez un résumé concis des fonctionnalités de l'API Vane.",
-    'Proporcione un resumen conciso de las capacidades de la API de Vane.',
-    "Fornisci un riassunto conciso delle funzionalità dell'API della piattaforma Vane.",
-    'Forneça um resumo conciso dos recursos da API da plataforma Vane.',
-    'Предоставьте краткий обзор возможностей API поиска платформы Vane.',
-    'Надайте стислий огляд можливостей API пошуку платформи Vane.',
-    '请简要概述 Vane 平台搜索 API 的功能与特性。',
-    'Vane プラットフォーム検索 API の概要と機能について簡潔に説明してください。',
-    'Vane 플랫폼 검색 API의 주요 기능과 특징을 간략히 요약해 주세요.',
-  ], []);
+  const defaultSampleQueries = useMemo(
+    () => [
+      'Provide a concise summary of Vane platform search API capabilities.',
+      'Podaj zwięzłe podsumowanie możliwości API platformy Vane.',
+      'Geben Sie eine prägnante Zusammenfassung der API-Funktionen der Vane-Plattform.',
+      "Fournissez un résumé concis des fonctionnalités de l'API Vane.",
+      'Proporcione un resumen conciso de las capacidades de la API de Vane.',
+      "Fornisci un riassunto conciso delle funzionalità dell'API della piattaforma Vane.",
+      'Forneça um resumo conciso dos recursos da API da plataforma Vane.',
+      'Предоставьте краткий обзор возможностей API поиска платформы Vane.',
+      'Надайте стислий огляд можливостей API пошуку платформи Vane.',
+      '请简要概述 Vane 平台搜索 API 的功能与特性。',
+      'Vane プラットフォーム検索 API の概要と機能について簡潔に説明してください。',
+      'Vane 플랫폼 검색 API의 주요 기능과 특징을 간략히 요약해 주세요.',
+    ],
+    [],
+  );
 
   // Initialize and sync sample query from localization
   useEffect(() => {
@@ -199,6 +215,9 @@ export default function ApiAccessPage() {
         setCurrentUser(data.user || null);
         if (data.instanceMode) {
           setInstanceMode(data.instanceMode);
+        }
+        if (typeof data.hasAdminPassword === 'boolean') {
+          setHasAdminPassword(data.hasAdminPassword);
         }
       } else {
         setCurrentUser(null);
@@ -279,7 +298,9 @@ export default function ApiAccessPage() {
     fetchApiKeys(showAllUsersKeys);
   }, [showAllUsersKeys]);
 
-  const isAdmin = currentUser?.role === 'admin' || (instanceMode === 'single' && !currentUser);
+  const isAdmin =
+    currentUser?.role === 'admin' ||
+    (instanceMode === 'single' && !currentUser);
 
   // Handle Provider Change in forms / playground
   const handleProviderChange = (prov: string) => {
@@ -311,7 +332,9 @@ export default function ApiAccessPage() {
           name: createForm.name.trim(),
           defaultWaypointId: createForm.defaultWaypointId || null,
           rateLimitPerMin: Number(createForm.rateLimitPerMin) || 60,
-          dailyTokenLimit: createForm.dailyTokenLimit ? Number(createForm.dailyTokenLimit) : null,
+          dailyTokenLimit: createForm.dailyTokenLimit
+            ? Number(createForm.dailyTokenLimit)
+            : null,
           defaultModelProvider: createForm.defaultModelProvider || null,
           defaultModelName: createForm.defaultModelName || null,
         }),
@@ -330,7 +353,9 @@ export default function ApiAccessPage() {
         keyPrefix: data.key?.keyPrefix || data.keyPrefix || '',
       });
       setShowRawKeySecret(true);
-      toast.success(t('apiAccess.createSuccess') || 'API key created successfully!');
+      toast.success(
+        t('apiAccess.createSuccess') || 'API key created successfully!',
+      );
       fetchApiKeys();
       setCreateForm({
         name: '',
@@ -372,7 +397,9 @@ export default function ApiAccessPage() {
         body: JSON.stringify({
           name: editForm.name.trim(),
           rateLimitPerMin: Number(editForm.rateLimitPerMin) || 60,
-          dailyTokenLimit: editForm.dailyTokenLimit ? Number(editForm.dailyTokenLimit) : null,
+          dailyTokenLimit: editForm.dailyTokenLimit
+            ? Number(editForm.dailyTokenLimit)
+            : null,
           status: editForm.status,
           defaultWaypointId: editForm.defaultWaypointId || null,
         }),
@@ -383,7 +410,9 @@ export default function ApiAccessPage() {
         throw new Error(err.message || 'Failed to update API key.');
       }
 
-      toast.success(t('apiAccess.updateSuccess') || 'API key updated successfully.');
+      toast.success(
+        t('apiAccess.updateSuccess') || 'API key updated successfully.',
+      );
       setEditingKey(null);
       fetchApiKeys();
     } catch (err: any) {
@@ -407,7 +436,9 @@ export default function ApiAccessPage() {
         throw new Error(err.message || 'Failed to delete API key.');
       }
 
-      toast.success(t('apiAccess.deleteSuccess') || 'API key deleted successfully.');
+      toast.success(
+        t('apiAccess.deleteSuccess') || 'API key deleted successfully.',
+      );
       setDeletingKey(null);
       fetchApiKeys();
     } catch (err: any) {
@@ -428,11 +459,16 @@ export default function ApiAccessPage() {
   // Run Playground Request (Server-side execution for security)
   const handleRunPlayground = async () => {
     if (!playgroundKeyId) {
-      toast.error(t('apiAccess.selectKeyPrompt') || 'Please select an API key to execute the test.');
+      toast.error(
+        t('apiAccess.selectKeyPrompt') ||
+          'Please select an API key to execute the test.',
+      );
       return;
     }
     if (!playgroundQuery.trim()) {
-      toast.error(t('apiAccess.queryRequired') || 'Please enter a search query.');
+      toast.error(
+        t('apiAccess.queryRequired') || 'Please enter a search query.',
+      );
       return;
     }
 
@@ -455,7 +491,9 @@ export default function ApiAccessPage() {
           keyId: playgroundKeyId,
           apiKeyId: playgroundKeyId,
           query: playgroundQuery.trim(),
-          chatModel: selectedModel ? { provider: selectedProvider, model: selectedModel } : undefined,
+          chatModel: selectedModel
+            ? { provider: selectedProvider, model: selectedModel }
+            : undefined,
           optimizationMode: playgroundOptimization,
           focusMode: playgroundFocusMode,
           waypointId: playgroundWaypointId || undefined,
@@ -467,7 +505,9 @@ export default function ApiAccessPage() {
       const durationMs = Math.round(performance.now() - startTime);
 
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({ message: res.statusText }));
+        const errorData = await res
+          .json()
+          .catch(() => ({ message: res.statusText }));
         setPlaygroundMetrics({
           durationMs,
           status: res.status,
@@ -508,7 +548,10 @@ export default function ApiAccessPage() {
               if (parsed.type === 'response') {
                 fullText += parsed.data || '';
                 setPlaygroundOutput(fullText);
-              } else if (parsed.type === 'sources' || parsed.type === 'searchResults') {
+              } else if (
+                parsed.type === 'sources' ||
+                parsed.type === 'searchResults'
+              ) {
                 sourcesFound = parsed.data || [];
                 setPlaygroundSources(sourcesFound);
               }
@@ -528,7 +571,10 @@ export default function ApiAccessPage() {
               if (parsed.type === 'response') {
                 fullText += parsed.data || '';
                 setPlaygroundOutput(fullText);
-              } else if (parsed.type === 'sources' || parsed.type === 'searchResults') {
+              } else if (
+                parsed.type === 'sources' ||
+                parsed.type === 'searchResults'
+              ) {
                 sourcesFound = parsed.data || [];
                 setPlaygroundSources(sourcesFound);
               }
@@ -542,7 +588,10 @@ export default function ApiAccessPage() {
           status: 200,
           rateLimitRemaining: remainingHeader,
         });
-        toast.success(t('apiAccess.playgroundSuccess') || 'API query executed successfully!');
+        toast.success(
+          t('apiAccess.playgroundSuccess') ||
+            'API query executed successfully!',
+        );
       } else {
         const jsonResult = await res.json();
         const textContent =
@@ -558,13 +607,18 @@ export default function ApiAccessPage() {
           status: 200,
           rateLimitRemaining: remainingHeader,
         });
-        toast.success(t('apiAccess.playgroundSuccess') || 'API query executed successfully!');
+        toast.success(
+          t('apiAccess.playgroundSuccess') ||
+            'API query executed successfully!',
+        );
       }
     } catch (err: any) {
       if (err.name === 'AbortError') {
         toast.info(t('apiAccess.aborted') || 'Request was cancelled.');
       } else {
-        toast.error(err.message || 'Error occurred while executing query in Playground.');
+        toast.error(
+          err.message || 'Error occurred while executing query in Playground.',
+        );
       }
     } finally {
       setIsRunningPlayground(false);
@@ -581,8 +635,13 @@ export default function ApiAccessPage() {
   // Generate Snippets Code Client-Side
   const generateSnippetCode = () => {
     const activeKey = apiKeys.find((k) => k.id === playgroundKeyId);
-    const keyToken = activeKey ? `${activeKey.keyPrefix}...` : 'vane_sk_YOUR_API_KEY_HERE';
-    const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+    const keyToken = activeKey
+      ? `${activeKey.keyPrefix}...`
+      : 'vane_sk_YOUR_API_KEY_HERE';
+    const baseUrl =
+      typeof window !== 'undefined'
+        ? window.location.origin
+        : 'http://localhost:3000';
     const provider = selectedProvider || 'openai';
     const model = selectedModel || 'gpt-4o-mini';
 
@@ -819,7 +878,9 @@ searchVane().catch(console.error);`;
               )}
             >
               <Code2 size={15} />
-              <span>{t('apiAccess.tabSnippets') || 'Integration / Snippets'}</span>
+              <span>
+                {t('apiAccess.tabSnippets') || 'Integration / Snippets'}
+              </span>
             </button>
           </div>
 
@@ -850,11 +911,15 @@ searchVane().catch(console.error);`;
             <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#b8864d]/10 border border-[#b8864d]/20 text-xs">
               <div className="flex items-center space-x-2 text-[#b8864d]">
                 <ShieldCheck size={18} />
-                <span className="font-semibold">{t('apiAccess.adminFilter') || 'Administrator View'}:</span>
+                <span className="font-semibold">
+                  {t('apiAccess.adminFilter') || 'Administrator View'}:
+                </span>
                 <span className="text-black/70 dark:text-stone-300">
                   {showAllUsersKeys
-                    ? t('apiAccess.showingAllKeys') || 'Showing API keys for all system users.'
-                    : t('apiAccess.showingMyKeys') || 'Showing only your personal API keys.'}
+                    ? t('apiAccess.showingAllKeys') ||
+                      'Showing API keys for all system users.'
+                    : t('apiAccess.showingMyKeys') ||
+                      'Showing only your personal API keys.'}
                 </span>
               </div>
               <button
@@ -904,20 +969,36 @@ searchVane().catch(console.error);`;
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-light-200 dark:border-[#221c16] bg-light-200/50 dark:bg-[#161310]/60 text-black/60 dark:text-stone-400">
-                      <th className="py-3 px-4 font-semibold">{t('apiAccess.thName') || 'Name / Prefix'}</th>
+                      <th className="py-3 px-4 font-semibold">
+                        {t('apiAccess.thName') || 'Name / Prefix'}
+                      </th>
                       {instanceMode === 'multi' && (
-                        <th className="py-3 px-4 font-semibold">{t('apiAccess.thOwner') || 'Owner'}</th>
+                        <th className="py-3 px-4 font-semibold">
+                          {t('apiAccess.thOwner') || 'Owner'}
+                        </th>
                       )}
-                      <th className="py-3 px-4 font-semibold">{t('apiAccess.thWaypoint') || 'Default Waypoint'}</th>
-                      <th className="py-3 px-4 font-semibold">{t('apiAccess.thLimits') || 'Limits (Req/min)'}</th>
-                      <th className="py-3 px-4 font-semibold">{t('apiAccess.thStatus') || 'Status'}</th>
-                      <th className="py-3 px-4 font-semibold">{t('apiAccess.thLastUsed') || 'Last Used'}</th>
-                      <th className="py-3 px-4 font-semibold text-right">{t('apiAccess.thActions') || 'Actions'}</th>
+                      <th className="py-3 px-4 font-semibold">
+                        {t('apiAccess.thWaypoint') || 'Default Waypoint'}
+                      </th>
+                      <th className="py-3 px-4 font-semibold">
+                        {t('apiAccess.thLimits') || 'Limits (Req/min)'}
+                      </th>
+                      <th className="py-3 px-4 font-semibold">
+                        {t('apiAccess.thStatus') || 'Status'}
+                      </th>
+                      <th className="py-3 px-4 font-semibold">
+                        {t('apiAccess.thLastUsed') || 'Last Used'}
+                      </th>
+                      <th className="py-3 px-4 font-semibold text-right">
+                        {t('apiAccess.thActions') || 'Actions'}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-light-200/60 dark:divide-[#1d1712]">
                     {apiKeys.map((key) => {
-                      const wp = waypoints.find((w) => w.id === key.defaultWaypointId);
+                      const wp = waypoints.find(
+                        (w) => w.id === key.defaultWaypointId,
+                      );
                       return (
                         <tr
                           key={key.id}
@@ -940,7 +1021,9 @@ searchVane().catch(console.error);`;
                             <td className="py-3.5 px-4 text-black/70 dark:text-stone-300">
                               <div className="flex items-center space-x-1.5">
                                 <span className="font-medium">
-                                  {key.user?.displayName || key.user?.username || key.userId}
+                                  {key.user?.displayName ||
+                                    key.user?.username ||
+                                    key.userId}
                                 </span>
                                 {key.user?.role === 'admin' && (
                                   <span className="text-[9px] px-1 py-0.2 rounded bg-[#b8864d]/20 text-[#b8864d]">
@@ -966,11 +1049,18 @@ searchVane().catch(console.error);`;
                           <td className="py-3.5 px-4">
                             <div className="flex flex-col text-[11px] space-y-0.5">
                               <span className="text-black dark:text-stone-300 font-medium">
-                                {key.rateLimitPerMin ?? key.rateLimitPerMinute ?? 60} {t('apiAccess.reqPerMin') || 'req / min'}
+                                {key.rateLimitPerMin ??
+                                  key.rateLimitPerMinute ??
+                                  60}{' '}
+                                {t('apiAccess.reqPerMin') || 'req / min'}
                               </span>
                               {(key.dailyTokenLimit ?? key.tokenLimitPerDay) ? (
                                 <span className="text-black/50 dark:text-stone-400">
-                                  {t('apiAccess.dailyLimit') || 'Daily'}: {(key.dailyTokenLimit ?? key.tokenLimitPerDay)?.toLocaleString()} tok.
+                                  {t('apiAccess.dailyLimit') || 'Daily'}:{' '}
+                                  {(
+                                    key.dailyTokenLimit ?? key.tokenLimitPerDay
+                                  )?.toLocaleString()}{' '}
+                                  tok.
                                 </span>
                               ) : null}
                             </div>
@@ -993,8 +1083,16 @@ searchVane().catch(console.error);`;
 
                           <td className="py-3.5 px-4 text-black/60 dark:text-stone-400 text-[11px]">
                             {key.lastUsedAt ? (
-                              <span title={new Date(key.lastUsedAt).toLocaleString()}>
-                                {formatTimeDifference(new Date(), key.lastUsedAt, locale)}
+                              <span
+                                title={new Date(
+                                  key.lastUsedAt,
+                                ).toLocaleString()}
+                              >
+                                {formatTimeDifference(
+                                  new Date(),
+                                  key.lastUsedAt,
+                                  locale,
+                                )}
                               </span>
                             ) : (
                               <span className="text-black/30 dark:text-stone-600">
@@ -1010,14 +1108,19 @@ searchVane().catch(console.error);`;
                                   setPlaygroundKeyId(key.id);
                                   setActiveTab('playground');
                                 }}
-                                title={t('apiAccess.testInPlayground') || 'Test in Playground'}
+                                title={
+                                  t('apiAccess.testInPlayground') ||
+                                  'Test in Playground'
+                                }
                                 className="p-1.5 rounded-lg text-[#b8864d] hover:bg-[#b8864d]/10 transition"
                               >
                                 <Play size={15} />
                               </button>
                               <button
                                 onClick={() => handleOpenEdit(key)}
-                                title={t('apiAccess.editLimits') || 'Edit Limits'}
+                                title={
+                                  t('apiAccess.editLimits') || 'Edit Limits'
+                                }
                                 className="p-1.5 rounded-lg text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-200 hover:bg-light-200 dark:hover:bg-[#1e1914] transition"
                               >
                                 <Edit2 size={15} />
@@ -1045,7 +1148,9 @@ searchVane().catch(console.error);`;
             <div className="p-4 rounded-2xl border border-light-200 dark:border-[#221c16] bg-light-secondary/40 dark:bg-[#0c0a09]/50 space-y-2">
               <div className="flex items-center space-x-2 text-[#b8864d] font-semibold text-xs">
                 <ShieldCheck size={16} />
-                <span>{t('apiAccess.securityTitle') || 'Security & Encryption'}</span>
+                <span>
+                  {t('apiAccess.securityTitle') || 'Security & Encryption'}
+                </span>
               </div>
               <p className="text-xs text-black/60 dark:text-stone-400 leading-relaxed">
                 {t('apiAccess.securityDesc') ||
@@ -1067,7 +1172,10 @@ searchVane().catch(console.error);`;
             <div className="p-4 rounded-2xl border border-light-200 dark:border-[#221c16] bg-light-secondary/40 dark:bg-[#0c0a09]/50 space-y-2">
               <div className="flex items-center space-x-2 text-[#b8864d] font-semibold text-xs">
                 <Activity size={16} />
-                <span>{t('apiAccess.statsIntegrationTitle') || 'Statistics Tracking'}</span>
+                <span>
+                  {t('apiAccess.statsIntegrationTitle') ||
+                    'Statistics Tracking'}
+                </span>
               </div>
               <p className="text-xs text-black/60 dark:text-stone-400 leading-relaxed">
                 {t('apiAccess.statsIntegrationDesc') ||
@@ -1099,11 +1207,13 @@ searchVane().catch(console.error);`;
               {/* API Key Selector */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-black dark:text-stone-300">
-                  {t('apiAccess.selectKeyLabel') || 'API Key for Authorization:'}
+                  {t('apiAccess.selectKeyLabel') ||
+                    'API Key for Authorization:'}
                 </label>
                 {apiKeys.length === 0 ? (
                   <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs">
-                    {t('apiAccess.noKeysPlayground') || 'No API keys available. Please create one in the API Keys tab.'}
+                    {t('apiAccess.noKeysPlayground') ||
+                      'No API keys available. Please create one in the API Keys tab.'}
                   </div>
                 ) : (
                   <select
@@ -1113,7 +1223,10 @@ searchVane().catch(console.error);`;
                   >
                     {apiKeys.map((k) => (
                       <option key={k.id} value={k.id}>
-                        {k.name} ({k.keyPrefix}...) {k.status === 'suspended' ? `[${t('apiAccess.statusSuspended') || 'Suspended'}]` : ''}
+                        {k.name} ({k.keyPrefix}...){' '}
+                        {k.status === 'suspended'
+                          ? `[${t('apiAccess.statusSuspended') || 'Suspended'}]`
+                          : ''}
                       </option>
                     ))}
                   </select>
@@ -1150,11 +1263,13 @@ searchVane().catch(console.error);`;
                   >
                     {selectedProvider &&
                       modelProviders[selectedProvider] &&
-                      Object.entries(modelProviders[selectedProvider]).map(([key, name]) => (
-                        <option key={key} value={key}>
-                          {name}
-                        </option>
-                      ))}
+                      Object.entries(modelProviders[selectedProvider]).map(
+                        ([key, name]) => (
+                          <option key={key} value={key}>
+                            {name}
+                          </option>
+                        ),
+                      )}
                   </select>
                 </div>
               </div>
@@ -1170,9 +1285,15 @@ searchVane().catch(console.error);`;
                     onChange={(e) => setPlaygroundFocusMode(e.target.value)}
                     className="w-full text-xs px-3 py-2 rounded-xl bg-white dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                   >
-                    <option value="web">{t('focusModes.web') || 'Web Search'}</option>
-                    <option value="academic">{t('focusModes.academic') || 'Academic'}</option>
-                    <option value="discussions">{t('focusModes.discussions') || 'Discussions'}</option>
+                    <option value="web">
+                      {t('focusModes.web') || 'Web Search'}
+                    </option>
+                    <option value="academic">
+                      {t('focusModes.academic') || 'Academic'}
+                    </option>
+                    <option value="discussions">
+                      {t('focusModes.discussions') || 'Discussions'}
+                    </option>
                   </select>
                 </div>
 
@@ -1182,13 +1303,23 @@ searchVane().catch(console.error);`;
                   </label>
                   <select
                     value={playgroundOptimization}
-                    onChange={(e) => setPlaygroundOptimization(e.target.value as any)}
+                    onChange={(e) =>
+                      setPlaygroundOptimization(e.target.value as any)
+                    }
                     className="w-full text-xs px-3 py-2 rounded-xl bg-white dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                   >
-                    <option value="speed">{t('apiAccess.optSpeed') || 'Speed (Fast)'}</option>
-                    <option value="balanced">{t('apiAccess.optBalanced') || 'Balanced'}</option>
-                    <option value="quality">{t('apiAccess.optQuality') || 'Deep Quality'}</option>
-                    <option value="deep">{t('optimization.deepTitle') || 'Deep Research'}</option>
+                    <option value="speed">
+                      {t('apiAccess.optSpeed') || 'Speed (Fast)'}
+                    </option>
+                    <option value="balanced">
+                      {t('apiAccess.optBalanced') || 'Balanced'}
+                    </option>
+                    <option value="quality">
+                      {t('apiAccess.optQuality') || 'Deep Quality'}
+                    </option>
+                    <option value="deep">
+                      {t('optimization.deepTitle') || 'Deep Research'}
+                    </option>
                   </select>
                 </div>
               </div>
@@ -1196,14 +1327,18 @@ searchVane().catch(console.error);`;
               {/* Waypoint Selector (Optional) */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-black dark:text-stone-300">
-                  {t('apiAccess.waypointOverrideLabel') || 'Waypoint / Space (Optional):'}
+                  {t('apiAccess.waypointOverrideLabel') ||
+                    'Waypoint / Space (Optional):'}
                 </label>
                 <select
                   value={playgroundWaypointId}
                   onChange={(e) => setPlaygroundWaypointId(e.target.value)}
                   className="w-full text-xs px-3 py-2 rounded-xl bg-white dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                 >
-                  <option value="">{t('apiAccess.noWaypoint') || '-- None (Use Key Default) --'}</option>
+                  <option value="">
+                    {t('apiAccess.noWaypoint') ||
+                      '-- None (Use Key Default) --'}
+                  </option>
                   {waypoints.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.name}
@@ -1216,10 +1351,12 @@ searchVane().catch(console.error);`;
               <div className="flex items-center justify-between p-3 rounded-xl bg-light-200/40 dark:bg-[#161310] border border-light-200 dark:border-[#221c16]">
                 <div className="space-y-0.5">
                   <div className="text-xs font-semibold text-black dark:text-stone-200">
-                    {t('apiAccess.streamToggle') || 'Server-Sent Events (SSE) Streaming'}
+                    {t('apiAccess.streamToggle') ||
+                      'Server-Sent Events (SSE) Streaming'}
                   </div>
                   <div className="text-[10px] text-black/50 dark:text-stone-400">
-                    {t('apiAccess.streamToggleDesc') || 'Receive tokens and cited sources in real time'}
+                    {t('apiAccess.streamToggleDesc') ||
+                      'Receive tokens and cited sources in real time'}
                   </div>
                 </div>
                 <input
@@ -1239,7 +1376,10 @@ searchVane().catch(console.error);`;
                   rows={4}
                   value={playgroundQuery}
                   onChange={(e) => setPlaygroundQuery(e.target.value)}
-                  placeholder={t('apiAccess.queryPlaceholder') || 'Enter your search query or question here...'}
+                  placeholder={
+                    t('apiAccess.queryPlaceholder') ||
+                    'Enter your search query or question here...'
+                  }
                   className="w-full text-xs p-3 rounded-xl bg-white dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d] resize-none"
                 />
               </div>
@@ -1252,7 +1392,9 @@ searchVane().catch(console.error);`;
                     className="flex-1 flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-xs transition shadow-md"
                   >
                     <StopCircle size={16} />
-                    <span>{t('apiAccess.stopExecution') || 'Stop Execution'}</span>
+                    <span>
+                      {t('apiAccess.stopExecution') || 'Stop Execution'}
+                    </span>
                   </button>
                 ) : (
                   <button
@@ -1261,7 +1403,9 @@ searchVane().catch(console.error);`;
                     className="flex-1 flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#b8864d] to-[#996b3a] hover:from-[#c99558] hover:to-[#a87742] disabled:opacity-50 text-white font-semibold text-xs transition shadow-md active:scale-95"
                   >
                     <Send size={15} />
-                    <span>{t('apiAccess.runPlayground') || 'Send API Query'}</span>
+                    <span>
+                      {t('apiAccess.runPlayground') || 'Send API Query'}
+                    </span>
                   </button>
                 )}
               </div>
@@ -1302,7 +1446,8 @@ searchVane().catch(console.error);`;
                         : 'text-black/50 dark:text-stone-400',
                     )}
                   >
-                    {t('apiAccess.tabSources') || 'Sources'} ({playgroundSources.length})
+                    {t('apiAccess.tabSources') || 'Sources'} (
+                    {playgroundSources.length})
                   </button>
                   <button
                     onClick={() => setPlaygroundViewMode('raw')}
@@ -1323,16 +1468,26 @@ searchVane().catch(console.error);`;
                 <div className="flex flex-wrap items-center gap-3 my-3 p-2.5 rounded-xl bg-light-200/50 dark:bg-[#161310]/80 border border-light-200 dark:border-[#221c16] text-[11px]">
                   <div className="flex items-center space-x-1 text-black/70 dark:text-stone-300">
                     <Clock size={13} className="text-[#b8864d]" />
-                    <span>{t('apiAccess.timeLabel') || 'Time'}: <strong>{playgroundMetrics.durationMs} ms</strong></span>
+                    <span>
+                      {t('apiAccess.timeLabel') || 'Time'}:{' '}
+                      <strong>{playgroundMetrics.durationMs} ms</strong>
+                    </span>
                   </div>
                   <div className="flex items-center space-x-1 text-black/70 dark:text-stone-300">
                     <Activity size={13} className="text-emerald-500" />
-                    <span>Status: <strong>HTTP {playgroundMetrics.status}</strong></span>
+                    <span>
+                      Status: <strong>HTTP {playgroundMetrics.status}</strong>
+                    </span>
                   </div>
                   {playgroundMetrics.rateLimitRemaining && (
                     <div className="flex items-center space-x-1 text-black/70 dark:text-stone-300">
                       <Zap size={13} className="text-amber-500" />
-                      <span>{t('apiAccess.rateLimitRemainingLabel') || 'RateLimit Remaining'}: <strong>{playgroundMetrics.rateLimitRemaining}</strong></span>
+                      <span>
+                        {t('apiAccess.rateLimitRemainingLabel') ||
+                          'RateLimit Remaining'}
+                        :{' '}
+                        <strong>{playgroundMetrics.rateLimitRemaining}</strong>
+                      </span>
                     </div>
                   )}
                 </div>
@@ -1346,12 +1501,19 @@ searchVane().catch(console.error);`;
                       <Markdown>{playgroundOutput}</Markdown>
                     ) : isRunningPlayground ? (
                       <div className="flex items-center space-x-2 text-black/50 dark:text-stone-500 italic not-prose">
-                        <RefreshCw size={14} className="animate-spin text-[#b8864d]" />
-                        <span>{t('apiAccess.generatingStream') || 'Waiting for tokens and stream from API...'}</span>
+                        <RefreshCw
+                          size={14}
+                          className="animate-spin text-[#b8864d]"
+                        />
+                        <span>
+                          {t('apiAccess.generatingStream') ||
+                            'Waiting for tokens and stream from API...'}
+                        </span>
                       </div>
                     ) : (
                       <span className="text-black/30 dark:text-stone-600 italic not-prose">
-                        {t('apiAccess.playgroundReady') || 'Console ready. Click "Send API Query" to run the test.'}
+                        {t('apiAccess.playgroundReady') ||
+                          'Console ready. Click "Send API Query" to run the test.'}
                       </span>
                     )}
                   </div>
@@ -1361,7 +1523,8 @@ searchVane().catch(console.error);`;
                   <div className="space-y-3 font-sans">
                     {playgroundSources.length === 0 ? (
                       <span className="text-black/30 dark:text-stone-600 italic">
-                        {t('apiAccess.noSourcesFound') || 'No sources found for this response.'}
+                        {t('apiAccess.noSourcesFound') ||
+                          'No sources found for this response.'}
                       </span>
                     ) : (
                       playgroundSources.map((source, idx) => (
@@ -1371,7 +1534,9 @@ searchVane().catch(console.error);`;
                         >
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-xs text-black dark:text-stone-200">
-                              {source.title || source.name || `${t('apiAccess.sourceLabel') || 'Source'} #${idx + 1}`}
+                              {source.title ||
+                                source.name ||
+                                `${t('apiAccess.sourceLabel') || 'Source'} #${idx + 1}`}
                             </span>
                             {source.url && (
                               <a
@@ -1380,7 +1545,9 @@ searchVane().catch(console.error);`;
                                 rel="noreferrer"
                                 className="text-[11px] text-[#b8864d] hover:underline flex items-center space-x-0.5"
                               >
-                                <span>{t('apiAccess.openSource') || 'Open'}</span>
+                                <span>
+                                  {t('apiAccess.openSource') || 'Open'}
+                                </span>
                                 <ExternalLink size={10} />
                               </a>
                             )}
@@ -1400,11 +1567,15 @@ searchVane().catch(console.error);`;
                   <div className="space-y-1 text-[11px] text-emerald-600 dark:text-emerald-400 overflow-x-auto">
                     {playgroundRawChunks.length === 0 ? (
                       <span className="text-black/30 dark:text-stone-600 italic font-sans">
-                        {t('apiAccess.noRawChunks') || 'No raw SSE chunks received yet.'}
+                        {t('apiAccess.noRawChunks') ||
+                          'No raw SSE chunks received yet.'}
                       </span>
                     ) : (
                       playgroundRawChunks.map((chunk, i) => (
-                        <div key={i} className="border-b border-light-200/40 dark:border-[#1e1914] pb-1">
+                        <div
+                          key={i}
+                          className="border-b border-light-200/40 dark:border-[#1e1914] pb-1"
+                        >
                           {chunk}
                         </div>
                       ))
@@ -1429,38 +1600,54 @@ searchVane().catch(console.error);`;
                   <div className="flex items-center space-x-2">
                     <Code2 size={18} className="text-[#b8864d]" />
                     <span className="text-sm font-bold text-black dark:text-[#f3d5ab]">
-                      {t('apiAccess.generatorTitle') || 'Integration Code Generator'}
+                      {t('apiAccess.generatorTitle') ||
+                        'Integration Code Generator'}
                     </span>
                   </div>
 
                   <div className="flex items-center space-x-1 p-1 rounded-xl bg-light-200 dark:bg-[#161310] border border-light-200 dark:border-[#221c16]">
-                    {(['curl', 'python', 'javascript', 'n8n'] as const).map((lang) => (
-                      <button
-                        key={lang}
-                        onClick={() => setSnippetLanguage(lang)}
-                        className={cn(
-                          'px-3 py-1 rounded-lg text-xs font-semibold capitalize transition',
-                          snippetLanguage === lang
-                            ? 'bg-white dark:bg-[#221c15] text-[#b8864d] shadow-sm'
-                            : 'text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-200',
-                        )}
-                      >
-                        {lang === 'javascript' ? 'Node.js' : lang}
-                      </button>
-                    ))}
+                    {(['curl', 'python', 'javascript', 'n8n'] as const).map(
+                      (lang) => (
+                        <button
+                          key={lang}
+                          onClick={() => setSnippetLanguage(lang)}
+                          className={cn(
+                            'px-3 py-1 rounded-lg text-xs font-semibold capitalize transition',
+                            snippetLanguage === lang
+                              ? 'bg-white dark:bg-[#221c15] text-[#b8864d] shadow-sm'
+                              : 'text-black/60 dark:text-stone-400 hover:text-black dark:hover:text-stone-200',
+                          )}
+                        >
+                          {lang === 'javascript' ? 'Node.js' : lang}
+                        </button>
+                      ),
+                    )}
                   </div>
                 </div>
 
                 {/* Code Block Container */}
                 <div className="relative rounded-xl overflow-hidden border border-light-200 dark:border-[#221c16] bg-[#0c0a09]">
                   <div className="flex items-center justify-between px-4 py-2 bg-[#161310] border-b border-[#221c16] text-[11px] text-stone-400 font-mono">
-                    <span>{snippetLanguage.toUpperCase()} {t('apiAccess.snippetLabel') || 'Snippet'}</span>
+                    <span>
+                      {snippetLanguage.toUpperCase()}{' '}
+                      {t('apiAccess.snippetLabel') || 'Snippet'}
+                    </span>
                     <button
-                      onClick={() => copyToClipboard(generateSnippetCode(), setCopiedSnippet)}
+                      onClick={() =>
+                        copyToClipboard(generateSnippetCode(), setCopiedSnippet)
+                      }
                       className="flex items-center space-x-1 px-2 py-1 rounded bg-[#221c15] hover:bg-[#2c2217] text-[#f3d5ab] transition"
                     >
-                      {copiedSnippet ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-                      <span>{copiedSnippet ? (t('apiAccess.copiedToClipboard') || 'Copied!') : (t('common.copy') || t('chat.copy') || 'Copy')}</span>
+                      {copiedSnippet ? (
+                        <Check size={13} className="text-emerald-400" />
+                      ) : (
+                        <Copy size={13} />
+                      )}
+                      <span>
+                        {copiedSnippet
+                          ? t('apiAccess.copiedToClipboard') || 'Copied!'
+                          : t('common.copy') || t('chat.copy') || 'Copy'}
+                      </span>
                     </button>
                   </div>
 
@@ -1476,36 +1663,66 @@ searchVane().catch(console.error);`;
               <div className="p-5 rounded-2xl border border-light-200 dark:border-[#221c16] bg-light-secondary/60 dark:bg-[#0c0a09]/80 shadow-sm backdrop-blur-sm space-y-4">
                 <div className="flex items-center space-x-2 text-[#b8864d] font-bold text-sm">
                   <Database size={18} />
-                  <span>{t('apiAccess.endpointSpecTitle') || 'Endpoint Specification'}</span>
+                  <span>
+                    {t('apiAccess.endpointSpecTitle') ||
+                      'Endpoint Specification'}
+                  </span>
                 </div>
 
                 <div className="space-y-3 text-xs text-black/70 dark:text-stone-300">
                   <div className="p-3 rounded-xl bg-light-200/50 dark:bg-[#161310] border border-light-200 dark:border-[#221c16] space-y-1">
-                    <span className="font-semibold text-black dark:text-stone-200">POST /api/search</span>
+                    <span className="font-semibold text-black dark:text-stone-200">
+                      POST /api/search
+                    </span>
                     <p className="text-[11px] text-black/60 dark:text-stone-400">
-                      {t('apiAccess.specSummary') || 'Main entry point for AI-powered real-time web search, reasoning, and source citations.'}
+                      {t('apiAccess.specSummary') ||
+                        'Main entry point for AI-powered real-time web search, reasoning, and source citations.'}
                     </p>
                   </div>
 
                   <div className="space-y-1">
                     <span className="font-semibold text-black dark:text-stone-200">
-                      {t('apiAccess.requiredHeadersTitle') || 'Required Headers:'}
+                      {t('apiAccess.requiredHeadersTitle') ||
+                        'Required Headers:'}
                     </span>
                     <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-black/60 dark:text-stone-400">
-                      <li><code>Authorization: Bearer vane_sk_...</code> {t('apiAccess.orLabel') || 'or'} <code>x-api-key: vane_sk_...</code></li>
-                      <li><code>Content-Type: application/json</code></li>
+                      <li>
+                        <code>Authorization: Bearer vane_sk_...</code>{' '}
+                        {t('apiAccess.orLabel') || 'or'}{' '}
+                        <code>x-api-key: vane_sk_...</code>
+                      </li>
+                      <li>
+                        <code>Content-Type: application/json</code>
+                      </li>
                     </ul>
                   </div>
 
                   <div className="space-y-1">
                     <span className="font-semibold text-black dark:text-stone-200">
-                      {t('apiAccess.responseCodesTitle') || 'HTTP Response Codes:'}
+                      {t('apiAccess.responseCodesTitle') ||
+                        'HTTP Response Codes:'}
                     </span>
                     <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-black/60 dark:text-stone-400">
-                      <li><code>200 OK</code> – {t('apiAccess.code200Desc') || 'Request processed successfully (JSON payload or SSE token stream).'}</li>
-                      <li><code>401 Unauthorized</code> – {t('apiAccess.code401Desc') || 'Missing, invalid, or expired API key.'}</li>
-                      <li><code>403 Forbidden</code> – {t('apiAccess.code403Desc') || 'API key is suspended, lacks permission, or access is blocked.'}</li>
-                      <li><code>429 Too Many Requests</code> – {t('apiAccess.code429Desc') || 'Rate limit or daily token quota exceeded.'}</li>
+                      <li>
+                        <code>200 OK</code> –{' '}
+                        {t('apiAccess.code200Desc') ||
+                          'Request processed successfully (JSON payload or SSE token stream).'}
+                      </li>
+                      <li>
+                        <code>401 Unauthorized</code> –{' '}
+                        {t('apiAccess.code401Desc') ||
+                          'Missing, invalid, or expired API key.'}
+                      </li>
+                      <li>
+                        <code>403 Forbidden</code> –{' '}
+                        {t('apiAccess.code403Desc') ||
+                          'API key is suspended, lacks permission, or access is blocked.'}
+                      </li>
+                      <li>
+                        <code>429 Too Many Requests</code> –{' '}
+                        {t('apiAccess.code429Desc') ||
+                          'Rate limit or daily token quota exceeded.'}
+                      </li>
                     </ul>
                   </div>
                 </div>
@@ -1517,7 +1734,11 @@ searchVane().catch(console.error);`;
 
       {/* MODAL 1: CREATE API KEY */}
       <Transition appear show={isCreateDialogOpen} as={Fragment}>
-        <Dialog as="div" className="relative z-50" onClose={() => setIsCreateDialogOpen(false)}>
+        <Dialog
+          as="div"
+          className="relative z-50"
+          onClose={() => setIsCreateDialogOpen(false)}
+        >
           <TransitionChild
             as={Fragment}
             enter="ease-out duration-200"
@@ -1542,36 +1763,60 @@ searchVane().catch(console.error);`;
                 leaveTo="opacity-0 scale-95"
               >
                 <DialogPanel className="w-full max-w-lg transform overflow-hidden rounded-2xl bg-white dark:bg-[#120f0c] p-6 text-left align-middle shadow-2xl border border-light-200 dark:border-[#29221a] transition-all space-y-5">
-                  <DialogTitle as="h3" className="text-base font-bold text-black dark:text-[#f3d5ab] flex items-center space-x-2">
+                  <DialogTitle
+                    as="h3"
+                    className="text-base font-bold text-black dark:text-[#f3d5ab] flex items-center space-x-2"
+                  >
                     <KeyRound size={20} className="text-[#b8864d]" />
-                    <span>{t('apiAccess.createModalTitle') || 'New API Key'}</span>
+                    <span>
+                      {t('apiAccess.createModalTitle') || 'New API Key'}
+                    </span>
                   </DialogTitle>
 
-                  <form onSubmit={handleCreateKey} className="space-y-4 text-xs">
+                  <form
+                    onSubmit={handleCreateKey}
+                    className="space-y-4 text-xs"
+                  >
                     <div className="space-y-1.5">
                       <label className="font-semibold text-black dark:text-stone-300">
-                        {t('apiAccess.keyNameLabel') || 'Key Name (e.g. n8n Automation, Python App):'} *
+                        {t('apiAccess.keyNameLabel') ||
+                          'Key Name (e.g. n8n Automation, Python App):'}{' '}
+                        *
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder={t('apiAccess.keyNamePlaceholder') || 'e.g. n8n Analytics Workflow'}
+                        placeholder={
+                          t('apiAccess.keyNamePlaceholder') ||
+                          'e.g. n8n Analytics Workflow'
+                        }
                         value={createForm.name}
-                        onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+                        onChange={(e) =>
+                          setCreateForm({ ...createForm, name: e.target.value })
+                        }
                         className="w-full px-3 py-2 rounded-xl bg-light-200/50 dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                       />
                     </div>
 
                     <div className="space-y-1.5">
                       <label className="font-semibold text-black dark:text-stone-300">
-                        {t('apiAccess.defaultWaypointLabel') || 'Default Waypoint / Knowledge Space (Optional):'}
+                        {t('apiAccess.defaultWaypointLabel') ||
+                          'Default Waypoint / Knowledge Space (Optional):'}
                       </label>
                       <select
                         value={createForm.defaultWaypointId}
-                        onChange={(e) => setCreateForm({ ...createForm, defaultWaypointId: e.target.value })}
+                        onChange={(e) =>
+                          setCreateForm({
+                            ...createForm,
+                            defaultWaypointId: e.target.value,
+                          })
+                        }
                         className="w-full px-3 py-2 rounded-xl bg-light-200/50 dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                       >
-                        <option value="">{t('apiAccess.noDefaultWaypoint') || '-- None (Global Access) --'}</option>
+                        <option value="">
+                          {t('apiAccess.noDefaultWaypoint') ||
+                            '-- None (Global Access) --'}
+                        </option>
                         {waypoints.map((w) => (
                           <option key={w.id} value={w.id}>
                             {w.name}
@@ -1583,27 +1828,42 @@ searchVane().catch(console.error);`;
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="font-semibold text-black dark:text-stone-300">
-                          {t('apiAccess.rateLimitLabel') || 'Rate Limit (req / min):'}
+                          {t('apiAccess.rateLimitLabel') ||
+                            'Rate Limit (req / min):'}
                         </label>
                         <input
                           type="number"
                           min={1}
                           max={1000}
                           value={createForm.rateLimitPerMin}
-                          onChange={(e) => setCreateForm({ ...createForm, rateLimitPerMin: Number(e.target.value) })}
+                          onChange={(e) =>
+                            setCreateForm({
+                              ...createForm,
+                              rateLimitPerMin: Number(e.target.value),
+                            })
+                          }
                           className="w-full px-3 py-2 rounded-xl bg-light-200/50 dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                         />
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="font-semibold text-black dark:text-stone-300">
-                          {t('apiAccess.dailyTokenLimitLabel') || 'Daily Token Limit (optional):'}
+                          {t('apiAccess.dailyTokenLimitLabel') ||
+                            'Daily Token Limit (optional):'}
                         </label>
                         <input
                           type="number"
-                          placeholder={t('apiAccess.dailyTokenLimitPlaceholder') || 'e.g. 500000 (empty = unlimited)'}
+                          placeholder={
+                            t('apiAccess.dailyTokenLimitPlaceholder') ||
+                            'e.g. 500000 (empty = unlimited)'
+                          }
                           value={createForm.dailyTokenLimit}
-                          onChange={(e) => setCreateForm({ ...createForm, dailyTokenLimit: e.target.value })}
+                          onChange={(e) =>
+                            setCreateForm({
+                              ...createForm,
+                              dailyTokenLimit: e.target.value,
+                            })
+                          }
                           className="w-full px-3 py-2 rounded-xl bg-light-200/50 dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                         />
                       </div>
@@ -1622,7 +1882,9 @@ searchVane().catch(console.error);`;
                         disabled={isCreatingKey}
                         className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#b8864d] to-[#996b3a] hover:from-[#c99558] text-white font-semibold shadow-md transition disabled:opacity-50"
                       >
-                        {isCreatingKey ? (t('apiAccess.creating') || 'Creating...') : (t('apiAccess.createKeyButton') || 'Create Key')}
+                        {isCreatingKey
+                          ? t('apiAccess.creating') || 'Creating...'
+                          : t('apiAccess.createKeyButton') || 'Create Key'}
                       </button>
                     </div>
                   </form>
@@ -1635,7 +1897,11 @@ searchVane().catch(console.error);`;
 
       {/* MODAL 2: REVEAL CREATED KEY (ONCE) */}
       <Transition appear show={!!newlyCreatedKey} as={Fragment}>
-        <Dialog as="div" className="relative z-50" onClose={() => setNewlyCreatedKey(null)}>
+        <Dialog
+          as="div"
+          className="relative z-50"
+          onClose={() => setNewlyCreatedKey(null)}
+        >
           <TransitionChild
             as={Fragment}
             enter="ease-out duration-200"
@@ -1660,16 +1926,23 @@ searchVane().catch(console.error);`;
                 leaveTo="opacity-0 scale-95"
               >
                 <DialogPanel className="w-full max-w-lg transform overflow-hidden rounded-2xl bg-white dark:bg-[#120f0c] p-6 text-left align-middle shadow-2xl border border-[#b8864d]/40 transition-all space-y-4">
-                  <DialogTitle as="h3" className="text-base font-bold text-black dark:text-[#f3d5ab] flex items-center space-x-2">
+                  <DialogTitle
+                    as="h3"
+                    className="text-base font-bold text-black dark:text-[#f3d5ab] flex items-center space-x-2"
+                  >
                     <Sparkles size={20} className="text-[#b8864d]" />
-                    <span>{t('apiAccess.keyCreatedModalTitle') || 'API Key Created Successfully!'}</span>
+                    <span>
+                      {t('apiAccess.keyCreatedModalTitle') ||
+                        'API Key Created Successfully!'}
+                    </span>
                   </DialogTitle>
 
                   <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs flex items-start space-x-2">
                     <AlertTriangle size={18} className="shrink-0 mt-0.5" />
                     <div>
                       <strong className="block font-semibold">
-                        {t('apiAccess.saveSecretWarning') || 'Save this key now!'}
+                        {t('apiAccess.saveSecretWarning') ||
+                          'Save this key now!'}
                       </strong>
                       <span>
                         {t('apiAccess.saveSecretDesc') ||
@@ -1695,19 +1968,36 @@ searchVane().catch(console.error);`;
                           onClick={() => setShowRawKeySecret(!showRawKeySecret)}
                           className="ml-2 text-stone-400 hover:text-stone-200"
                         >
-                          {showRawKeySecret ? <EyeOff size={15} /> : <Eye size={15} />}
+                          {showRawKeySecret ? (
+                            <EyeOff size={15} />
+                          ) : (
+                            <Eye size={15} />
+                          )}
                         </button>
                       </div>
 
                       <button
                         onClick={() =>
                           newlyCreatedKey &&
-                          copyToClipboard(newlyCreatedKey.rawKey, setIsCopiedNewKey)
+                          copyToClipboard(
+                            newlyCreatedKey.rawKey,
+                            setIsCopiedNewKey,
+                          )
                         }
                         className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#b8864d] to-[#996b3a] hover:from-[#c99558] text-white text-xs font-semibold flex items-center space-x-1.5 shadow-md active:scale-95 transition"
                       >
-                        {isCopiedNewKey ? <Check size={16} /> : <Copy size={16} />}
-                        <span>{isCopiedNewKey ? (t('apiAccess.copiedToClipboard') || t('common.copied') || 'Copied!') : (t('common.copy') || t('chat.copy') || 'Copy')}</span>
+                        {isCopiedNewKey ? (
+                          <Check size={16} />
+                        ) : (
+                          <Copy size={16} />
+                        )}
+                        <span>
+                          {isCopiedNewKey
+                            ? t('apiAccess.copiedToClipboard') ||
+                              t('common.copied') ||
+                              'Copied!'
+                            : t('common.copy') || t('chat.copy') || 'Copy'}
+                        </span>
                       </button>
                     </div>
                   </div>
@@ -1729,7 +2019,11 @@ searchVane().catch(console.error);`;
 
       {/* MODAL 3: EDIT API KEY */}
       <Transition appear show={!!editingKey} as={Fragment}>
-        <Dialog as="div" className="relative z-50" onClose={() => setEditingKey(null)}>
+        <Dialog
+          as="div"
+          className="relative z-50"
+          onClose={() => setEditingKey(null)}
+        >
           <TransitionChild
             as={Fragment}
             enter="ease-out duration-200"
@@ -1754,9 +2048,14 @@ searchVane().catch(console.error);`;
                 leaveTo="opacity-0 scale-95"
               >
                 <DialogPanel className="w-full max-w-lg transform overflow-hidden rounded-2xl bg-white dark:bg-[#120f0c] p-6 text-left align-middle shadow-2xl border border-light-200 dark:border-[#29221a] transition-all space-y-5">
-                  <DialogTitle as="h3" className="text-base font-bold text-black dark:text-[#f3d5ab] flex items-center space-x-2">
+                  <DialogTitle
+                    as="h3"
+                    className="text-base font-bold text-black dark:text-[#f3d5ab] flex items-center space-x-2"
+                  >
                     <Edit2 size={18} className="text-[#b8864d]" />
-                    <span>{t('apiAccess.editModalTitle') || 'Edit API Key'}</span>
+                    <span>
+                      {t('apiAccess.editModalTitle') || 'Edit API Key'}
+                    </span>
                   </DialogTitle>
 
                   <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
@@ -1768,7 +2067,9 @@ searchVane().catch(console.error);`;
                         type="text"
                         required
                         value={editForm.name}
-                        onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, name: e.target.value })
+                        }
                         className="w-full px-3 py-2 rounded-xl bg-light-200/50 dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                       />
                     </div>
@@ -1779,24 +2080,43 @@ searchVane().catch(console.error);`;
                       </label>
                       <select
                         value={editForm.status}
-                        onChange={(e) => setEditForm({ ...editForm, status: e.target.value as any })}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            status: e.target.value as any,
+                          })
+                        }
                         className="w-full px-3 py-2 rounded-xl bg-light-200/50 dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                       >
-                        <option value="active">{t('apiAccess.statusActive') || 'Active'}</option>
-                        <option value="suspended">{t('apiAccess.statusSuspended') || 'Suspended (Blocked)'}</option>
+                        <option value="active">
+                          {t('apiAccess.statusActive') || 'Active'}
+                        </option>
+                        <option value="suspended">
+                          {t('apiAccess.statusSuspended') ||
+                            'Suspended (Blocked)'}
+                        </option>
                       </select>
                     </div>
 
                     <div className="space-y-1.5">
                       <label className="font-semibold text-black dark:text-stone-300">
-                        {t('apiAccess.defaultWaypointLabel') || 'Default Waypoint:'}
+                        {t('apiAccess.defaultWaypointLabel') ||
+                          'Default Waypoint:'}
                       </label>
                       <select
                         value={editForm.defaultWaypointId}
-                        onChange={(e) => setEditForm({ ...editForm, defaultWaypointId: e.target.value })}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            defaultWaypointId: e.target.value,
+                          })
+                        }
                         className="w-full px-3 py-2 rounded-xl bg-light-200/50 dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                       >
-                        <option value="">{t('apiAccess.noDefaultWaypoint') || '-- None (Global Access) --'}</option>
+                        <option value="">
+                          {t('apiAccess.noDefaultWaypoint') ||
+                            '-- None (Global Access) --'}
+                        </option>
                         {waypoints.map((w) => (
                           <option key={w.id} value={w.id}>
                             {w.name}
@@ -1808,27 +2128,41 @@ searchVane().catch(console.error);`;
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="font-semibold text-black dark:text-stone-300">
-                          {t('apiAccess.rateLimitLabel') || 'Rate Limit (req / min):'}
+                          {t('apiAccess.rateLimitLabel') ||
+                            'Rate Limit (req / min):'}
                         </label>
                         <input
                           type="number"
                           min={1}
                           max={1000}
                           value={editForm.rateLimitPerMin}
-                          onChange={(e) => setEditForm({ ...editForm, rateLimitPerMin: Number(e.target.value) })}
+                          onChange={(e) =>
+                            setEditForm({
+                              ...editForm,
+                              rateLimitPerMin: Number(e.target.value),
+                            })
+                          }
                           className="w-full px-3 py-2 rounded-xl bg-light-200/50 dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                         />
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="font-semibold text-black dark:text-stone-300">
-                          {t('apiAccess.dailyTokenLimitLabel') || 'Daily Token Limit (optional):'}
+                          {t('apiAccess.dailyTokenLimitLabel') ||
+                            'Daily Token Limit (optional):'}
                         </label>
                         <input
                           type="number"
-                          placeholder={t('apiAccess.noLimitPlaceholder') || 'Unlimited'}
+                          placeholder={
+                            t('apiAccess.noLimitPlaceholder') || 'Unlimited'
+                          }
                           value={editForm.dailyTokenLimit}
-                          onChange={(e) => setEditForm({ ...editForm, dailyTokenLimit: e.target.value })}
+                          onChange={(e) =>
+                            setEditForm({
+                              ...editForm,
+                              dailyTokenLimit: e.target.value,
+                            })
+                          }
                           className="w-full px-3 py-2 rounded-xl bg-light-200/50 dark:bg-[#161310] border border-light-200 dark:border-[#29221a] text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                         />
                       </div>
@@ -1847,7 +2181,9 @@ searchVane().catch(console.error);`;
                         disabled={isEditingKey}
                         className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#b8864d] to-[#996b3a] hover:from-[#c99558] text-white font-semibold shadow-md transition disabled:opacity-50"
                       >
-                        {isEditingKey ? (t('apiAccess.saving') || 'Saving...') : (t('apiAccess.save') || 'Save Changes')}
+                        {isEditingKey
+                          ? t('apiAccess.saving') || 'Saving...'
+                          : t('apiAccess.save') || 'Save Changes'}
                       </button>
                     </div>
                   </form>
@@ -1860,7 +2196,11 @@ searchVane().catch(console.error);`;
 
       {/* MODAL 4: DELETE KEY CONFIRMATION */}
       <Transition appear show={!!deletingKey} as={Fragment}>
-        <Dialog as="div" className="relative z-50" onClose={() => setDeletingKey(null)}>
+        <Dialog
+          as="div"
+          className="relative z-50"
+          onClose={() => setDeletingKey(null)}
+        >
           <TransitionChild
             as={Fragment}
             enter="ease-out duration-200"
@@ -1885,9 +2225,14 @@ searchVane().catch(console.error);`;
                 leaveTo="opacity-0 scale-95"
               >
                 <DialogPanel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-white dark:bg-[#120f0c] p-6 text-left align-middle shadow-2xl border border-red-500/30 transition-all space-y-4">
-                  <DialogTitle as="h3" className="text-base font-bold text-red-500 flex items-center space-x-2">
+                  <DialogTitle
+                    as="h3"
+                    className="text-base font-bold text-red-500 flex items-center space-x-2"
+                  >
                     <Trash2 size={20} />
-                    <span>{t('apiAccess.deleteConfirmTitle') || 'Delete API Key?'}</span>
+                    <span>
+                      {t('apiAccess.deleteConfirmTitle') || 'Delete API Key?'}
+                    </span>
                   </DialogTitle>
 
                   <p className="text-xs text-black/70 dark:text-stone-300 leading-relaxed">
@@ -1912,7 +2257,9 @@ searchVane().catch(console.error);`;
                       onClick={handleConfirmDelete}
                       className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-xs shadow-md transition disabled:opacity-50"
                     >
-                      {isDeletingKey ? (t('apiAccess.deleting') || 'Deleting...') : (t('apiAccess.confirmDelete') || 'Delete')}
+                      {isDeletingKey
+                        ? t('apiAccess.deleting') || 'Deleting...'
+                        : t('apiAccess.confirmDelete') || 'Delete'}
                     </button>
                   </div>
                 </DialogPanel>
@@ -1928,6 +2275,8 @@ searchVane().catch(console.error);`;
         setIsOpen={setIsLoginOpen}
         currentUser={currentUser}
         onAuthChange={fetchCurrentUser}
+        hasAdminPassword={hasAdminPassword}
+        instanceMode={instanceMode}
       />
     </div>
   );

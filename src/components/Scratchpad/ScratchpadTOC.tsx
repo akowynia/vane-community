@@ -49,7 +49,8 @@ const ScratchpadTOC: React.FC<ScratchpadTOCProps> = ({
   if (items.length === 0) {
     return (
       <div className="p-4 text-xs text-stone-400 dark:text-stone-500 text-center italic">
-        {t('scratchpad.tableOfContents') || 'Table of Contents'}: {t('scratchpad.noSketchesFound') || 'No notes found'}
+        {t('scratchpad.tableOfContents') || 'Table of Contents'}:{' '}
+        {t('scratchpad.noSketchesFound') || 'No notes found'}
       </div>
     );
   }
@@ -84,7 +85,9 @@ const ScratchpadTOC: React.FC<ScratchpadTOCProps> = ({
                   e.stopPropagation();
                   onAskAiForHeading(item.text);
                 }}
-                title={t('scratchpad.expandSection') || 'Expand section with AI'}
+                title={
+                  t('scratchpad.expandSection') || 'Expand section with AI'
+                }
                 className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-[#b8864d]/20 text-[#b8864d] rounded shrink-0 ml-2"
               >
                 <Sparkles className="w-3 h-3" />

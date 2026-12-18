@@ -1,4 +1,11 @@
-import React, { useRef, useState, useEffect, useMemo, useCallback, useDeferredValue } from 'react';
+import React, {
+  useRef,
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useDeferredValue,
+} from 'react';
 import {
   Bold,
   Italic,
@@ -43,7 +50,11 @@ import { escapeRawHtmlOutsideCode } from '@/lib/markdown/sanitize';
 interface CompiledMarkdownViewProps {
   content: string;
   options: MarkdownToJSX.Options;
-  annotate: (node: React.ReactNode, allowCitations: boolean, keyPrefix: string) => React.ReactNode;
+  annotate: (
+    node: React.ReactNode,
+    allowCitations: boolean,
+    keyPrefix: string,
+  ) => React.ReactNode;
 }
 
 const CompiledMarkdownView: React.FC<CompiledMarkdownViewProps> = React.memo(
@@ -69,7 +80,12 @@ interface ScratchpadEditorProps {
   isGenerating?: boolean;
   hoveredSourceIndex?: number | null;
   onHoverCitation?: (index: number | null) => void;
-  templateInfo?: { id?: string; name?: string; icon?: string; isBuiltin?: boolean } | null;
+  templateInfo?: {
+    id?: string;
+    name?: string;
+    icon?: string;
+    isBuiltin?: boolean;
+  } | null;
   isBatch?: boolean;
   activeQueryIndex?: number;
   onSelectQueryIndex?: (index: number) => void;
@@ -96,9 +112,15 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
 }) => {
   const { t, locale } = useTranslation();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const [viewMode, setViewMode] = useState<'edit' | 'preview' | 'split'>('split');
-  const [selectionRange, setSelectionRange] = useState<{ start: number; end: number } | null>(null);
-  const [isTemplateBannerDismissed, setIsTemplateBannerDismissed] = useState(false);
+  const [viewMode, setViewMode] = useState<'edit' | 'preview' | 'split'>(
+    'split',
+  );
+  const [selectionRange, setSelectionRange] = useState<{
+    start: number;
+    end: number;
+  } | null>(null);
+  const [isTemplateBannerDismissed, setIsTemplateBannerDismissed] =
+    useState(false);
 
   const previewContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -112,11 +134,11 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
     return parseBatchSections(content);
   }, [content]);
 
-  const isBatchDocument = Boolean(
-    isBatch || parsedSections.length >= 2,
-  );
+  const isBatchDocument = Boolean(isBatch || parsedSections.length >= 2);
 
-  const [internalBatchViewMode, setInternalBatchViewMode] = useState<'queries' | 'full'>('queries');
+  const [internalBatchViewMode, setInternalBatchViewMode] = useState<
+    'queries' | 'full'
+  >('queries');
   const [internalActiveQueryIndex, setInternalActiveQueryIndex] = useState(0);
 
   const currentBatchViewMode = batchViewMode ?? internalBatchViewMode;
@@ -128,18 +150,27 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
     ),
   );
 
-  const activeSection: BatchSection | undefined = parsedSections[currentActiveQueryIndex] || parsedSections[0];
-  const isQueriesMode = isBatchDocument && currentBatchViewMode === 'queries' && Boolean(activeSection);
+  const activeSection: BatchSection | undefined =
+    parsedSections[currentActiveQueryIndex] || parsedSections[0];
+  const isQueriesMode =
+    isBatchDocument &&
+    currentBatchViewMode === 'queries' &&
+    Boolean(activeSection);
 
   // Displayed content in textarea: active single query note if in queries mode, otherwise full document
-  const displayedContent = isQueriesMode && activeSection ? activeSection.content : content;
+  const displayedContent =
+    isQueriesMode && activeSection ? activeSection.content : content;
 
   // Use deferred value for preview so typing in textarea remains fluid at 60fps
   const deferredContent = useDeferredValue(displayedContent);
 
   const handleContentUpdate = (newText: string) => {
     if (isQueriesMode && activeSection) {
-      const updatedFull = replaceBatchSection(content, currentActiveQueryIndex, newText);
+      const updatedFull = replaceBatchSection(
+        content,
+        currentActiveQueryIndex,
+        newText,
+      );
       onChange(updatedFull);
     } else {
       onChange(newText);
@@ -152,7 +183,9 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
 
     // Strategy 1: Batch export format with divider followed by H1 header (# )
     if (/\n\s*---\s*\n(?=#\s)/.test(deferredContent)) {
-      const parts = deferredContent.split(/\n\s*---\s*\n(?=#\s)/).filter((p) => p.trim());
+      const parts = deferredContent
+        .split(/\n\s*---\s*\n(?=#\s)/)
+        .filter((p) => p.trim());
       if (parts.length >= 2) return parts;
     }
 
@@ -167,15 +200,22 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
     }
 
     // Strategy 3: General horizontal rule divider fallback (---)
-    const parts = deferredContent.split(/\n\s*---\s*\n/).filter((p) => p.trim());
+    const parts = deferredContent
+      .split(/\n\s*---\s*\n/)
+      .filter((p) => p.trim());
     return parts.length >= 4 ? parts : null;
   }, [isQueriesMode, deferredContent]);
 
-  const totalPages = detectedSections ? Math.max(1, Math.ceil(detectedSections.length / pageSize)) : 1;
+  const totalPages = detectedSections
+    ? Math.max(1, Math.ceil(detectedSections.length / pageSize))
+    : 1;
 
   useEffect(() => {
     if (detectedSections) {
-      const maxPage = Math.max(0, Math.ceil(detectedSections.length / pageSize) - 1);
+      const maxPage = Math.max(
+        0,
+        Math.ceil(detectedSections.length / pageSize) - 1,
+      );
       if (sectionPage > maxPage) {
         setSectionPage(maxPage);
       }
@@ -183,7 +223,9 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
   }, [detectedSections, pageSize, sectionPage]);
 
   const handlePageChange = (newPage: number) => {
-    const maxPage = detectedSections ? Math.max(0, Math.ceil(detectedSections.length / pageSize) - 1) : 0;
+    const maxPage = detectedSections
+      ? Math.max(0, Math.ceil(detectedSections.length / pageSize) - 1)
+      : 0;
     const clampedPage = Math.max(0, Math.min(newPage, maxPage));
     setSectionPage(clampedPage);
     if (previewContainerRef.current) {
@@ -195,8 +237,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
   const isTemplateActive = useMemo(() => {
     if (templateInfo) return true;
     if (!content) return false;
-    const hasPlaceholders = /\[(?:Title|Topic|Article|Heading|Name)[^\]]*\]/i.test(content);
-    const hasTemplateSections = /(?:##\s*Introduction|##\s*Main Aspects|##\s*Perspectives|##\s*1\.\s*Introduction)/i.test(content) && content.length < 2000;
+    const hasPlaceholders =
+      /\[(?:Title|Topic|Article|Heading|Name)[^\]]*\]/i.test(content);
+    const hasTemplateSections =
+      /(?:##\s*Introduction|##\s*Main Aspects|##\s*Perspectives|##\s*1\.\s*Introduction)/i.test(
+        content,
+      ) && content.length < 2000;
     return hasPlaceholders || hasTemplateSections;
   }, [templateInfo, content]);
 
@@ -225,7 +271,10 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
         !trimmedSelection.includes('\n') &&
         !trimmedSelection.includes('|');
 
-      const renderWithSelection = (segment: string, segKey: string): React.ReactNode => {
+      const renderWithSelection = (
+        segment: string,
+        segKey: string,
+      ): React.ReactNode => {
         if (!shouldHighlightSelection) return segment;
         const lowerSeg = segment.toLowerCase();
         const lowerSel = trimmedSelection.toLowerCase();
@@ -239,7 +288,10 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
           if (matchIdx > cursor) {
             parts.push(segment.slice(cursor, matchIdx));
           }
-          const matchedText = segment.slice(matchIdx, matchIdx + trimmedSelection.length);
+          const matchedText = segment.slice(
+            matchIdx,
+            matchIdx + trimmedSelection.length,
+          );
           parts.push(
             <span
               key={`${segKey}-sel-${partIdx++}`}
@@ -277,7 +329,11 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
   );
 
   const renderTextWithCitations = useCallback(
-    (text: string, keyPrefix: string, allowCitations: boolean): React.ReactNode => {
+    (
+      text: string,
+      keyPrefix: string,
+      allowCitations: boolean,
+    ): React.ReactNode => {
       if (!text) return text;
       if (!allowCitations) {
         return renderHighlightedFragment(text, keyPrefix);
@@ -337,7 +393,10 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
         if (beforeSentence) {
           nodes.push(
             <React.Fragment key={`${keyPrefix}-pre-${clusterIdx}`}>
-              {renderHighlightedFragment(beforeSentence, `${keyPrefix}-pre-${clusterIdx}`)}
+              {renderHighlightedFragment(
+                beforeSentence,
+                `${keyPrefix}-pre-${clusterIdx}`,
+              )}
             </React.Fragment>,
           );
         }
@@ -354,11 +413,17 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
                 key={`${keyPrefix}-sent-${clusterIdx}`}
                 className="transition-all duration-200 inline bg-amber-300/60 dark:bg-amber-400/40 text-stone-950 dark:text-stone-50 ring-2 ring-amber-400/90 rounded-md px-1.5 py-0.5 font-semibold shadow-md animate-pulse"
               >
-                {renderHighlightedFragment(sentenceText, `${keyPrefix}-sent-${clusterIdx}`)}
+                {renderHighlightedFragment(
+                  sentenceText,
+                  `${keyPrefix}-sent-${clusterIdx}`,
+                )}
               </span>
             ) : (
               <React.Fragment key={`${keyPrefix}-sent-${clusterIdx}`}>
-                {renderHighlightedFragment(sentenceText, `${keyPrefix}-sent-${clusterIdx}`)}
+                {renderHighlightedFragment(
+                  sentenceText,
+                  `${keyPrefix}-sent-${clusterIdx}`,
+                )}
               </React.Fragment>
             ),
           );
@@ -372,7 +437,9 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
               type="button"
               onMouseEnter={() => onHoverCitation?.(sourceNum)}
               onMouseLeave={() => onHoverCitation?.(null)}
-              onClick={() => onAskAiAboutSelection?.(`Regarding source [${sourceNum}]`)}
+              onClick={() =>
+                onAskAiAboutSelection?.(`Regarding source [${sourceNum}]`)
+              }
               title={`Source [${sourceNum}]`}
               className={`inline-flex items-center justify-center mx-1 px-1.5 py-0.2 text-[10px] font-bold rounded-md border align-super cursor-pointer transition-all ${
                 isBadgeHighlighted
@@ -396,14 +463,22 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
       if (lastEnd < text.length) {
         nodes.push(
           <React.Fragment key={`${keyPrefix}-tail`}>
-            {renderHighlightedFragment(text.slice(lastEnd), `${keyPrefix}-tail`)}
+            {renderHighlightedFragment(
+              text.slice(lastEnd),
+              `${keyPrefix}-tail`,
+            )}
           </React.Fragment>,
         );
       }
 
       return nodes;
     },
-    [hoveredSourceIndex, onAskAiAboutSelection, onHoverCitation, renderHighlightedFragment],
+    [
+      hoveredSourceIndex,
+      onAskAiAboutSelection,
+      onHoverCitation,
+      renderHighlightedFragment,
+    ],
   );
 
   const markdownOverrides: MarkdownToJSX.Options = useMemo(() => {
@@ -412,7 +487,10 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
         table: {
           component: ({ children, ...props }: any) => (
             <div className="w-full my-4 overflow-x-auto rounded-xl border border-light-200 dark:border-[#2a241d] bg-light-secondary/20 dark:bg-[#16120f]/40 shadow-sm">
-              <table className="w-full min-w-full border-collapse text-left text-xs sm:text-sm" {...props}>
+              <table
+                className="w-full min-w-full border-collapse text-left text-xs sm:text-sm"
+                {...props}
+              >
                 {children}
               </table>
             </div>
@@ -420,35 +498,50 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
         },
         thead: {
           component: ({ children, ...props }: any) => (
-            <thead className="bg-light-secondary/80 dark:bg-[#1f1a15] text-stone-900 dark:text-stone-100 border-b border-light-200 dark:border-[#2a241d] font-semibold" {...props}>
+            <thead
+              className="bg-light-secondary/80 dark:bg-[#1f1a15] text-stone-900 dark:text-stone-100 border-b border-light-200 dark:border-[#2a241d] font-semibold"
+              {...props}
+            >
               {children}
             </thead>
           ),
         },
         th: {
           component: ({ children, ...props }: any) => (
-            <th className="px-3.5 py-2.5 font-semibold text-stone-900 dark:text-stone-100 border-r border-light-200/60 dark:border-[#2a241d]/60 last:border-r-0 whitespace-nowrap" {...props}>
+            <th
+              className="px-3.5 py-2.5 font-semibold text-stone-900 dark:text-stone-100 border-r border-light-200/60 dark:border-[#2a241d]/60 last:border-r-0 whitespace-nowrap"
+              {...props}
+            >
               {children}
             </th>
           ),
         },
         tbody: {
           component: ({ children, ...props }: any) => (
-            <tbody className="divide-y divide-light-200/60 dark:divide-[#2a241d]/60" {...props}>
+            <tbody
+              className="divide-y divide-light-200/60 dark:divide-[#2a241d]/60"
+              {...props}
+            >
               {children}
             </tbody>
           ),
         },
         tr: {
           component: ({ children, ...props }: any) => (
-            <tr className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors" {...props}>
+            <tr
+              className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
+              {...props}
+            >
               {children}
             </tr>
           ),
         },
         td: {
           component: ({ children, ...props }: any) => (
-            <td className="px-3.5 py-2.5 text-stone-700 dark:text-stone-300 border-r border-light-200/40 dark:border-[#2a241d]/40 last:border-r-0 align-top break-words" {...props}>
+            <td
+              className="px-3.5 py-2.5 text-stone-700 dark:text-stone-300 border-r border-light-200/40 dark:border-[#2a241d]/40 last:border-r-0 align-top break-words"
+              {...props}
+            >
               {children}
             </td>
           ),
@@ -469,7 +562,10 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
         }
         if (node.type === RuleType.codeInline) {
           return (
-            <code key={state.key} className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-xs text-[#b8864d]">
+            <code
+              key={state.key}
+              className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-xs text-[#b8864d]"
+            >
               {node.text ?? ''}
             </code>
           );
@@ -487,7 +583,11 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
   }, []);
 
   const annotateElementTree = useCallback(
-    (node: React.ReactNode, allowCitations: boolean, keyPrefix: string): React.ReactNode => {
+    (
+      node: React.ReactNode,
+      allowCitations: boolean,
+      keyPrefix: string,
+    ): React.ReactNode => {
       if (typeof node === 'string') {
         return renderTextWithCitations(node, keyPrefix, allowCitations);
       }
@@ -497,17 +597,26 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
         );
       }
       if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
-        if (node.type === CodeBlock || node.type === 'code' || node.type === 'pre') {
+        if (
+          node.type === CodeBlock ||
+          node.type === 'code' ||
+          node.type === 'pre'
+        ) {
           return node;
         }
-        const isHeading = typeof node.type === 'string' && /^h[1-6]$/.test(node.type);
+        const isHeading =
+          typeof node.type === 'string' && /^h[1-6]$/.test(node.type);
         if (node.props?.children === undefined) {
           return node;
         }
         return React.cloneElement(
           node,
           undefined,
-          annotateElementTree(node.props.children, allowCitations && !isHeading, keyPrefix),
+          annotateElementTree(
+            node.props.children,
+            allowCitations && !isHeading,
+            keyPrefix,
+          ),
         );
       }
       return node;
@@ -530,7 +639,11 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
     }
   };
 
-  const insertFormat = (before: string, after: string = '', defaultText: string = '') => {
+  const insertFormat = (
+    before: string,
+    after: string = '',
+    defaultText: string = '',
+  ) => {
     if (isLocked || !textareaRef.current) return;
     const textarea = textareaRef.current;
     const start = textarea.selectionStart;
@@ -538,7 +651,11 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
     const selected = displayedContent.slice(start, end) || defaultText;
 
     const newContent =
-      displayedContent.slice(0, start) + before + selected + after + displayedContent.slice(end);
+      displayedContent.slice(0, start) +
+      before +
+      selected +
+      after +
+      displayedContent.slice(end);
 
     handleContentUpdate(newContent);
 
@@ -559,20 +676,21 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
 
     const lineStart = displayedContent.lastIndexOf('\n', start - 1) + 1;
     const newContent =
-      displayedContent.slice(0, lineStart) + prefix + displayedContent.slice(lineStart);
+      displayedContent.slice(0, lineStart) +
+      prefix +
+      displayedContent.slice(lineStart);
 
     handleContentUpdate(newContent);
 
     setTimeout(() => {
       textarea.focus();
-      textarea.setSelectionRange(
-        start + prefix.length,
-        end + prefix.length,
-      );
+      textarea.setSelectionRange(start + prefix.length, end + prefix.length);
     }, 0);
   };
 
-  const wordsCount = displayedContent ? displayedContent.trim().split(/\s+/).filter(Boolean).length : 0;
+  const wordsCount = displayedContent
+    ? displayedContent.trim().split(/\s+/).filter(Boolean).length
+    : 0;
   const charsCount = displayedContent ? displayedContent.length : 0;
 
   const btnClass = `p-1.5 rounded-lg transition ${
@@ -609,7 +727,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertFormat('**', '**', 'bold text')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarBold') || 'Bold (Ctrl+B)'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarBold') || 'Bold (Ctrl+B)'
+            }
             className={btnClass}
           >
             <Bold className="w-4 h-4" />
@@ -618,7 +741,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertFormat('*', '*', 'italic text')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarItalic') || 'Italic (Ctrl+I)'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarItalic') || 'Italic (Ctrl+I)'
+            }
             className={btnClass}
           >
             <Italic className="w-4 h-4" />
@@ -627,7 +755,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertFormat('~~', '~~', 'strikethrough text')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarStrikethrough') || 'Strikethrough'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarStrikethrough') || 'Strikethrough'
+            }
             className={btnClass}
           >
             <Strikethrough className="w-4 h-4" />
@@ -639,7 +772,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertPrefix('# ')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarHeading1') || 'Heading 1'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarHeading1') || 'Heading 1'
+            }
             className={btnClass}
           >
             <Heading1 className="w-4 h-4" />
@@ -648,7 +786,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertPrefix('## ')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarHeading2') || 'Heading 2'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarHeading2') || 'Heading 2'
+            }
             className={btnClass}
           >
             <Heading2 className="w-4 h-4" />
@@ -657,7 +800,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertPrefix('### ')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarHeading3') || 'Heading 3'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarHeading3') || 'Heading 3'
+            }
             className={btnClass}
           >
             <Heading3 className="w-4 h-4" />
@@ -669,7 +817,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertPrefix('- ')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarBulletList') || 'Bulleted list'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarBulletList') || 'Bulleted list'
+            }
             className={btnClass}
           >
             <List className="w-4 h-4" />
@@ -678,7 +831,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertPrefix('1. ')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarNumberedList') || 'Numbered list'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarNumberedList') || 'Numbered list'
+            }
             className={btnClass}
           >
             <ListOrdered className="w-4 h-4" />
@@ -687,7 +845,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertPrefix('- [ ] ')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarChecklist') || 'Checklist'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarChecklist') || 'Checklist'
+            }
             className={btnClass}
           >
             <CheckSquare className="w-4 h-4" />
@@ -699,7 +862,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertFormat('`', '`', 'code')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarInlineCode') || 'Inline code'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarInlineCode') || 'Inline code'
+            }
             className={btnClass}
           >
             <Code className="w-4 h-4" />
@@ -708,7 +876,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertFormat('```typescript\n', '\n```', 'code()')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarCodeBlock') || 'Code block'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarCodeBlock') || 'Code block'
+            }
             className={`${btnClass} text-xs font-mono`}
           >
             {'</>'}
@@ -717,7 +890,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertPrefix('> ')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarQuote') || 'Quote'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarQuote') || 'Quote'
+            }
             className={btnClass}
           >
             <Quote className="w-4 h-4" />
@@ -725,8 +903,17 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
           <button
             type="button"
             disabled={isLocked}
-            onClick={() => insertFormat('\n\n| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |\n\n')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarTable') || 'Table'}
+            onClick={() =>
+              insertFormat(
+                '\n\n| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |\n\n',
+              )
+            }
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarTable') || 'Table'
+            }
             className={btnClass}
           >
             <TableIcon className="w-4 h-4" />
@@ -735,7 +922,12 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             type="button"
             disabled={isLocked}
             onClick={() => insertFormat('\n\n---\n\n')}
-            title={isLocked ? t('scratchpad.aiEditingLocked') || 'AI is generating... (editing locked)' : t('scratchpad.toolbarDivider') || 'Divider'}
+            title={
+              isLocked
+                ? t('scratchpad.aiEditingLocked') ||
+                  'AI is generating... (editing locked)'
+                : t('scratchpad.toolbarDivider') || 'Divider'
+            }
             className={btnClass}
           >
             <Minus className="w-4 h-4" />
@@ -747,7 +939,9 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
           {isGenerating && (
             <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs animate-pulse">
               <Sparkles className="w-3.5 h-3.5 animate-spin text-amber-500" />
-              <span className="font-medium hidden sm:inline">{t('scratchpad.aiGeneratingNote') || 'AI is editing note...'}</span>
+              <span className="font-medium hidden sm:inline">
+                {t('scratchpad.aiGeneratingNote') || 'AI is editing note...'}
+              </span>
             </div>
           )}
 
@@ -803,14 +997,17 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
             <div className="min-w-0">
               <div className="flex items-center space-x-2">
                 <span className="font-semibold text-stone-900 dark:text-stone-100">
-                  {templateInfo?.name || t('scratchpad.templateBannerTitle') || 'Document Template'}
+                  {templateInfo?.name ||
+                    t('scratchpad.templateBannerTitle') ||
+                    'Document Template'}
                 </span>
                 <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#b8864d]/20 text-[#b8864d] font-bold">
                   {t('scratchpad.templates') || 'Templates'}
                 </span>
               </div>
               <p className="text-[11.5px] text-stone-600 dark:text-stone-400 leading-normal mt-0.5">
-                {t('scratchpad.templateBannerDesc') || 'The template below defines what the document will look like and what it will consist of. Enter a prompt in the chat, and AI will populate its sections.'}
+                {t('scratchpad.templateBannerDesc') ||
+                  'The template below defines what the document will look like and what it will consist of. Enter a prompt in the chat, and AI will populate its sections.'}
               </p>
             </div>
           </div>
@@ -830,8 +1027,13 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
         <div className="bg-[#b8864d]/10 border-b border-[#b8864d]/30 px-4 py-2 flex items-center justify-between animate-fadeIn text-xs">
           <div className="flex items-center space-x-2 text-stone-700 dark:text-stone-300 truncate">
             <Sparkles className="w-3.5 h-3.5 text-[#b8864d] shrink-0" />
-            <span className="font-semibold text-[#b8864d]">{t('scratchpad.selectedCount') || 'Selected'} ({selectedText.length} {t('scratchpad.charsCount') || 'chars'}):</span>
-            <span className="truncate italic text-stone-500 dark:text-stone-400">"{selectedText}"</span>
+            <span className="font-semibold text-[#b8864d]">
+              {t('scratchpad.selectedCount') || 'Selected'} (
+              {selectedText.length} {t('scratchpad.charsCount') || 'chars'}):
+            </span>
+            <span className="truncate italic text-stone-500 dark:text-stone-400">
+              &quot;{selectedText}&quot;
+            </span>
           </div>
           {onAskAiAboutSelection && (
             <button
@@ -839,7 +1041,9 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
               disabled={isLocked}
               onClick={() => onAskAiAboutSelection(selectedText)}
               className={`px-3 py-1 bg-[#b8864d] text-stone-950 rounded-lg text-xs font-medium transition shrink-0 ml-3 ${
-                isLocked ? 'opacity-50 cursor-not-allowed' : 'hover:brightness-110 active:scale-95'
+                isLocked
+                  ? 'opacity-50 cursor-not-allowed'
+                  : 'hover:brightness-110 active:scale-95'
               }`}
             >
               {t('scratchpad.askAiAboutSelection') || 'Ask AI about selection'}
@@ -852,7 +1056,9 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
       <div className="flex-1 relative overflow-hidden flex flex-row">
         {/* Editor Area */}
         {(viewMode === 'edit' || viewMode === 'split') && (
-          <div className={`h-full overflow-y-auto ${viewMode === 'split' ? 'w-1/2 border-r border-light-200 dark:border-[#221c16]' : 'w-full'}`}>
+          <div
+            className={`h-full overflow-y-auto ${viewMode === 'split' ? 'w-1/2 border-r border-light-200 dark:border-[#221c16]' : 'w-full'}`}
+          >
             <textarea
               ref={textareaRef}
               value={displayedContent}
@@ -868,8 +1074,9 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
               }}
               placeholder={
                 isGenerating
-                  ? (t('scratchpad.aiGeneratingNote') || 'AI is editing note...')
-                  : (t('scratchpad.editorPlaceholder') || 'Write note content or ask AI to draft it in the chat...')
+                  ? t('scratchpad.aiGeneratingNote') || 'AI is editing note...'
+                  : t('scratchpad.editorPlaceholder') ||
+                    'Write note content or ask AI to draft it in the chat...'
               }
               className={`w-full h-full p-6 bg-transparent text-sm leading-relaxed text-stone-900 dark:text-stone-100 font-sans resize-none focus:outline-none placeholder:text-stone-400 dark:placeholder:text-stone-600 ${
                 isLocked ? 'cursor-not-allowed select-text opacity-90' : ''
@@ -893,12 +1100,14 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
                       <div className="flex items-center space-x-2">
                         <Layers className="w-4 h-4 text-[#b8864d]" />
                         <span className="font-semibold text-stone-900 dark:text-stone-100">
-                          {t('scratchpad.batchViewTitle') || 'Batch Research View'}:
+                          {t('scratchpad.batchViewTitle') ||
+                            'Batch Research View'}
+                          :
                         </span>
                         <span className="text-stone-600 dark:text-stone-300">
                           {showAllSections
                             ? `${detectedSections.length} ${t('scratchpad.sectionsCount') && t('scratchpad.sectionsCount') !== 'scratchpad.sectionsCount' ? t('scratchpad.sectionsCount') : 'sections'}`
-                            : `${sectionPage * pageSize + 1}–${Math.min(detectedSections.length, (sectionPage + 1) * pageSize)} ${t('common.of') && t('common.of') !== 'common.of' ? t('common.of') : (locale === 'pl' ? 'z' : 'of')} ${detectedSections.length}`}
+                            : `${sectionPage * pageSize + 1}–${Math.min(detectedSections.length, (sectionPage + 1) * pageSize)} ${t('common.of') && t('common.of') !== 'common.of' ? t('common.of') : locale === 'pl' ? 'z' : 'of'} ${detectedSections.length}`}
                         </span>
                       </div>
 
@@ -922,12 +1131,15 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
                             <button
                               type="button"
                               disabled={sectionPage === 0}
-                              onClick={() => handlePageChange(Math.max(0, sectionPage - 1))}
+                              onClick={() =>
+                                handlePageChange(Math.max(0, sectionPage - 1))
+                              }
                               className="px-2 py-1 rounded-lg border border-light-300 dark:border-[#382b20] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 transition flex items-center space-x-1"
                             >
                               <ChevronLeft className="w-3.5 h-3.5" />
                               <span>
-                                {t('common.previous') && t('common.previous') !== 'common.previous'
+                                {t('common.previous') &&
+                                t('common.previous') !== 'common.previous'
                                   ? t('common.previous')
                                   : locale === 'pl'
                                     ? 'Poprzednia'
@@ -939,12 +1151,16 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
                             </span>
                             <button
                               type="button"
-                              disabled={(sectionPage + 1) * pageSize >= detectedSections.length}
+                              disabled={
+                                (sectionPage + 1) * pageSize >=
+                                detectedSections.length
+                              }
                               onClick={() => handlePageChange(sectionPage + 1)}
                               className="px-2 py-1 rounded-lg border border-light-300 dark:border-[#382b20] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 transition flex items-center space-x-1"
                             >
                               <span>
-                                {t('common.next') && t('common.next') !== 'common.next'
+                                {t('common.next') &&
+                                t('common.next') !== 'common.next'
                                   ? t('common.next')
                                   : locale === 'pl'
                                     ? 'Następna'
@@ -976,9 +1192,14 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
                     <div className="space-y-6">
                       {(showAllSections
                         ? detectedSections
-                        : detectedSections.slice(sectionPage * pageSize, (sectionPage + 1) * pageSize)
+                        : detectedSections.slice(
+                            sectionPage * pageSize,
+                            (sectionPage + 1) * pageSize,
+                          )
                       ).map((secText, idx) => {
-                        const actualIdx = showAllSections ? idx : sectionPage * pageSize + idx;
+                        const actualIdx = showAllSections
+                          ? idx
+                          : sectionPage * pageSize + idx;
                         return (
                           <div
                             key={actualIdx}
@@ -1006,19 +1227,32 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
                     {!showAllSections && totalPages > 1 && (
                       <div className="p-3 mt-4 rounded-xl border border-[#b8864d]/30 bg-[#b8864d]/10 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="text-stone-600 dark:text-stone-300">
-                          {sectionPage * pageSize + 1}–${Math.min(detectedSections.length, (sectionPage + 1) * pageSize)} {t('common.of') && t('common.of') !== 'common.of' ? t('common.of') : (locale === 'pl' ? 'z' : 'of')} ${detectedSections.length}
+                          {sectionPage * pageSize + 1}–$
+                          {Math.min(
+                            detectedSections.length,
+                            (sectionPage + 1) * pageSize,
+                          )}{' '}
+                          {t('common.of') && t('common.of') !== 'common.of'
+                            ? t('common.of')
+                            : locale === 'pl'
+                              ? 'z'
+                              : 'of'}{' '}
+                          ${detectedSections.length}
                         </span>
 
                         <div className="flex items-center space-x-2">
                           <button
                             type="button"
                             disabled={sectionPage === 0}
-                            onClick={() => handlePageChange(Math.max(0, sectionPage - 1))}
+                            onClick={() =>
+                              handlePageChange(Math.max(0, sectionPage - 1))
+                            }
                             className="px-2 py-1 rounded-lg border border-light-300 dark:border-[#382b20] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 transition flex items-center space-x-1"
                           >
                             <ChevronLeft className="w-3.5 h-3.5" />
                             <span>
-                              {t('common.previous') && t('common.previous') !== 'common.previous'
+                              {t('common.previous') &&
+                              t('common.previous') !== 'common.previous'
                                 ? t('common.previous')
                                 : locale === 'pl'
                                   ? 'Poprzednia'
@@ -1030,12 +1264,16 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
                           </span>
                           <button
                             type="button"
-                            disabled={(sectionPage + 1) * pageSize >= detectedSections.length}
+                            disabled={
+                              (sectionPage + 1) * pageSize >=
+                              detectedSections.length
+                            }
                             onClick={() => handlePageChange(sectionPage + 1)}
                             className="px-2 py-1 rounded-lg border border-light-300 dark:border-[#382b20] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40 transition flex items-center space-x-1"
                           >
                             <span>
-                              {t('common.next') && t('common.next') !== 'common.next'
+                              {t('common.next') &&
+                              t('common.next') !== 'common.next'
                                 ? t('common.next')
                                 : locale === 'pl'
                                   ? 'Następna'
@@ -1067,7 +1305,8 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
               </div>
             ) : (
               <div className="h-full flex items-center justify-center text-xs text-stone-400 dark:text-stone-600 italic">
-                {t('scratchpad.previewEmpty') || '(Preview will appear here once content is entered)'}
+                {t('scratchpad.previewEmpty') ||
+                  '(Preview will appear here once content is entered)'}
               </div>
             )}
           </div>
@@ -1080,20 +1319,27 @@ const ScratchpadEditor: React.FC<ScratchpadEditorProps> = ({
           {isQueriesMode && activeSection && (
             <>
               <span className="font-semibold text-[#b8864d]">
-                #{activeSection.number} ({currentActiveQueryIndex + 1}/{parsedSections.length})
+                #{activeSection.number} ({currentActiveQueryIndex + 1}/
+                {parsedSections.length})
               </span>
               <span>•</span>
             </>
           )}
-          <span>{wordsCount} {t('scratchpad.wordsCount') || 'words'}</span>
+          <span>
+            {wordsCount} {t('scratchpad.wordsCount') || 'words'}
+          </span>
           <span>•</span>
-          <span>{charsCount} {t('scratchpad.charsCount') || 'chars'}</span>
+          <span>
+            {charsCount} {t('scratchpad.charsCount') || 'chars'}
+          </span>
         </div>
         <div className="flex items-center space-x-2">
           {isGenerating ? (
             <span className="flex items-center space-x-1.5 text-amber-500 animate-pulse font-medium">
               <Sparkles className="w-3.5 h-3.5 animate-spin" />
-              <span>{t('scratchpad.aiGeneratingNote') || 'AI is editing note...'}</span>
+              <span>
+                {t('scratchpad.aiGeneratingNote') || 'AI is editing note...'}
+              </span>
             </span>
           ) : (
             <span className="flex items-center space-x-1 text-emerald-500">

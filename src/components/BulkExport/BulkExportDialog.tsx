@@ -73,7 +73,9 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
     if (count === 0) return;
 
     setIsExporting(true);
-    setProgressStatus(t('bulkExport.preparingData') || 'Preparing export data...');
+    setProgressStatus(
+      t('bulkExport.preparingData') || 'Preparing export data...',
+    );
 
     try {
       let exportItems: BulkExportItem[] = [];
@@ -95,7 +97,9 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
       }
 
       if (exportItems.length === 0) {
-        toast.error(t('bulkExport.noDataToExport') || 'No data found to export.');
+        toast.error(
+          t('bulkExport.noDataToExport') || 'No data found to export.',
+        );
         setIsExporting(false);
         return;
       }
@@ -127,11 +131,17 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
         );
         onClose();
       } else {
-        toast.error(t('bulkExport.exportError') || 'Failed to complete export.');
+        toast.error(
+          t('bulkExport.exportError') || 'Failed to complete export.',
+        );
       }
     } catch (err: any) {
       console.error('Bulk export failure:', err);
-      toast.error(err?.message || t('bulkExport.exportError') || 'An error occurred during export.');
+      toast.error(
+        err?.message ||
+          t('bulkExport.exportError') ||
+          'An error occurred during export.',
+      );
     } finally {
       setIsExporting(false);
       setProgressStatus('');
@@ -150,48 +160,64 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
       name: 'Microsoft Word',
       extension: '.docx',
       icon: FileSpreadsheet,
-      desc: t('bulkExport.docxDesc') || 'Native OpenXML Word document with formatted styles and headings',
+      desc:
+        t('bulkExport.docxDesc') ||
+        'Native OpenXML Word document with formatted styles and headings',
     },
     {
       id: 'pdf',
       name: 'Print / PDF',
       extension: '.pdf',
       icon: Printer,
-      desc: t('bulkExport.pdfDesc') || 'High-fidelity document for printing or saving as PDF',
+      desc:
+        t('bulkExport.pdfDesc') ||
+        'High-fidelity document for printing or saving as PDF',
     },
     {
       id: 'md',
       name: 'Markdown',
       extension: '.md',
       icon: FileCode,
-      desc: t('bulkExport.mdDesc') || 'Clean markdown format for documentation and notes',
+      desc:
+        t('bulkExport.mdDesc') ||
+        'Clean markdown format for documentation and notes',
     },
     {
       id: 'html',
       name: 'HTML Report',
       extension: '.html',
       icon: FileText,
-      desc: t('bulkExport.htmlDesc') || 'Standalone styled web page report viewable anywhere',
+      desc:
+        t('bulkExport.htmlDesc') ||
+        'Standalone styled web page report viewable anywhere',
     },
     {
       id: 'txt',
       name: 'Plain Text',
       extension: '.txt',
       icon: FileText,
-      desc: t('bulkExport.txtDesc') || 'Unformatted plain text document with clean typography',
+      desc:
+        t('bulkExport.txtDesc') ||
+        'Unformatted plain text document with clean typography',
     },
     {
       id: 'json',
       name: 'JSON Data',
       extension: '.json',
       icon: Layers,
-      desc: t('bulkExport.jsonDesc') || 'Raw structured data format for backup and programmatic import',
+      desc:
+        t('bulkExport.jsonDesc') ||
+        'Raw structured data format for backup and programmatic import',
     },
   ];
 
   return (
     <Transition show={isOpen} as={React.Fragment}>
-      <Dialog as="div" className="relative z-50" onClose={isExporting ? () => {} : onClose}>
+      <Dialog
+        as="div"
+        className="relative z-50"
+        onClose={isExporting ? () => {} : onClose}
+      >
         <TransitionChild
           as={React.Fragment}
           enter="ease-out duration-200"
@@ -222,11 +248,15 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
                     <Download className="w-5 h-5" />
                   </div>
                   <div>
-                    <DialogTitle as="h3" className="text-base font-semibold text-stone-900 dark:text-stone-100">
+                    <DialogTitle
+                      as="h3"
+                      className="text-base font-semibold text-stone-900 dark:text-stone-100"
+                    >
                       {t('bulkExport.dialogTitle') || 'Export Selected Items'}
                     </DialogTitle>
                     <p className="text-xs text-stone-500">
-                      {t('bulkExport.itemsSelectedCount', { count }) || `${count} items selected for export`}
+                      {t('bulkExport.itemsSelectedCount', { count }) ||
+                        `${count} items selected for export`}
                     </p>
                   </div>
                 </div>
@@ -301,10 +331,12 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
                     <BookOpen className="w-4 h-4 text-[#b8864d] shrink-0" />
                     <div>
                       <span className="text-xs font-medium text-stone-800 dark:text-stone-200 block">
-                        {t('bulkExport.includeSources') || 'Include sources and citations'}
+                        {t('bulkExport.includeSources') ||
+                          'Include sources and citations'}
                       </span>
                       <span className="text-[11px] text-stone-500 block">
-                        {t('bulkExport.includeSourcesDesc') || 'Append bibliography and web links to exported records'}
+                        {t('bulkExport.includeSourcesDesc') ||
+                          'Append bibliography and web links to exported records'}
                       </span>
                     </div>
                   </div>
@@ -323,10 +355,12 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
                     <Calendar className="w-4 h-4 text-[#b8864d] shrink-0" />
                     <div>
                       <span className="text-xs font-medium text-stone-800 dark:text-stone-200 block">
-                        {t('bulkExport.includeMetadata') || 'Include timestamps and metadata'}
+                        {t('bulkExport.includeMetadata') ||
+                          'Include timestamps and metadata'}
                       </span>
                       <span className="text-[11px] text-stone-500 block">
-                        {t('bulkExport.includeMetadataDesc') || 'Preserve creation dates, model names, and query counters'}
+                        {t('bulkExport.includeMetadataDesc') ||
+                          'Preserve creation dates, model names, and query counters'}
                       </span>
                     </div>
                   </div>
@@ -346,12 +380,15 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
                       <Archive className="w-4 h-4 text-[#b8864d] shrink-0" />
                       <div>
                         <span className="text-xs font-medium text-stone-800 dark:text-stone-200 block">
-                          {t('bulkExport.packageAsZip') || 'Package as ZIP archive'}
+                          {t('bulkExport.packageAsZip') ||
+                            'Package as ZIP archive'}
                         </span>
                         <span className="text-[11px] text-stone-500 block">
                           {separateFiles
-                            ? t('bulkExport.zipDescIndividual') || 'Each item will be saved as an individual file in a ZIP'
-                            : t('bulkExport.zipDescConsolidated') || 'Export as a single combined document'}
+                            ? t('bulkExport.zipDescIndividual') ||
+                              'Each item will be saved as an individual file in a ZIP'
+                            : t('bulkExport.zipDescConsolidated') ||
+                              'Export as a single combined document'}
                         </span>
                       </div>
                     </div>
@@ -370,18 +407,31 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
                   <div className="p-2.5 rounded-xl border border-light-200 dark:border-[#251f19] bg-light-secondary/30 dark:bg-[#16120e]/60 space-y-1.5">
                     <div className="flex items-center space-x-2 text-xs font-medium text-stone-800 dark:text-stone-200">
                       <Palette className="w-4 h-4 text-[#b8864d]" />
-                      <span>{t('bulkExport.pdfStyleLabel') || 'Visual Document Style'}</span>
+                      <span>
+                        {t('bulkExport.pdfStyleLabel') ||
+                          'Visual Document Style'}
+                      </span>
                     </div>
                     <select
                       value={pdfStyle}
-                      onChange={(e) => setPdfStyle(e.target.value as PdfExportStyle)}
+                      onChange={(e) =>
+                        setPdfStyle(e.target.value as PdfExportStyle)
+                      }
                       disabled={isExporting}
                       className="w-full px-2.5 py-1.5 rounded-lg bg-light-primary dark:bg-[#1a1511] border border-light-300 dark:border-[#382b20] text-xs font-medium text-stone-800 dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                     >
-                      <option value="vane">Vane Classic (Signature Warm Bronze)</option>
-                      <option value="minimal">Minimal Neutral (Clean White-label)</option>
-                      <option value="corporate">Corporate Executive (Navy / Slate)</option>
-                      <option value="academic">Academic Paper (Serif Monograph)</option>
+                      <option value="vane">
+                        Vane Classic (Signature Warm Bronze)
+                      </option>
+                      <option value="minimal">
+                        Minimal Neutral (Clean White-label)
+                      </option>
+                      <option value="corporate">
+                        Corporate Executive (Navy / Slate)
+                      </option>
+                      <option value="academic">
+                        Academic Paper (Serif Monograph)
+                      </option>
                     </select>
                   </div>
                 )}
@@ -391,7 +441,11 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
               {isExporting && (
                 <div className="mt-4 p-3 rounded-xl border border-[#b8864d]/30 bg-[#b8864d]/10 flex items-center space-x-2.5 text-xs text-[#b8864d] font-medium">
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>{progressStatus || t('bulkExport.exporting') || 'Exporting items...'}</span>
+                  <span>
+                    {progressStatus ||
+                      t('bulkExport.exporting') ||
+                      'Exporting items...'}
+                  </span>
                 </div>
               )}
 
@@ -420,7 +474,8 @@ export const BulkExportDialog: React.FC<BulkExportDialogProps> = ({
                     <>
                       <Download className="w-4 h-4" />
                       <span>
-                        {t('bulkExport.exportCount', { count }) || `Export (${count})`}
+                        {t('bulkExport.exportCount', { count }) ||
+                          `Export (${count})`}
                       </span>
                     </>
                   )}

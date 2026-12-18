@@ -33,7 +33,10 @@ export const GET = async (req: Request) => {
         );
       } else if (user.role === 'admin') {
         templates = await db.query.scratchpadTemplates.findMany({
-          orderBy: [desc(scratchpadTemplates.isBuiltin), desc(scratchpadTemplates.createdAt)],
+          orderBy: [
+            desc(scratchpadTemplates.isBuiltin),
+            desc(scratchpadTemplates.createdAt),
+          ],
         });
       } else {
         templates = await db.query.scratchpadTemplates.findMany({
@@ -41,12 +44,18 @@ export const GET = async (req: Request) => {
             eq(scratchpadTemplates.isBuiltin, true),
             eq(scratchpadTemplates.userId, user.id),
           ),
-          orderBy: [desc(scratchpadTemplates.isBuiltin), desc(scratchpadTemplates.createdAt)],
+          orderBy: [
+            desc(scratchpadTemplates.isBuiltin),
+            desc(scratchpadTemplates.createdAt),
+          ],
         });
       }
     } else {
       templates = await db.query.scratchpadTemplates.findMany({
-        orderBy: [desc(scratchpadTemplates.isBuiltin), desc(scratchpadTemplates.createdAt)],
+        orderBy: [
+          desc(scratchpadTemplates.isBuiltin),
+          desc(scratchpadTemplates.createdAt),
+        ],
       });
     }
 

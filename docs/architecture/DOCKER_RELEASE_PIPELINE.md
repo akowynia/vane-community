@@ -60,14 +60,14 @@ graph TD
 
 ## 4. Tagging Convention Matrix
 
-| Source Event / Ref | Docker Hub Tags Published (Full) | Docker Hub Tags Published (Slim) | Updates `latest`? |
-| :--- | :--- | :--- | :--- |
-| `push` to `master` | `latest`, `main` | `slim-latest` | Yes |
-| `push` to `dev` | `beta`, `dev`, `full-beta` | `slim-beta`, `slim-dev` | No |
-| `push` to `canary` | `canary` | `slim-canary` | No |
-| Release / Tag `v1.2.0` | `1.2.0`, `v1.2.0`, `full-1.2.0`, `full-v1.2.0`, `latest`, `main` | `slim-1.2.0`, `slim-v1.2.0`, `slim-latest` | Yes (if stable) |
-| Prerelease `v1.2.0-rc1` | `1.2.0-rc1`, `v1.2.0-rc1`, `full-1.2.0-rc1` | `slim-1.2.0-rc1`, `slim-v1.2.0-rc1` | No |
-| Manual Dispatch (`v1.0.0`) | `1.0.0`, `v1.0.0`, `full-1.0.0`, `full-v1.0.0` | `slim-1.0.0`, `slim-v1.0.0` | Configurable (Default: No) |
+| Source Event / Ref         | Docker Hub Tags Published (Full)                                 | Docker Hub Tags Published (Slim)           | Updates `latest`?          |
+| :------------------------- | :--------------------------------------------------------------- | :----------------------------------------- | :------------------------- |
+| `push` to `master`         | `latest`, `main`                                                 | `slim-latest`                              | Yes                        |
+| `push` to `dev`            | `beta`, `dev`, `full-beta`                                       | `slim-beta`, `slim-dev`                    | No                         |
+| `push` to `canary`         | `canary`                                                         | `slim-canary`                              | No                         |
+| Release / Tag `v1.2.0`     | `1.2.0`, `v1.2.0`, `full-1.2.0`, `full-v1.2.0`, `latest`, `main` | `slim-1.2.0`, `slim-v1.2.0`, `slim-latest` | Yes (if stable)            |
+| Prerelease `v1.2.0-rc1`    | `1.2.0-rc1`, `v1.2.0-rc1`, `full-1.2.0-rc1`                      | `slim-1.2.0-rc1`, `slim-v1.2.0-rc1`        | No                         |
+| Manual Dispatch (`v1.0.0`) | `1.0.0`, `v1.0.0`, `full-1.0.0`, `full-v1.0.0`                   | `slim-1.0.0`, `slim-v1.0.0`                | Configurable (Default: No) |
 
 ---
 
@@ -82,4 +82,3 @@ To build or backfill any specific older or newer version:
    - **`release_version`**: (Optional) Specify a custom Docker tag if different from the Git ref.
    - **`publish_latest`**: Leave unchecked when building historical versions; check only when intentionally setting the primary `latest` pointer.
 4. Execute the workflow to compile and deploy the target images.
-

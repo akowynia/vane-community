@@ -122,16 +122,21 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
             .map((s, i) => {
               const url = s?.metadata?.url || '';
               const sourceTitle =
-                s?.metadata?.title || s?.metadata?.fileName || `Source [${i + 1}]`;
+                s?.metadata?.title ||
+                s?.metadata?.fileName ||
+                `Source [${i + 1}]`;
               const snippet = s?.pageContent || s?.metadata?.snippet || '';
               let line = `[${i + 1}] [${sourceTitle}](${url || '#'})`;
-              if (snippet) line += `\n> ${snippet.slice(0, 200).replace(/\n/g, ' ')}`;
+              if (snippet)
+                line += `\n> ${snippet.slice(0, 200).replace(/\n/g, ' ')}`;
               return line;
             })
             .join('\n\n');
       }
       await navigator.clipboard.writeText(finalContent);
-      toast.success(t('scratchpad.copiedSuccess') || 'Copied content to clipboard!');
+      toast.success(
+        t('scratchpad.copiedSuccess') || 'Copied content to clipboard!',
+      );
       onClose();
     } catch {
       toast.error(t('scratchpad.copyError') || 'Failed to copy to clipboard.');
@@ -157,17 +162,22 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
             .map((s, i) => {
               const url = s?.metadata?.url || '';
               const sourceTitle =
-                s?.metadata?.title || s?.metadata?.fileName || `Source [${i + 1}]`;
+                s?.metadata?.title ||
+                s?.metadata?.fileName ||
+                `Source [${i + 1}]`;
               const snippet = s?.pageContent || s?.metadata?.snippet || '';
               let line = `[${i + 1}] [${sourceTitle}](${url || '#'})`;
-              if (snippet) line += `\n> ${snippet.slice(0, 200).replace(/\n/g, ' ')}`;
+              if (snippet)
+                line += `\n> ${snippet.slice(0, 200).replace(/\n/g, ' ')}`;
               return line;
             })
             .join('\n\n');
       }
       const rangeSuffix = batchRange !== 'all' ? `_part_${batchRange}` : '';
       const filename = `${(title || 'note').toLowerCase().replace(/[^a-z0-9а-яążśźęćńółüöä-]/gi, '_')}${rangeSuffix}.md`;
-      const blob = new Blob([finalContent], { type: 'text/markdown;charset=utf-8' });
+      const blob = new Blob([finalContent], {
+        type: 'text/markdown;charset=utf-8',
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -176,7 +186,9 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success(t('scratchpad.downloadMarkdownSuccess') || 'Markdown file downloaded.');
+      toast.success(
+        t('scratchpad.downloadMarkdownSuccess') || 'Markdown file downloaded.',
+      );
       onClose();
     } catch (err: any) {
       toast.error(err?.message || 'Failed to download Markdown file.');
@@ -205,7 +217,9 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
             .map((s, i) => {
               const url = s?.metadata?.url || '';
               const sourceTitle =
-                s?.metadata?.title || s?.metadata?.fileName || `Source [${i + 1}]`;
+                s?.metadata?.title ||
+                s?.metadata?.fileName ||
+                `Source [${i + 1}]`;
               return `[${i + 1}] ${sourceTitle} ${url ? `(${url})` : ''}`;
             })
             .join('\n');
@@ -221,7 +235,9 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success(t('scratchpad.downloadTxtSuccess') || 'Text file downloaded.');
+      toast.success(
+        t('scratchpad.downloadTxtSuccess') || 'Text file downloaded.',
+      );
       onClose();
     } catch (err: any) {
       toast.error(err?.message || 'Failed to download text file.');
@@ -238,12 +254,14 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
       const targetContent = getSelectedContent();
       const rangeSuffix = batchRange !== 'all' ? ` (Part ${batchRange})` : '';
       const fullHtml = await buildNotePrintDocumentHtml({
-        title: (title || t('scratchpad.untitled') || 'Untitled Note') + rangeSuffix,
+        title:
+          (title || t('scratchpad.untitled') || 'Untitled Note') + rangeSuffix,
         content: targetContent,
         sources,
         includeSources,
         locale,
-        sourcesHeading: t('scratchpad.sourcesHeading') || 'Sources and References',
+        sourcesHeading:
+          t('scratchpad.sourcesHeading') || 'Sources and References',
         untitledText: t('scratchpad.untitled') || 'Untitled Note',
         metaSubtitle: `Vane Scratchpad • ${title || t('scratchpad.untitled') || 'Untitled Note'}`,
         pdfStyle: getPdfExportStyle(),
@@ -253,11 +271,16 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
       const fileRangeSuffix = batchRange !== 'all' ? `_part_${batchRange}` : '';
       const filename = `${(title || 'note').toLowerCase().replace(/[^a-z0-9а-яążśźęćńółüöä-]/gi, '_')}${fileRangeSuffix}.html`;
       downloadPrintDocumentHtml(fullHtml, filename);
-      toast.success(t('scratchpad.downloadHtmlSuccess') || 'HTML report downloaded successfully.');
+      toast.success(
+        t('scratchpad.downloadHtmlSuccess') ||
+          'HTML report downloaded successfully.',
+      );
       onClose();
     } catch (err: any) {
       console.error('Failed to prepare HTML report:', err);
-      toast.error(t('scratchpad.htmlExportError') || 'Failed to generate HTML report.');
+      toast.error(
+        t('scratchpad.htmlExportError') || 'Failed to generate HTML report.',
+      );
     } finally {
       setIsExporting(false);
       setActiveAction(null);
@@ -272,12 +295,14 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
       const targetContent = getSelectedContent();
       const rangeSuffix = batchRange !== 'all' ? ` (Part ${batchRange})` : '';
       const fullHtml = await buildNotePrintDocumentHtml({
-        title: (title || t('scratchpad.untitled') || 'Untitled Note') + rangeSuffix,
+        title:
+          (title || t('scratchpad.untitled') || 'Untitled Note') + rangeSuffix,
         content: targetContent,
         sources,
         includeSources,
         locale,
-        sourcesHeading: t('scratchpad.sourcesHeading') || 'Sources and References',
+        sourcesHeading:
+          t('scratchpad.sourcesHeading') || 'Sources and References',
         untitledText: t('scratchpad.untitled') || 'Untitled Note',
         metaSubtitle: `Vane Scratchpad • ${title || t('scratchpad.untitled') || 'Untitled Note'}`,
         pdfStyle: getPdfExportStyle(),
@@ -289,11 +314,17 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
         toast.success(t('scratchpad.printInitiated') || 'Print dialog opened.');
         onClose();
       } else {
-        toast.error(t('scratchpad.printError') || 'Failed to prepare the document for printing.');
+        toast.error(
+          t('scratchpad.printError') ||
+            'Failed to prepare the document for printing.',
+        );
       }
     } catch (err) {
       console.error('Failed to prepare document for printing:', err);
-      toast.error(t('scratchpad.printError') || 'Failed to prepare the document for printing.');
+      toast.error(
+        t('scratchpad.printError') ||
+          'Failed to prepare the document for printing.',
+      );
     } finally {
       setIsExporting(false);
       setActiveAction(null);
@@ -302,7 +333,11 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
 
   return (
     <Transition show={isOpen} as={React.Fragment}>
-      <Dialog as="div" className="relative z-50" onClose={isExporting ? () => {} : onClose}>
+      <Dialog
+        as="div"
+        className="relative z-50"
+        onClose={isExporting ? () => {} : onClose}
+      >
         <TransitionChild
           as={React.Fragment}
           enter="ease-out duration-200"
@@ -332,7 +367,10 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
                     <Download className="w-5 h-5" />
                   </div>
                   <div>
-                    <DialogTitle as="h3" className="text-base font-semibold text-stone-900 dark:text-stone-100">
+                    <DialogTitle
+                      as="h3"
+                      className="text-base font-semibold text-stone-900 dark:text-stone-100"
+                    >
                       {t('scratchpad.exportNote') || 'Export note'}
                     </DialogTitle>
                     <p className="text-xs text-stone-500 truncate max-w-[240px]">
@@ -356,11 +394,15 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
                   <div className="flex items-center space-x-2 text-xs font-semibold text-stone-900 dark:text-stone-100">
                     <Layers className="w-4 h-4 text-[#b8864d]" />
                     <span>
-                      {t('scratchpad.largeDocNotice') || 'Large Research Document'} ({documentSections.length} {t('scratchpad.sectionsCount') || 'sections'})
+                      {t('scratchpad.largeDocNotice') ||
+                        'Large Research Document'}{' '}
+                      ({documentSections.length}{' '}
+                      {t('scratchpad.sectionsCount') || 'sections'})
                     </span>
                   </div>
                   <p className="text-[11px] text-stone-600 dark:text-stone-400">
-                    {t('scratchpad.largeDocNoticeDesc') || 'To prevent browser print dialog lag on large datasets, you can export all or select specific section ranges:'}
+                    {t('scratchpad.largeDocNoticeDesc') ||
+                      'To prevent browser print dialog lag on large datasets, you can export all or select specific section ranges:'}
                   </p>
                   <select
                     value={batchRange}
@@ -369,19 +411,24 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
                     className="w-full px-2.5 py-1.5 rounded-lg bg-light-primary dark:bg-[#1a1511] border border-light-300 dark:border-[#382b20] text-xs font-medium text-stone-800 dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                   >
                     <option value="all">
-                      {t('scratchpad.exportAllSections') || 'All Sections'} ({documentSections.length} {t('scratchpad.itemsCount') || 'items'})
+                      {t('scratchpad.exportAllSections') || 'All Sections'} (
+                      {documentSections.length}{' '}
+                      {t('scratchpad.itemsCount') || 'items'})
                     </option>
                     <option value="1-50">
-                      {t('scratchpad.exportRangePart1') || 'Part 1: Sections 1 - 50'}
+                      {t('scratchpad.exportRangePart1') ||
+                        'Part 1: Sections 1 - 50'}
                     </option>
                     {documentSections.length > 50 && (
                       <option value="51-100">
-                        {t('scratchpad.exportRangePart2') || 'Part 2: Sections 51 - 100'}
+                        {t('scratchpad.exportRangePart2') ||
+                          'Part 2: Sections 51 - 100'}
                       </option>
                     )}
                     {documentSections.length > 100 && (
                       <option value={`101-${documentSections.length}`}>
-                        {t('scratchpad.exportRangePart3') || `Part 3: Sections 101 - ${documentSections.length}`}
+                        {t('scratchpad.exportRangePart3') ||
+                          `Part 3: Sections 101 - ${documentSections.length}`}
                       </option>
                     )}
                   </select>
@@ -394,12 +441,15 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
                   <BookOpen className="w-4 h-4 text-[#b8864d] shrink-0" />
                   <div>
                     <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block">
-                      {t('scratchpad.includeSourcesOption') || 'Include sources and citations'}
+                      {t('scratchpad.includeSourcesOption') ||
+                        'Include sources and citations'}
                     </span>
                     <span className="text-[11px] text-stone-500 block leading-tight">
                       {includeSources
-                        ? (t('scratchpad.includeSourcesOptionDesc') || 'Numeric citations in text and references section at the end')
-                        : (t('scratchpad.excludeSourcesOptionDesc') || 'Clean text without [number] tags and without sources list')}
+                        ? t('scratchpad.includeSourcesOptionDesc') ||
+                          'Numeric citations in text and references section at the end'
+                        : t('scratchpad.excludeSourcesOptionDesc') ||
+                          'Clean text without [number] tags and without sources list'}
                     </span>
                   </div>
                 </div>
@@ -408,7 +458,9 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
                   disabled={isExporting}
                   onClick={() => setIncludeSources(!includeSources)}
                   className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-                    includeSources ? 'bg-[#b8864d]' : 'bg-stone-300 dark:bg-stone-700'
+                    includeSources
+                      ? 'bg-[#b8864d]'
+                      : 'bg-stone-300 dark:bg-stone-700'
                   }`}
                 >
                   <span
@@ -440,8 +492,10 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
                       </span>
                       <span className="text-[11px] text-stone-500">
                         {isExporting && activeAction === 'print'
-                          ? (t('scratchpad.preparingPrint') || 'Preparing document for printing...')
-                          : (t('scratchpad.printPdfDesc') || 'Open browser print window')}
+                          ? t('scratchpad.preparingPrint') ||
+                            'Preparing document for printing...'
+                          : t('scratchpad.printPdfDesc') ||
+                            'Open browser print window'}
                       </span>
                     </div>
                   </div>
@@ -462,12 +516,15 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
                     )}
                     <div>
                       <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block">
-                        {t('scratchpad.downloadHtml') || 'Download HTML Report (.html)'}
+                        {t('scratchpad.downloadHtml') ||
+                          'Download HTML Report (.html)'}
                       </span>
                       <span className="text-[11px] text-stone-500">
                         {isExporting && activeAction === 'html'
-                          ? (t('scratchpad.generatingReport') || 'Generating formatted report...')
-                          : (t('scratchpad.downloadHtmlDesc') || 'Standalone styled HTML file, ideal for large reports')}
+                          ? t('scratchpad.generatingReport') ||
+                            'Generating formatted report...'
+                          : t('scratchpad.downloadHtmlDesc') ||
+                            'Standalone styled HTML file, ideal for large reports'}
                       </span>
                     </div>
                   </div>
@@ -488,10 +545,12 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
                     )}
                     <div>
                       <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block">
-                        {t('scratchpad.exportMarkdown') || 'Download Markdown (.md)'}
+                        {t('scratchpad.exportMarkdown') ||
+                          'Download Markdown (.md)'}
                       </span>
                       <span className="text-[11px] text-stone-500">
-                        {t('scratchpad.exportMarkdownDesc') || 'Raw Markdown file with formatting'}
+                        {t('scratchpad.exportMarkdownDesc') ||
+                          'Raw Markdown file with formatting'}
                       </span>
                     </div>
                   </div>
@@ -515,7 +574,8 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
                         {t('scratchpad.exportTxt') || 'Download Text (.txt)'}
                       </span>
                       <span className="text-[11px] text-stone-500">
-                        {t('scratchpad.exportTxtDesc') || 'Plain text without Markdown syntax'}
+                        {t('scratchpad.exportTxtDesc') ||
+                          'Plain text without Markdown syntax'}
                       </span>
                     </div>
                   </div>
@@ -539,7 +599,8 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
                         {t('scratchpad.copyMarkdown') || 'Copy Markdown'}
                       </span>
                       <span className="text-[11px] text-stone-500">
-                        {t('scratchpad.copyMarkdownDesc') || 'Copy full Markdown content to clipboard'}
+                        {t('scratchpad.copyMarkdownDesc') ||
+                          'Copy full Markdown content to clipboard'}
                       </span>
                     </div>
                   </div>
@@ -554,4 +615,3 @@ const ScratchpadExportDialog: React.FC<ScratchpadExportDialogProps> = ({
 };
 
 export default ScratchpadExportDialog;
-

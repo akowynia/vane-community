@@ -204,7 +204,10 @@ const formatLatency = (ms: number): string => {
   return ms + 'ms';
 };
 
-const getPaginationPageNumbers = (current: number, total: number): (number | string)[] => {
+const getPaginationPageNumbers = (
+  current: number,
+  total: number,
+): (number | string)[] => {
   if (total <= 7) {
     return Array.from({ length: total }, (_, i) => i + 1);
   }
@@ -222,13 +225,16 @@ const Page = () => {
   const [data, setData] = useState<StatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [timeframe, setTimeframe] = useState<'24h' | '7d' | '30d' | 'all'>('7d');
+  const [timeframe, setTimeframe] = useState<'24h' | '7d' | '30d' | 'all'>(
+    '7d',
+  );
   const [sourceFilter, setSourceFilter] = useState<'all' | 'ui' | 'api'>('all');
   const [selectedModelFilter, setSelectedModelFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedLog, setSelectedLog] = useState<RequestLogItem | null>(null);
   const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
-  const [hoveredDataPoint, setHoveredDataPoint] = useState<TimeSeriesPoint | null>(null);
+  const [hoveredDataPoint, setHoveredDataPoint] =
+    useState<TimeSeriesPoint | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(15);
@@ -309,9 +315,12 @@ const Page = () => {
         const queryMatch = log.query?.toLowerCase().includes(q);
         const modelMatch = log.modelKey.toLowerCase().includes(q);
         const stepMatch = log.step.toLowerCase().includes(q);
-        const keyMatch = log.keyName?.toLowerCase().includes(q) || log.keyPrefix?.toLowerCase().includes(q);
+        const keyMatch =
+          log.keyName?.toLowerCase().includes(q) ||
+          log.keyPrefix?.toLowerCase().includes(q);
         const userMatch = log.username?.toLowerCase().includes(q);
-        if (!queryMatch && !modelMatch && !stepMatch && !keyMatch && !userMatch) return false;
+        if (!queryMatch && !modelMatch && !stepMatch && !keyMatch && !userMatch)
+          return false;
       }
       return true;
     });
@@ -329,7 +338,8 @@ const Page = () => {
     return filteredLogs.slice(start, start + pageSize);
   }, [filteredLogs, safeCurrentPage, pageSize]);
 
-  const startItem = filteredLogs.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1;
+  const startItem =
+    filteredLogs.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1;
   const endItem = Math.min(safeCurrentPage * pageSize, filteredLogs.length);
 
   const maxTimelineTokens = useMemo(() => {
@@ -471,7 +481,10 @@ const Page = () => {
               className="p-2 rounded-xl border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-dark-secondary hover:opacity-80 transition text-black/70 dark:text-white/70"
               title="Refresh data"
             >
-              <RefreshCw size={17} className={cn(isRefreshing && 'animate-spin')} />
+              <RefreshCw
+                size={17}
+                className={cn(isRefreshing && 'animate-spin')}
+              />
             </button>
 
             {/* Export JSON button */}
@@ -510,7 +523,9 @@ const Page = () => {
           <div className="flex items-center justify-center w-16 h-16 rounded-3xl border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-dark-secondary mb-3">
             <BarChart3 className="text-black/50 dark:text-white/50" size={32} />
           </div>
-          <h3 className="text-lg font-medium">{t('statistics.noTelemetryData')}</h3>
+          <h3 className="text-lg font-medium">
+            {t('statistics.noTelemetryData')}
+          </h3>
           <p className="text-sm text-black/60 dark:text-white/60 max-w-md mt-1">
             {t('statistics.noTelemetryDesc')}
           </p>
@@ -583,8 +598,16 @@ const Page = () => {
                 </span>
               </div>
               <div className="mt-3 flex items-center justify-between text-[11px] text-black/60 dark:text-white/60 border-t border-light-200/50 dark:border-dark-200/50 pt-2">
-                <span>{t('statistics.avgTtft')}: <strong>{formatLatency(data.kpi.avgTtftMs)}</strong></span>
-                <span>{t('statistics.speed')}: <strong>{data.kpi.avgTokensPerSecond} {t('statistics.tokensPerSec')}</strong></span>
+                <span>
+                  {t('statistics.avgTtft')}:{' '}
+                  <strong>{formatLatency(data.kpi.avgTtftMs)}</strong>
+                </span>
+                <span>
+                  {t('statistics.speed')}:{' '}
+                  <strong>
+                    {data.kpi.avgTokensPerSecond} {t('statistics.tokensPerSec')}
+                  </strong>
+                </span>
               </div>
             </div>
 
@@ -611,7 +634,9 @@ const Page = () => {
                   <CheckCircle2 size={13} />
                   {data.kpi.successRate}% {t('statistics.successRate')}
                 </span>
-                <span>{t('statistics.errors')}: {data.kpi.errorCount}</span>
+                <span>
+                  {t('statistics.errors')}: {data.kpi.errorCount}
+                </span>
               </div>
             </div>
 
@@ -626,16 +651,27 @@ const Page = () => {
                 </div>
               </div>
               <div className="mt-2 flex flex-col">
-                <span className="text-xl font-semibold tracking-tight truncate" title={data.kpi.topModel}>
+                <span
+                  className="text-xl font-semibold tracking-tight truncate"
+                  title={data.kpi.topModel}
+                >
                   {data.kpi.topModel}
                 </span>
                 <span className="text-xs text-black/50 dark:text-white/50">
-                  {t('statistics.providers')}: {data.kpi.topProviderName || data.kpi.topProvider}
+                  {t('statistics.providers')}:{' '}
+                  {data.kpi.topProviderName || data.kpi.topProvider}
                 </span>
               </div>
               <div className="mt-3 flex items-center justify-between text-[11px] text-black/60 dark:text-white/60 border-t border-light-200/50 dark:border-dark-200/50 pt-2">
-                <span>{t('statistics.activeModels')}: <strong>{data.kpi.activeModelsCount}</strong></span>
-                <span>{t('statistics.speedTokSec', { speed: data.kpi.avgTokensPerRequest })}</span>
+                <span>
+                  {t('statistics.activeModels')}:{' '}
+                  <strong>{data.kpi.activeModelsCount}</strong>
+                </span>
+                <span>
+                  {t('statistics.speedTokSec', {
+                    speed: data.kpi.avgTokensPerRequest,
+                  })}
+                </span>
               </div>
             </div>
           </div>
@@ -644,26 +680,43 @@ const Page = () => {
           <div className="p-5 rounded-2xl border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-dark-secondary">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <div>
-                <h3 className="text-base font-semibold">{t('statistics.tokenConsumptionOverTime')}</h3>
+                <h3 className="text-base font-semibold">
+                  {t('statistics.tokenConsumptionOverTime')}
+                </h3>
                 <p className="text-xs text-black/60 dark:text-white/60">
-                  {t('statistics.tokenConsumptionDesc', { interval: timeframe === '24h' ? t('common.hour') : t('common.day') })}
+                  {t('statistics.tokenConsumptionDesc', {
+                    interval:
+                      timeframe === '24h' ? t('common.hour') : t('common.day'),
+                  })}
                 </p>
               </div>
 
               {hoveredDataPoint && (
                 <div className="flex items-center gap-3 text-xs bg-light-primary dark:bg-dark-primary px-3 py-1.5 rounded-xl border border-light-200 dark:border-dark-200">
                   <span className="font-medium">{hoveredDataPoint.label}:</span>
-                  <span className="text-[#b8864d] font-semibold">{formatNumber(hoveredDataPoint.totalTokens)} tokens</span>
-                  <span className="text-black/60 dark:text-white/60">({hoveredDataPoint.requests} {t('statistics.queries')})</span>
-                  <span className="text-amber-500">{formatLatency(hoveredDataPoint.avgDurationMs)}</span>
+                  <span className="text-[#b8864d] font-semibold">
+                    {formatNumber(hoveredDataPoint.totalTokens)} tokens
+                  </span>
+                  <span className="text-black/60 dark:text-white/60">
+                    ({hoveredDataPoint.requests} {t('statistics.queries')})
+                  </span>
+                  <span className="text-amber-500">
+                    {formatLatency(hoveredDataPoint.avgDurationMs)}
+                  </span>
                 </div>
               )}
             </div>
 
             <div className="h-44 w-full flex items-end gap-1 sm:gap-2 pt-6 pb-2">
               {data.timeSeries.map((point, index) => {
-                const heightPercent = Math.max(8, (point.totalTokens / maxTimelineTokens) * 100);
-                const promptPercent = point.totalTokens > 0 ? (point.promptTokens / point.totalTokens) * 100 : 50;
+                const heightPercent = Math.max(
+                  8,
+                  (point.totalTokens / maxTimelineTokens) * 100,
+                );
+                const promptPercent =
+                  point.totalTokens > 0
+                    ? (point.promptTokens / point.totalTokens) * 100
+                    : 50;
 
                 return (
                   <div
@@ -720,7 +773,8 @@ const Page = () => {
                     </h3>
                   </div>
                   <span className="text-xs text-black/50 dark:text-white/50">
-                    {data.userBreakdown?.length || 0} {t('accessControl.tabUsers') || 'Users'}
+                    {data.userBreakdown?.length || 0}{' '}
+                    {t('accessControl.tabUsers') || 'Users'}
                   </span>
                 </div>
 
@@ -732,24 +786,28 @@ const Page = () => {
                           <span className="font-medium text-black dark:text-white">
                             {item.displayName || item.username}
                           </span>
-                          {item.displayName && item.username !== item.displayName && (
-                            <span className="text-[10px] text-black/50 dark:text-white/50">
-                              (@{item.username})
-                            </span>
-                          )}
+                          {item.displayName &&
+                            item.username !== item.displayName && (
+                              <span className="text-[10px] text-black/50 dark:text-white/50">
+                                (@{item.username})
+                              </span>
+                            )}
                         </div>
                         <div className="flex items-center gap-3">
                           <span className="text-black/60 dark:text-white/60">
                             {item.requests} {t('statistics.queries')}
                           </span>
                           <span className="font-semibold text-blue-500">
-                            {formatNumber(item.totalTokens)} ({item.percentage}%)
+                            {formatNumber(item.totalTokens)} ({item.percentage}
+                            %)
                           </span>
                         </div>
                       </div>
                       <div className="h-2 w-full bg-light-200 dark:bg-dark-200 rounded-full overflow-hidden">
                         <div
-                          style={{ width: `${(item.totalTokens / maxUserTokens) * 100}%` }}
+                          style={{
+                            width: `${(item.totalTokens / maxUserTokens) * 100}%`,
+                          }}
                           className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full"
                         />
                       </div>
@@ -777,7 +835,8 @@ const Page = () => {
                     </h3>
                   </div>
                   <span className="text-xs text-black/50 dark:text-white/50">
-                    {data.apiKeyBreakdown?.length || 0} {t('apiAccess.tabKeys') || 'Keys'}
+                    {data.apiKeyBreakdown?.length || 0}{' '}
+                    {t('apiAccess.tabKeys') || 'Keys'}
                   </span>
                 </div>
 
@@ -798,21 +857,26 @@ const Page = () => {
                             {item.requests} {t('statistics.queries')}
                           </span>
                           <span className="font-semibold text-[#b8864d]">
-                            {formatNumber(item.totalTokens)} ({item.percentage}%)
+                            {formatNumber(item.totalTokens)} ({item.percentage}
+                            %)
                           </span>
                         </div>
                       </div>
                       <div className="h-2 w-full bg-light-200 dark:bg-dark-200 rounded-full overflow-hidden">
                         <div
-                          style={{ width: `${(item.totalTokens / maxApiKeyTokens) * 100}%` }}
+                          style={{
+                            width: `${(item.totalTokens / maxApiKeyTokens) * 100}%`,
+                          }}
                           className="h-full bg-gradient-to-r from-[#b8864d] to-amber-500 rounded-full"
                         />
                       </div>
                     </div>
                   ))}
-                  {(!data.apiKeyBreakdown || data.apiKeyBreakdown.length === 0) && (
+                  {(!data.apiKeyBreakdown ||
+                    data.apiKeyBreakdown.length === 0) && (
                     <p className="text-xs text-black/50 dark:text-white/50 py-4 text-center">
-                      {t('statistics.noApiUsageYet') || 'No API key requests recorded in the selected period.'}
+                      {t('statistics.noApiUsageYet') ||
+                        'No API key requests recorded in the selected period.'}
                     </p>
                   )}
                 </div>
@@ -826,7 +890,9 @@ const Page = () => {
             <div className="p-5 rounded-2xl border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-dark-secondary flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-base font-semibold">{t('statistics.modelUsageDistribution')}</h3>
+                  <h3 className="text-base font-semibold">
+                    {t('statistics.modelUsageDistribution')}
+                  </h3>
                   <span className="text-xs text-black/50 dark:text-white/50">
                     {data.modelBreakdown.length} {t('statistics.model')}
                   </span>
@@ -849,13 +915,16 @@ const Page = () => {
                             {item.requests} {t('statistics.queries')}
                           </span>
                           <span className="font-semibold text-[#b8864d]">
-                            {formatNumber(item.totalTokens)} ({item.percentage}%)
+                            {formatNumber(item.totalTokens)} ({item.percentage}
+                            %)
                           </span>
                         </div>
                       </div>
                       <div className="h-2 w-full bg-light-200 dark:bg-dark-200 rounded-full overflow-hidden">
                         <div
-                          style={{ width: `${(item.totalTokens / maxModelTokens) * 100}%` }}
+                          style={{
+                            width: `${(item.totalTokens / maxModelTokens) * 100}%`,
+                          }}
                           className="h-full bg-gradient-to-r from-purple-500 to-[#b8864d] rounded-full"
                         />
                       </div>
@@ -865,10 +934,14 @@ const Page = () => {
               </div>
 
               <div className="mt-6 pt-3 border-t border-light-200/50 dark:border-dark-200/50 flex flex-wrap items-center gap-3 text-xs text-black/60 dark:text-white/60">
-                <span className="font-medium">{t('statistics.providers')}:</span>
+                <span className="font-medium">
+                  {t('statistics.providers')}:
+                </span>
                 {data.providerBreakdown.map((p, i) => (
                   <span key={i} className="inline-flex items-center gap-1">
-                    <span className="font-semibold text-black dark:text-white">{p.providerName || p.providerId}</span>
+                    <span className="font-semibold text-black dark:text-white">
+                      {p.providerName || p.providerId}
+                    </span>
                     <span>({p.percentage}%)</span>
                   </span>
                 ))}
@@ -878,8 +951,12 @@ const Page = () => {
             {/* Latency Comparison by Model */}
             <div className="p-5 rounded-2xl border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-dark-secondary">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-base font-semibold">{t('statistics.averageModelLatency')}</h3>
-                <span className="text-xs text-black/50 dark:text-white/50">{t('statistics.duration')}</span>
+                <h3 className="text-base font-semibold">
+                  {t('statistics.averageModelLatency')}
+                </h3>
+                <span className="text-xs text-black/50 dark:text-white/50">
+                  {t('statistics.duration')}
+                </span>
               </div>
               <div className="flex flex-col gap-4 mt-2">
                 {data.modelBreakdown.map((item, idx) => (
@@ -918,10 +995,17 @@ const Page = () => {
                 </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   {data.stepBreakdown.map((step, i) => (
-                    <div key={i} className="p-2.5 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50">
-                      <span className="font-medium capitalize text-black dark:text-white">{step.step}</span>
+                    <div
+                      key={i}
+                      className="p-2.5 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50"
+                    >
+                      <span className="font-medium capitalize text-black dark:text-white">
+                        {step.step}
+                      </span>
                       <div className="flex justify-between text-[11px] text-black/50 dark:text-white/50 mt-1">
-                        <span>{step.requests} {t('statistics.queries')}</span>
+                        <span>
+                          {step.requests} {t('statistics.queries')}
+                        </span>
                         <span>{formatLatency(step.avgDurationMs)}</span>
                       </div>
                     </div>
@@ -941,16 +1025,19 @@ const Page = () => {
                   </div>
                   <div>
                     <h3 className="text-base font-semibold">
-                      {t('statistics.scraperTelemetryTitle') || 'Web Scraper & Extraction Health'}
+                      {t('statistics.scraperTelemetryTitle') ||
+                        'Web Scraper & Extraction Health'}
                     </h3>
                     <p className="text-xs text-black/60 dark:text-white/60">
-                      {t('statistics.scraperTelemetryDesc') || 'Domain-level extraction success rates, latency, and failure diagnostic breakdown'}
+                      {t('statistics.scraperTelemetryDesc') ||
+                        'Domain-level extraction success rates, latency, and failure diagnostic breakdown'}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 text-xs">
                   <span className="px-2.5 py-1 rounded-lg bg-light-primary dark:bg-dark-primary border border-light-200 dark:border-dark-200">
-                    {t('statistics.totalScrapes') || 'Total Scrapes'}: <strong>{data.scraperStats.totalScrapes}</strong>
+                    {t('statistics.totalScrapes') || 'Total Scrapes'}:{' '}
+                    <strong>{data.scraperStats.totalScrapes}</strong>
                   </span>
                   <span
                     className={cn(
@@ -960,7 +1047,10 @@ const Page = () => {
                         : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30',
                     )}
                   >
-                    {data.scraperStats.successRate}% {t('statistics.successRate') || 'Success'} ({data.scraperStats.errorCount} {t('statistics.errors') || 'errors'})
+                    {data.scraperStats.successRate}%{' '}
+                    {t('statistics.successRate') || 'Success'} (
+                    {data.scraperStats.errorCount}{' '}
+                    {t('statistics.errors') || 'errors'})
                   </span>
                 </div>
               </div>
@@ -973,7 +1063,10 @@ const Page = () => {
                     className="p-3 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50 flex flex-col justify-between gap-2"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-xs text-black dark:text-white truncate max-w-[180px]" title={item.domain}>
+                      <span
+                        className="font-semibold text-xs text-black dark:text-white truncate max-w-[180px]"
+                        title={item.domain}
+                      >
                         {item.domain}
                       </span>
                       <span
@@ -984,22 +1077,27 @@ const Page = () => {
                             : 'bg-red-500/10 text-red-500',
                         )}
                       >
-                        {item.errors === 0 ? '100% OK' : `${item.errorRate}% ERR`}
+                        {item.errors === 0
+                          ? '100% OK'
+                          : `${item.errorRate}% ERR`}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] text-black/60 dark:text-white/60">
                       <span>
-                        {item.total} {item.total === 1 ? 'req' : 'reqs'} ({item.success} ok / {item.errors} err)
+                        {item.total} {item.total === 1 ? 'req' : 'reqs'} (
+                        {item.success} ok / {item.errors} err)
                       </span>
                       <span>{formatLatency(item.avgDurationMs)}</span>
                     </div>
 
-                    {item.errors > 0 && Object.keys(item.errorReasons).length > 0 && (
-                      <div className="text-[10px] text-red-500/90 truncate border-t border-light-200/40 dark:border-dark-200/40 pt-1">
-                        {Object.entries(item.errorReasons)[0][0]}: {Object.entries(item.errorReasons)[0][1]}x
-                      </div>
-                    )}
+                    {item.errors > 0 &&
+                      Object.keys(item.errorReasons).length > 0 && (
+                        <div className="text-[10px] text-red-500/90 truncate border-t border-light-200/40 dark:border-dark-200/40 pt-1">
+                          {Object.entries(item.errorReasons)[0][0]}:{' '}
+                          {Object.entries(item.errorReasons)[0][1]}x
+                        </div>
+                      )}
                   </div>
                 ))}
               </div>
@@ -1010,7 +1108,9 @@ const Page = () => {
           <div className="p-5 rounded-2xl border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-dark-secondary">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
-                <h3 className="text-base font-semibold">{t('statistics.auditLog')}</h3>
+                <h3 className="text-base font-semibold">
+                  {t('statistics.auditLog')}
+                </h3>
                 <p className="text-xs text-black/60 dark:text-white/60">
                   {t('statistics.auditLogDesc')}
                 </p>
@@ -1019,7 +1119,10 @@ const Page = () => {
               {/* Search & Model filter */}
               <div className="flex items-center gap-2">
                 <div className="relative">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40 dark:text-white/40" />
+                  <Search
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40 dark:text-white/40"
+                  />
                   <input
                     type="text"
                     value={searchQuery}
@@ -1050,15 +1153,33 @@ const Page = () => {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-light-200/50 dark:border-dark-200/50 text-black/50 dark:text-white/50">
-                    <th className="py-2.5 px-3 font-medium">{t('statistics.time')}</th>
-                    <th className="py-2.5 px-3 font-medium">{t('statistics.source') || 'Source'}</th>
-                    <th className="py-2.5 px-3 font-medium">{t('statistics.queryStep')}</th>
-                    <th className="py-2.5 px-3 font-medium">{t('statistics.model')}</th>
-                    <th className="py-2.5 px-3 font-medium text-right">{t('statistics.promptOutput')}</th>
-                    <th className="py-2.5 px-3 font-medium text-right">{t('statistics.total')}</th>
-                    <th className="py-2.5 px-3 font-medium text-right">{t('statistics.duration')}</th>
-                    <th className="py-2.5 px-3 font-medium text-right">{t('statistics.speed')}</th>
-                    <th className="py-2.5 px-3 font-medium text-center">{t('statistics.status')}</th>
+                    <th className="py-2.5 px-3 font-medium">
+                      {t('statistics.time')}
+                    </th>
+                    <th className="py-2.5 px-3 font-medium">
+                      {t('statistics.source') || 'Source'}
+                    </th>
+                    <th className="py-2.5 px-3 font-medium">
+                      {t('statistics.queryStep')}
+                    </th>
+                    <th className="py-2.5 px-3 font-medium">
+                      {t('statistics.model')}
+                    </th>
+                    <th className="py-2.5 px-3 font-medium text-right">
+                      {t('statistics.promptOutput')}
+                    </th>
+                    <th className="py-2.5 px-3 font-medium text-right">
+                      {t('statistics.total')}
+                    </th>
+                    <th className="py-2.5 px-3 font-medium text-right">
+                      {t('statistics.duration')}
+                    </th>
+                    <th className="py-2.5 px-3 font-medium text-right">
+                      {t('statistics.speed')}
+                    </th>
+                    <th className="py-2.5 px-3 font-medium text-center">
+                      {t('statistics.status')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-200/30 dark:divide-dark-200/30">
@@ -1112,16 +1233,20 @@ const Page = () => {
                         {formatLatency(log.durationMs)}
                       </td>
                       <td className="py-2.5 px-3 text-right whitespace-nowrap text-black/60 dark:text-white/60">
-                        {log.tokensPerSecond ? `${log.tokensPerSecond} t/s` : '—'}
+                        {log.tokensPerSecond
+                          ? `${log.tokensPerSecond} t/s`
+                          : '—'}
                       </td>
                       <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         {log.status === 'success' ? (
                           <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 font-medium">
-                            <CheckCircle2 size={11} /> {t('statistics.statusOk')}
+                            <CheckCircle2 size={11} />{' '}
+                            {t('statistics.statusOk')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-500 font-medium">
-                            <AlertCircle size={11} /> {t('statistics.statusError')}
+                            <AlertCircle size={11} />{' '}
+                            {t('statistics.statusError')}
                           </span>
                         )}
                       </td>
@@ -1147,11 +1272,14 @@ const Page = () => {
                       from: startItem,
                       to: endItem,
                       total: filteredLogs.length,
-                    }) || `Showing ${startItem}–${endItem} of ${filteredLogs.length} entries`}
+                    }) ||
+                      `Showing ${startItem}–${endItem} of ${filteredLogs.length} entries`}
                   </span>
 
                   <div className="flex items-center gap-1.5 pl-2 sm:border-l border-light-200/60 dark:border-dark-200/60">
-                    <span className="text-[11px]">{t('statistics.rowsPerPage') || 'Rows per page:'}</span>
+                    <span className="text-[11px]">
+                      {t('statistics.rowsPerPage') || 'Rows per page:'}
+                    </span>
                     <select
                       value={pageSize}
                       onChange={(e) => setPageSize(Number(e.target.value))}
@@ -1178,7 +1306,7 @@ const Page = () => {
                         'p-1.5 rounded-lg border border-light-200 dark:border-dark-200 transition',
                         safeCurrentPage === 1
                           ? 'opacity-30 cursor-not-allowed text-black/40 dark:text-white/40'
-                          : 'hover:bg-light-200 dark:hover:bg-dark-200 text-black/80 dark:text-white/80'
+                          : 'hover:bg-light-200 dark:hover:bg-dark-200 text-black/80 dark:text-white/80',
                       )}
                     >
                       <ChevronsLeft size={14} />
@@ -1193,7 +1321,7 @@ const Page = () => {
                         'p-1.5 rounded-lg border border-light-200 dark:border-dark-200 transition',
                         safeCurrentPage === 1
                           ? 'opacity-30 cursor-not-allowed text-black/40 dark:text-white/40'
-                          : 'hover:bg-light-200 dark:hover:bg-dark-200 text-black/80 dark:text-white/80'
+                          : 'hover:bg-light-200 dark:hover:bg-dark-200 text-black/80 dark:text-white/80',
                       )}
                     >
                       <ChevronLeft size={14} />
@@ -1201,7 +1329,10 @@ const Page = () => {
 
                     {/* Page Number Pills */}
                     <div className="flex items-center gap-1 mx-1">
-                      {getPaginationPageNumbers(safeCurrentPage, totalPages).map((p, idx) =>
+                      {getPaginationPageNumbers(
+                        safeCurrentPage,
+                        totalPages,
+                      ).map((p, idx) =>
                         typeof p === 'number' ? (
                           <button
                             key={idx}
@@ -1210,29 +1341,34 @@ const Page = () => {
                               'min-w-[28px] h-7 px-2 text-xs font-medium rounded-lg transition',
                               safeCurrentPage === p
                                 ? 'bg-[#b8864d] text-white font-semibold shadow-sm'
-                                : 'border border-light-200 dark:border-dark-200 hover:bg-light-200 dark:hover:bg-dark-200 text-black/70 dark:text-white/70'
+                                : 'border border-light-200 dark:border-dark-200 hover:bg-light-200 dark:hover:bg-dark-200 text-black/70 dark:text-white/70',
                             )}
                           >
                             {p}
                           </button>
                         ) : (
-                          <span key={idx} className="px-1 text-black/40 dark:text-white/40 select-none">
+                          <span
+                            key={idx}
+                            className="px-1 text-black/40 dark:text-white/40 select-none"
+                          >
                             …
                           </span>
-                        )
+                        ),
                       )}
                     </div>
 
                     {/* Next Page */}
                     <button
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      onClick={() =>
+                        setCurrentPage((p) => Math.min(totalPages, p + 1))
+                      }
                       disabled={safeCurrentPage === totalPages}
                       title={t('statistics.nextPage') || 'Next page'}
                       className={cn(
                         'p-1.5 rounded-lg border border-light-200 dark:border-dark-200 transition',
                         safeCurrentPage === totalPages
                           ? 'opacity-30 cursor-not-allowed text-black/40 dark:text-white/40'
-                          : 'hover:bg-light-200 dark:hover:bg-dark-200 text-black/80 dark:text-white/80'
+                          : 'hover:bg-light-200 dark:hover:bg-dark-200 text-black/80 dark:text-white/80',
                       )}
                     >
                       <ChevronRight size={14} />
@@ -1247,7 +1383,7 @@ const Page = () => {
                         'p-1.5 rounded-lg border border-light-200 dark:border-dark-200 transition',
                         safeCurrentPage === totalPages
                           ? 'opacity-30 cursor-not-allowed text-black/40 dark:text-white/40'
-                          : 'hover:bg-light-200 dark:hover:bg-dark-200 text-black/80 dark:text-white/80'
+                          : 'hover:bg-light-200 dark:hover:bg-dark-200 text-black/80 dark:text-white/80',
                       )}
                     >
                       <ChevronsRight size={14} />
@@ -1266,7 +1402,10 @@ const Page = () => {
         onClose={() => setSelectedLog(null)}
         className="relative z-50"
       >
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" aria-hidden="true" />
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+          aria-hidden="true"
+        />
         <div className="fixed inset-0 flex items-center justify-center p-4">
           <DialogPanel className="w-full max-w-lg rounded-2xl bg-light-secondary dark:bg-dark-secondary border border-light-200 dark:border-dark-200 p-6 shadow-2xl flex flex-col gap-4 text-black dark:text-white max-h-[90vh] overflow-y-auto">
             {selectedLog && (
@@ -1274,7 +1413,9 @@ const Page = () => {
                 <div className="flex items-center justify-between border-b border-light-200/50 dark:border-dark-200/50 pb-3">
                   <div className="flex items-center gap-2">
                     <Terminal size={18} className="text-[#b8864d]" />
-                    <h3 className="text-sm font-semibold">{t('statistics.invocationDetails')}</h3>
+                    <h3 className="text-sm font-semibold">
+                      {t('statistics.invocationDetails')}
+                    </h3>
                   </div>
                   <button
                     onClick={() => setSelectedLog(null)}
@@ -1286,7 +1427,9 @@ const Page = () => {
 
                 <div className="flex flex-col gap-3 text-xs">
                   <div>
-                    <span className="text-black/50 dark:text-white/50 block mb-1">Query:</span>
+                    <span className="text-black/50 dark:text-white/50 block mb-1">
+                      Query:
+                    </span>
                     <p className="p-3 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50 font-mono text-[11px] leading-relaxed">
                       {selectedLog.query || '—'}
                     </p>
@@ -1294,17 +1437,27 @@ const Page = () => {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="p-3 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50">
-                      <span className="text-black/50 dark:text-white/50 block mb-1">Model:</span>
-                      <span className="font-semibold">{selectedLog.modelKey}</span>
+                      <span className="text-black/50 dark:text-white/50 block mb-1">
+                        Model:
+                      </span>
+                      <span className="font-semibold">
+                        {selectedLog.modelKey}
+                      </span>
                       <span className="text-[10px] text-black/50 dark:text-white/50 block">
-                        Provider: {selectedLog.providerName || selectedLog.providerId}
+                        Provider:{' '}
+                        {selectedLog.providerName || selectedLog.providerId}
                       </span>
                     </div>
 
                     <div className="p-3 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50">
-                      <span className="text-black/50 dark:text-white/50 block mb-1">Source / Key:</span>
+                      <span className="text-black/50 dark:text-white/50 block mb-1">
+                        Source / Key:
+                      </span>
                       <span className="font-semibold">
-                        {selectedLog.keyName || (selectedLog.effectiveSource === 'api' ? 'API Key' : 'Web UI')}
+                        {selectedLog.keyName ||
+                          (selectedLog.effectiveSource === 'api'
+                            ? 'API Key'
+                            : 'Web UI')}
                       </span>
                       {selectedLog.keyPrefix && (
                         <span className="text-[10px] text-[#b8864d] block font-mono">
@@ -1316,28 +1469,48 @@ const Page = () => {
 
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="p-2.5 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50">
-                      <span className="text-[10px] text-black/50 dark:text-white/50 block">Prompt</span>
-                      <span className="font-semibold">{selectedLog.promptTokens} tok</span>
+                      <span className="text-[10px] text-black/50 dark:text-white/50 block">
+                        Prompt
+                      </span>
+                      <span className="font-semibold">
+                        {selectedLog.promptTokens} tok
+                      </span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50">
-                      <span className="text-[10px] text-black/50 dark:text-white/50 block">Completion</span>
-                      <span className="font-semibold">{selectedLog.completionTokens} tok</span>
+                      <span className="text-[10px] text-black/50 dark:text-white/50 block">
+                        Completion
+                      </span>
+                      <span className="font-semibold">
+                        {selectedLog.completionTokens} tok
+                      </span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50">
-                      <span className="text-[10px] text-black/50 dark:text-white/50 block">Total</span>
-                      <span className="font-semibold text-[#b8864d]">{selectedLog.totalTokens} tok</span>
+                      <span className="text-[10px] text-black/50 dark:text-white/50 block">
+                        Total
+                      </span>
+                      <span className="font-semibold text-[#b8864d]">
+                        {selectedLog.totalTokens} tok
+                      </span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-center">
                     <div className="p-2.5 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50">
-                      <span className="text-[10px] text-black/50 dark:text-white/50 block">Duration</span>
-                      <span className="font-semibold text-amber-500">{formatLatency(selectedLog.durationMs)}</span>
+                      <span className="text-[10px] text-black/50 dark:text-white/50 block">
+                        Duration
+                      </span>
+                      <span className="font-semibold text-amber-500">
+                        {formatLatency(selectedLog.durationMs)}
+                      </span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-light-primary dark:bg-dark-primary border border-light-200/50 dark:border-dark-200/50">
-                      <span className="text-[10px] text-black/50 dark:text-white/50 block">TTFT</span>
+                      <span className="text-[10px] text-black/50 dark:text-white/50 block">
+                        TTFT
+                      </span>
                       <span className="font-semibold">
-                        {selectedLog.timeToFirstTokenMs ? formatLatency(selectedLog.timeToFirstTokenMs) : '—'}
+                        {selectedLog.timeToFirstTokenMs
+                          ? formatLatency(selectedLog.timeToFirstTokenMs)
+                          : '—'}
                       </span>
                     </div>
                   </div>

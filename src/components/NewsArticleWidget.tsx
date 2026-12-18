@@ -42,7 +42,9 @@ const NewsArticleWidget = () => {
     fetch('/api/discover?mode=preview')
       .then((res) => res.json())
       .then((data) => {
-        const articles = (data.blogs || []).filter((a: Article) => a.title && a.url);
+        const articles = (data.blogs || []).filter(
+          (a: Article) => a.title && a.url,
+        );
         const withThumb = articles.filter((a: Article) => a.thumbnail);
         const pool = withThumb.length > 0 ? withThumb : articles;
         if (pool.length > 0) {
@@ -80,11 +82,16 @@ const NewsArticleWidget = () => {
         <div className="flex flex-col justify-between h-full">
           <div className="flex flex-row items-center justify-between text-xs text-black/60 dark:text-stone-400 font-medium">
             <span>Local news</span>
-            <button onClick={fetchNews} className="text-black/40 dark:text-stone-500 hover:text-black dark:hover:text-stone-300 transition">
+            <button
+              onClick={fetchNews}
+              className="text-black/40 dark:text-stone-500 hover:text-black dark:hover:text-stone-300 transition"
+            >
               <MoreVertical size={14} />
             </button>
           </div>
-          <div className="w-full text-xs text-red-400 my-auto">{t('widgets.couldNotLoadNews')}</div>
+          <div className="w-full text-xs text-red-400 my-auto">
+            {t('widgets.couldNotLoadNews')}
+          </div>
         </div>
       ) : article ? (
         <a
@@ -125,7 +132,9 @@ const NewsArticleWidget = () => {
             </div>
           </div>
           <div className="flex flex-row justify-between w-full pt-2 border-t border-light-200/50 dark:border-[#28221b]/60 text-[11px] text-black/50 dark:text-stone-400 font-medium">
-            <span className="truncate max-w-[180px]">{article.content || 'Top news story'}</span>
+            <span className="truncate max-w-[180px]">
+              {article.content || 'Top news story'}
+            </span>
             <span className="shrink-0">{t('widgets.now')}</span>
           </div>
         </a>

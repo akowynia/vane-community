@@ -1,0 +1,175 @@
+name: Build Desktop Applications (macOS & Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Version tag override'
+        required: false
+        default: ''
+      variant:
+        description: 'Desktop variant (all, full, slim)'
+        required: false
+        default: 'all'
+  release:
+    types: [published]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  # The `matrix` context is not available in a job-level `if`, so the variant
+  # filter is resolved here and the build matrix is passed in via `fromJSON`.
+  resolve-matrix:
+    name: Resolve Build Matrix
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.matrix.outputs.include }}
+    steps:
+      - name: Resolve variants to build
+        id: matrix
+        shell: bash
+        run: |
+          variant="${{ inputs.variant || 'all' }}"
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            variant="all"
+          fi
+          case "$variant" in
+            full|slim) ;;
+            *) echo "Unknown variant '$variant'; building all variants." >&2; variant="all" ;;
+          esac
+
+          case "$variant" in
+            full)
+              include='[
+                {"os":"macos-latest","target_flag":"--mac","variant":"full","artifact_name":"desktop-macos-full","output_pattern":"dist-desktop/*-full-*.dmg\ndist-desktop/*-full-*.zip"},
+                {"os":"windows-latest","target_flag":"--win","variant":"full","artifact_name":"desktop-windows-full","output_pattern":"dist-desktop/*-full-*.exe"}
+              ]'
+              ;;
+            slim)
+              include='[
+                {"os":"macos-latest","target_flag":"--mac","variant":"slim","artifact_name":"desktop-macos-slim","output_pattern":"dist-desktop/*-slim-*.dmg\ndist-desktop/*-slim-*.zip"},
+                {"os":"windows-latest","target_flag":"--win","variant":"slim","artifact_name":"desktop-windows-slim","output_pattern":"dist-desktop/*-slim-*.exe"}
+              ]'
+              ;;
+            *)
+              include='[
+                {"os":"macos-latest","target_flag":"--mac","variant":"full","artifact_name":"desktop-macos-full","output_pattern":"dist-desktop/*-full-*.dmg\ndist-desktop/*-full-*.zip"},
+                {"os":"macos-latest","target_flag":"--mac","variant":"slim","artifact_name":"desktop-macos-slim","output_pattern":"dist-desktop/*-slim-*.dmg\ndist-desktop/*-slim-*.zip"},
+                {"os":"windows-latest","target_flag":"--win","variant":"full","artifact_name":"desktop-windows-full","output_pattern":"dist-desktop/*-full-*.exe"},
+                {"os":"windows-latest","target_flag":"--win","variant":"slim","artifact_name":"desktop-windows-slim","output_pattern":"dist-desktop/*-slim-*.exe"}
+              ]'
+              ;;
+          esac
+
+          # Multiline values need the heredoc delimiter syntax in $GITHUB_OUTPUT
+          {
+            echo "include<<MATRIX_EOF"
+            echo "$include"
+            echo "MATRIX_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+  build-desktop:
+    name: Build Desktop App (${{ matrix.os }} / ${{ matrix.variant }})
+    needs: resolve-matrix
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.resolve-matrix.outputs.include) }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve Build Version Override
+        id: version
+        shell: bash
+        run: |
+          raw_version=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.release_version }}" ]; then
+            raw_version="${{ inputs.release_version }}"
+          elif [ "${{ github.event_name }}" = "release" ]; then
+            raw_version="${{ github.event.release.tag_name }}"
+          fi
+
+          version=""
+          if [[ "$raw_version" =~ ([0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?)$ ]]; then
+            version="${BASH_REMATCH[1]}"
+          elif [ -n "$raw_version" ]; then
+            version="${raw_version#v}"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      # Applied before `yarn build` so NEXT_PUBLIC_VERSION and electron-builder
+      # both pick up the overridden version.
+      - name: Apply Version Override
+        if: steps.version.outputs.version != ''
+        shell: bash
+        run: |
+          npm version "${{ steps.version.outputs.version }}" \
+            --no-git-tag-version --allow-same-version
+
+      - name: Setup uv (for full SearXNG variant)
+        if: matrix.variant == 'full'
+        uses: astral-sh/setup-uv@v5
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install Project Dependencies
+        run: yarn install
+
+      - name: Compile Next.js Standalone Application
+        run: yarn build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+
+      - name: Assemble Desktop Application Bundle
+        run: yarn desktop:bundle:${{ matrix.variant }}
+        env:
+          VANE_DESKTOP_VARIANT: ${{ matrix.variant }}
+          VANE_DESKTOP_BUILD_MODE: dist
+
+      - name: Package Desktop Executables
+        # --publish never: publishing is handled explicitly below; without it
+        # electron-builder may attempt an auto-release when GH_TOKEN is present.
+        run: npx electron-builder --config electron-builder.config.cjs ${{ matrix.target_flag }} --publish never
+        env:
+          VANE_DESKTOP_VARIANT: ${{ matrix.variant }}
+
+      - name: Upload Desktop Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.output_pattern }}
+          if-no-files-found: warn
+
+      - name: Attach Desktop Artifacts to GitHub Release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=()
+          while IFS= read -r pattern; do
+            [ -z "$pattern" ] && continue
+            for file in $pattern; do
+              files+=("$file")
+            done
+          done <<'PATTERNS'
+          ${{ matrix.output_pattern }}
+          PATTERNS
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No desktop artifacts matched the output patterns; skipping release upload."
+            exit 0
+          fi
+          gh release upload "${{ github.event.release.tag_name }}" "${files[@]}" --clobber

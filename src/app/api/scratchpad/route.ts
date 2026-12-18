@@ -1,7 +1,12 @@
 export const dynamic = 'force-dynamic';
 
 import db, { ensureScratchpadTables } from '@/lib/db';
-import { scratchpads, scratchpadVersions, scratchpadMessages, scratchpadTemplates } from '@/lib/db/schema';
+import {
+  scratchpads,
+  scratchpadVersions,
+  scratchpadMessages,
+  scratchpadTemplates,
+} from '@/lib/db/schema';
 import { eq, or, isNull, desc, like, inArray } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { resolveRequestUser } from '@/lib/security/rbac';
@@ -117,7 +122,8 @@ export const GET = async (req: Request) => {
             ? JSON.parse(item.metadata || '{}')
             : item.metadata || {};
         if (rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta)) {
-          const { items: _omittedBatchItems, ...summaryMeta } = rawMeta as Record<string, any>;
+          const { items: _omittedBatchItems, ...summaryMeta } =
+            rawMeta as Record<string, any>;
           parsedMetadata = summaryMeta;
         }
       } catch {
@@ -152,7 +158,10 @@ export const GET = async (req: Request) => {
   } catch (err: any) {
     console.error('Error fetching scratchpads:', err);
     return Response.json(
-      { message: err?.message || 'Failed to fetch scratchpads', scratchpads: [] },
+      {
+        message: err?.message || 'Failed to fetch scratchpads',
+        scratchpads: [],
+      },
       { status: 500 },
     );
   }
@@ -193,14 +202,16 @@ export const POST = async (req: Request) => {
       );
     }
 
-    let { title, content, type, metadata, templateId, waypointId, sources } = parsed.data;
+    let { title, content, type, metadata, templateId, waypointId, sources } =
+      parsed.data;
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
 
     // If template specified, fill initial content if empty
     if (templateId) {
       try {
-        const acceptLang = req.headers.get('accept-language')?.slice(0, 2) || 'en';
+        const acceptLang =
+          req.headers.get('accept-language')?.slice(0, 2) || 'en';
         const builtinLoc = getLocalizedBuiltinTemplate(templateId, acceptLang);
 
         if (builtinLoc) {
@@ -228,7 +239,9 @@ export const POST = async (req: Request) => {
       }
     }
 
-    const initialTitle = (title || '').trim() || (type === 'presentation' ? 'New presentation' : 'New scratchpad');
+    const initialTitle =
+      (title || '').trim() ||
+      (type === 'presentation' ? 'New presentation' : 'New scratchpad');
     const initialContent = content || '';
     const initialSources = Array.isArray(sources) ? sources : [];
 
@@ -324,7 +337,11 @@ export const DELETE = async (req: Request) => {
 
     if (existingItems.length === 0) {
       return Response.json(
-        { message: 'No matching scratchpads found.', deletedIds: [], deletedCount: 0 },
+        {
+          message: 'No matching scratchpads found.',
+          deletedIds: [],
+          deletedCount: 0,
+        },
         { status: 404 },
       );
     }
@@ -342,7 +359,8 @@ export const DELETE = async (req: Request) => {
     if (deletableIds.length === 0) {
       return Response.json(
         {
-          message: 'You do not have permission to delete the selected scratchpads.',
+          message:
+            'You do not have permission to delete the selected scratchpads.',
           deletedIds: [],
           deletedCount: 0,
         },

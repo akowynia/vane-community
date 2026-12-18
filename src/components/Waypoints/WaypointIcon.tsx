@@ -62,7 +62,11 @@ interface WaypointIconProps {
   size?: number;
 }
 
-const WaypointIcon = ({ name, className = 'w-5 h-5', size = 20 }: WaypointIconProps) => {
+const WaypointIcon = ({
+  name,
+  className = 'w-5 h-5',
+  size = 20,
+}: WaypointIconProps) => {
   const IconComponent = (name && iconMap[name]) || Waypoints;
   return <IconComponent size={size} className={className} />;
 };

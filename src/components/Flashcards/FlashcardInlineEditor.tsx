@@ -15,11 +15,7 @@ import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import { useChat } from '@/lib/hooks/useChat';
 import { useTranslation } from '@/lib/i18n';
-import {
-  FlashcardScope,
-  FlashcardSetData,
-  FlashcardStyle,
-} from '@/lib/types';
+import { FlashcardScope, FlashcardSetData, FlashcardStyle } from '@/lib/types';
 
 interface FlashcardInlineEditorProps {
   anchorMessageId: string;
@@ -116,7 +112,10 @@ const FlashcardInlineEditor: React.FC<FlashcardInlineEditorProps> = ({
       if (data.question) {
         setClarifyQuestion(data.question);
       }
-      if (Array.isArray(data.suggestedTopics) && data.suggestedTopics.length > 0) {
+      if (
+        Array.isArray(data.suggestedTopics) &&
+        data.suggestedTopics.length > 0
+      ) {
         setSuggestedTopics(data.suggestedTopics);
       }
       if (!deckName && data.suggestedDeckName) {
@@ -149,7 +148,9 @@ const FlashcardInlineEditor: React.FC<FlashcardInlineEditorProps> = ({
 
   const toggleTopic = (topic: string) => {
     setSelectedTopics((prev) =>
-      prev.includes(topic) ? prev.filter((item) => item !== topic) : [...prev, topic],
+      prev.includes(topic)
+        ? prev.filter((item) => item !== topic)
+        : [...prev, topic],
     );
   };
 
@@ -373,7 +374,9 @@ const FlashcardInlineEditor: React.FC<FlashcardInlineEditorProps> = ({
                             : 'border-stone-400 dark:border-stone-600'
                         }`}
                       >
-                        {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                        {isSelected && (
+                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                        )}
                       </span>
                       <span>{topic}</span>
                     </button>
@@ -456,7 +459,9 @@ const FlashcardInlineEditor: React.FC<FlashcardInlineEditorProps> = ({
                     : 'bg-light-primary/70 dark:bg-[#1a1612] border-light-200 dark:border-[#2b241d] text-black/75 dark:text-stone-300 hover:border-[#b8864d]/40'
                 }`}
               >
-                <div className="text-xs font-semibold truncate">{opt.label}</div>
+                <div className="text-xs font-semibold truncate">
+                  {opt.label}
+                </div>
                 <div className="text-[10px] text-black/50 dark:text-stone-400 truncate">
                   {opt.desc}
                 </div>

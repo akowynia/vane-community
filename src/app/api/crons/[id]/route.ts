@@ -4,10 +4,18 @@ import db, { ensureWaypointCronsTable } from '@/lib/db';
 import { waypointCrons, waypoints } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
-import { resolveRequestUser, canAccessProvider, canAccessModel } from '@/lib/security/rbac';
+import {
+  resolveRequestUser,
+  canAccessProvider,
+  canAccessModel,
+} from '@/lib/security/rbac';
 import configManager from '@/lib/config';
 import { z } from 'zod';
-import { computeNextRun, isValidCron, normalizeCronExpression } from '@/lib/cron/parser';
+import {
+  computeNextRun,
+  isValidCron,
+  normalizeCronExpression,
+} from '@/lib/cron/parser';
 import { SearchSources } from '@/lib/agents/search/types';
 
 const updateCronSchema = z.object({
@@ -15,7 +23,10 @@ const updateCronSchema = z.object({
   schedule: z.string().min(1, 'Schedule is required'),
   prompt: z.string().min(1, 'Prompt content is required'),
   sources: z.array(z.string()).optional().default(['web']),
-  optimizationMode: z.enum(['speed', 'balanced', 'quality', 'deep']).optional().default('balanced'),
+  optimizationMode: z
+    .enum(['speed', 'balanced', 'quality', 'deep'])
+    .optional()
+    .default('balanced'),
   chatModelProvider: z.string().min(1, 'Chat model provider is required'),
   chatModelKey: z.string().min(1, 'Chat model key is required'),
   embeddingModelProvider: z.string().optional().nullable(),
@@ -42,7 +53,9 @@ export const GET = async (
       }
       if (user.role === 'guest') {
         return Response.json(
-          { message: 'Guest accounts cannot access or modify scheduled tasks.' },
+          {
+            message: 'Guest accounts cannot access or modify scheduled tasks.',
+          },
           { status: 403 },
         );
       }
@@ -66,7 +79,12 @@ export const GET = async (
     const isPublic = waypoint?.userId === null;
     const isOwner =
       instanceMode === 'single' ||
-      Boolean(user && (user.role === 'admin' || user.id === cron.userId || (waypoint && waypoint.userId === user.id)));
+      Boolean(
+        user &&
+        (user.role === 'admin' ||
+          user.id === cron.userId ||
+          (waypoint && waypoint.userId === user.id)),
+      );
 
     if (instanceMode === 'multi') {
       if (!user) {
@@ -140,7 +158,9 @@ export const PUT = async (
       }
       if (user.role === 'guest') {
         return Response.json(
-          { message: 'Guest accounts cannot access or modify scheduled tasks.' },
+          {
+            message: 'Guest accounts cannot access or modify scheduled tasks.',
+          },
           { status: 403 },
         );
       }
@@ -164,7 +184,12 @@ export const PUT = async (
     const isPublic = waypoint?.userId === null;
     const isOwner =
       instanceMode === 'single' ||
-      Boolean(user && (user.role === 'admin' || user.id === cron.userId || (waypoint && waypoint.userId === user.id)));
+      Boolean(
+        user &&
+        (user.role === 'admin' ||
+          user.id === cron.userId ||
+          (waypoint && waypoint.userId === user.id)),
+      );
 
     if (instanceMode === 'multi') {
       if (!user) {
@@ -201,13 +226,18 @@ export const PUT = async (
     if (instanceMode === 'multi' && user && user.role !== 'admin') {
       if (!canAccessProvider(user, data.chatModelProvider)) {
         return Response.json(
-          { message: 'You do not have permission to use the selected AI provider.' },
+          {
+            message:
+              'You do not have permission to use the selected AI provider.',
+          },
           { status: 403 },
         );
       }
       if (!canAccessModel(user, data.chatModelKey)) {
         return Response.json(
-          { message: 'You do not have permission to use the selected AI model.' },
+          {
+            message: 'You do not have permission to use the selected AI model.',
+          },
           { status: 403 },
         );
       }
@@ -231,7 +261,8 @@ export const PUT = async (
         embeddingModelKey: data.embeddingModelKey?.trim() || null,
         systemInstructions: data.systemInstructions?.trim() || null,
         timezone: targetTimezone,
-        enabled: data.enabled !== undefined ? Boolean(data.enabled) : cron.enabled,
+        enabled:
+          data.enabled !== undefined ? Boolean(data.enabled) : cron.enabled,
         webhooks: data.webhooks !== undefined ? data.webhooks : cron.webhooks,
         nextRunAt: nextRun ? nextRun.toISOString() : null,
         updatedAt: now.toISOString(),
@@ -289,7 +320,9 @@ export const DELETE = async (
       }
       if (user.role === 'guest') {
         return Response.json(
-          { message: 'Guest accounts cannot access or modify scheduled tasks.' },
+          {
+            message: 'Guest accounts cannot access or modify scheduled tasks.',
+          },
           { status: 403 },
         );
       }
@@ -312,7 +345,12 @@ export const DELETE = async (
 
     const isOwner =
       instanceMode === 'single' ||
-      Boolean(user && (user.role === 'admin' || user.id === cron.userId || (waypoint && waypoint.userId === user.id)));
+      Boolean(
+        user &&
+        (user.role === 'admin' ||
+          user.id === cron.userId ||
+          (waypoint && waypoint.userId === user.id)),
+      );
 
     if (instanceMode === 'multi') {
       if (!user) {

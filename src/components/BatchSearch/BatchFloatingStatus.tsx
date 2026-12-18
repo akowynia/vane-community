@@ -103,10 +103,12 @@ export const BatchFloatingStatus: React.FC = () => {
             {isSearching && !isPaused && currentRunningQuery
               ? `${t('batchSearch.statusSearching') || 'Searching'}: "${currentRunningQuery}"`
               : isPaused
-              ? t('batchSearch.pausedClickToContinue') || 'Paused • Click to continue'
-              : isFinished
-              ? t('batchSearch.allNotesCompleted') || 'All notes completed • Ready to export'
-              : `${completedCount} ${t('batchSearch.completedClickToView') || 'completed • Click to view'}`}
+                ? t('batchSearch.pausedClickToContinue') ||
+                  'Paused • Click to continue'
+                : isFinished
+                  ? t('batchSearch.allNotesCompleted') ||
+                    'All notes completed • Ready to export'
+                  : `${completedCount} ${t('batchSearch.completedClickToView') || 'completed • Click to view'}`}
           </p>
         </div>
 
@@ -218,12 +220,16 @@ export const BatchFloatingStatus: React.FC = () => {
             onClick={(e) => {
               e.stopPropagation();
               setIsFloatingHidden(true);
-              toast(t('batchSearch.floatingHiddenToast') || 'Batch search status panel hidden', {
-                action: {
-                  label: t('common.undo') || 'Undo',
-                  onClick: () => setIsFloatingHidden(false),
+              toast(
+                t('batchSearch.floatingHiddenToast') ||
+                  'Batch search status panel hidden',
+                {
+                  action: {
+                    label: t('common.undo') || 'Undo',
+                    onClick: () => setIsFloatingHidden(false),
+                  },
                 },
-              });
+              );
             }}
             title={t('batchSearch.hideFloating') || 'Hide floating status'}
             className="p-1.5 rounded-lg bg-light-200/80 dark:bg-[#221a14] hover:bg-stone-300 dark:hover:bg-[#2e231b] text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition text-xs flex items-center justify-center cursor-pointer"

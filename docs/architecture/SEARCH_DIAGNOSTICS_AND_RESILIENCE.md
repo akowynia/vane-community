@@ -30,14 +30,14 @@ flowchart TD
     BaseSearch --> Q1["Query 1 (try/catch)"]
     BaseSearch --> Q2["Query 2 (try/catch)"]
     BaseSearch --> Q3["Query 3 (try/catch)"]
-    
+
     Q1 --> SearXNG["searchSearxng (timeout: 15s+, structured logs)"]
     Q2 --> SearXNG
     Q3 --> SearXNG
-    
+
     SearXNG -->|"0 results in the 'general' category"| Fallback["Automatic fallback (without categories)"]
     Fallback --> CombinedResults["Aggregation of successful results"]
-    
+
     UI["Settings UI"] --> DiagSearxng["POST /api/diagnostics/searxng"]
     UI --> DiagProvider["POST /api/diagnostics/provider"]
     DiagSearxng --> PingSearxng["Ping + Latency + JSON Check"]

@@ -133,7 +133,10 @@ export function stripReasoningOutput(raw: string): string {
   }
 
   // Strip any unclosed opening reasoning tag and trailing thoughts
-  text = text.replace(/<(think|thought|thinking|reasoning)\b[^>]*>[\s\S]*$/gi, '');
+  text = text.replace(
+    /<(think|thought|thinking|reasoning)\b[^>]*>[\s\S]*$/gi,
+    '',
+  );
 
   return text.trim();
 }
@@ -144,9 +147,7 @@ export function stripReasoningOutput(raw: string): string {
  */
 export function isSubstantiveSlide(slideMd: string): boolean {
   if (!slideMd || typeof slideMd !== 'string') return false;
-  const withoutComments = slideMd
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .trim();
+  const withoutComments = slideMd.replace(/<!--[\s\S]*?-->/g, '').trim();
 
   if (withoutComments.length < 25) return false;
   if (/^\.{2,}$/.test(withoutComments)) return false;
@@ -186,7 +187,10 @@ export function stripDeckWrappers(raw: string): string {
   return stripReasoningOutput(raw)
     .replace(/<presentation_update(?:\s+title="[^"]*")?>/gi, '')
     .replace(/<\/presentation_update>/gi, '')
-    .replace(/<presentation_suggestions[\s\S]*?(?:<\/presentation_suggestions>|$)/gi, '')
+    .replace(
+      /<presentation_suggestions[\s\S]*?(?:<\/presentation_suggestions>|$)/gi,
+      '',
+    )
     .replace(/<note_update(?:\s+title="[^"]*")?>/gi, '')
     .replace(/<\/note_update>/gi, '')
     .replace(/<note_suggestions[\s\S]*?(?:<\/note_suggestions>|$)/gi, '')
@@ -253,7 +257,11 @@ export function splitDeckIntoRawSlides(rawContent: string): string[] {
       else if (activeFence === fence) activeFence = null;
     }
 
-    if (!activeFence && /^#\s+/.test(trimmed) && current.join('\n').trim().length > 0) {
+    if (
+      !activeFence &&
+      /^#\s+/.test(trimmed) &&
+      current.join('\n').trim().length > 0
+    ) {
       h1Chunks.push(current.join('\n').trim());
       current = [line];
     } else {
@@ -287,7 +295,11 @@ export function splitMarkdownByH2OutsideCode(markdown: string): string[] {
       if (!activeFence) activeFence = fence;
       else if (activeFence === fence) activeFence = null;
     }
-    if (!activeFence && /^##\s+/.test(trimmed) && current.join('\n').trim().length > 0) {
+    if (
+      !activeFence &&
+      /^##\s+/.test(trimmed) &&
+      current.join('\n').trim().length > 0
+    ) {
       chunks.push(current.join('\n').trim());
       current = [line];
     } else {
@@ -479,18 +491,17 @@ const stripEmbeddedBlockJson = (text: string): string => {
 const stripStrayBlockTags = (text: string): string =>
   stripBareLabelLines(stripEmbeddedBlockJson(text));
 
-const numericValueSchema = z.union([z.number(), z.string()]).transform((val) => {
-  if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
-  const cleaned = val.replace(/[,\s%$€£]/g, '');
-  const parsed = Number(cleaned);
-  return Number.isFinite(parsed) ? parsed : NaN;
-});
+const numericValueSchema = z
+  .union([z.number(), z.string()])
+  .transform((val) => {
+    if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
+    const cleaned = val.replace(/[,\s%$€£]/g, '');
+    const parsed = Number(cleaned);
+    return Number.isFinite(parsed) ? parsed : NaN;
+  });
 
 const rawChartSchema = z.object({
-  type: z
-    .enum(['bar', 'line', 'pie', 'doughnut'])
-    .optional()
-    .default('bar'),
+  type: z.enum(['bar', 'line', 'pie', 'doughnut']).optional().default('bar'),
   title: z.string().max(240).optional(),
   xAxisLabel: z.string().max(120).optional(),
   yAxisLabel: z.string().max(120).optional(),
@@ -586,7 +597,10 @@ function normalizeMetricsBlock(
       label: String(m?.label || m?.title || 'Metric').slice(0, 120),
       value: String(m?.value ?? '').slice(0, 60),
       delta: m?.delta ? String(m.delta).slice(0, 60) : undefined,
-      detail: m?.detail || m?.description ? String(m.detail || m.description).slice(0, 220) : undefined,
+      detail:
+        m?.detail || m?.description
+          ? String(m.detail || m.description).slice(0, 220)
+          : undefined,
       sourceIndex:
         typeof m?.sourceIndex === 'number' && m.sourceIndex > 0
           ? m.sourceIndex
@@ -686,7 +700,11 @@ function normalizeGenericVisualBlock(
 ): VisualBlockData | null {
   if (!rawObj || typeof rawObj !== 'object') return null;
 
-  if (Array.isArray(rawObj.metrics) || rawObj.type === 'metric_card' || rawObj.type === 'kpi_grid') {
+  if (
+    Array.isArray(rawObj.metrics) ||
+    rawObj.type === 'metric_card' ||
+    rawObj.type === 'kpi_grid'
+  ) {
     const metricsBlock = normalizeMetricsBlock(rawObj, fallbackTitle);
     if (metricsBlock) return metricsBlock;
   }
@@ -714,16 +732,14 @@ function normalizeGenericVisualBlock(
       : undefined;
 
   const cards = Array.isArray(rawObj.cards)
-    ? rawObj.cards
-        .slice(0, MAX_VISUAL_ITEMS)
-        .map((c: any) => ({
-          title: String(c?.title || 'Concept').slice(0, 120),
-          description: c?.description
-            ? String(c.description).slice(0, 280)
-            : undefined,
-          impact: c?.impact ? String(c.impact).slice(0, 100) : undefined,
-          icon: c?.icon ? String(c.icon).slice(0, 40) : undefined,
-        }))
+    ? rawObj.cards.slice(0, MAX_VISUAL_ITEMS).map((c: any) => ({
+        title: String(c?.title || 'Concept').slice(0, 120),
+        description: c?.description
+          ? String(c.description).slice(0, 280)
+          : undefined,
+        impact: c?.impact ? String(c.impact).slice(0, 100) : undefined,
+        icon: c?.icon ? String(c.icon).slice(0, 40) : undefined,
+      }))
     : undefined;
 
   const validType =
@@ -759,7 +775,8 @@ function inferSlideLayout(params: {
   mermaidDiagrams: string[];
   bodyMarkdown: string;
 }): SlideLayout {
-  const { index, total, charts, visuals, mermaidDiagrams, bodyMarkdown } = params;
+  const { index, total, charts, visuals, mermaidDiagrams, bodyMarkdown } =
+    params;
   const hasTable = /(?:^|\n)\|[^\n]+\|\s*\n\|?\s*:?-{2,}:?/m.test(bodyMarkdown);
   const bodyWords = bodyMarkdown.trim().split(/\s+/).filter(Boolean).length;
 
@@ -778,7 +795,10 @@ function inferSlideLayout(params: {
     return 'two-column';
   }
 
-  if (visuals.some((v) => v.type === 'kpi_grid' || v.type === 'metric_card') && charts.length === 0) {
+  if (
+    visuals.some((v) => v.type === 'kpi_grid' || v.type === 'metric_card') &&
+    charts.length === 0
+  ) {
     return 'kpi';
   }
 
@@ -874,18 +894,23 @@ export function parseSlidesFromMarkdown(
       if (ALLOWED_LAYOUTS.has(candidate)) {
         explicitLayout = candidate;
       }
-      working = working.replace(/<!--\s*layout\s*:\s*[a-z-]+\s*-->/gi, '').trim();
+      working = working
+        .replace(/<!--\s*layout\s*:\s*[a-z-]+\s*-->/gi, '')
+        .trim();
     }
 
     // Extract speaker notes from <!-- speaker: ... --> or <!-- notes: ... -->
     const noteMatches: string[] = [];
     working = working
-      .replace(/<!--\s*(?:speaker|notes?)\s*:\s*([\s\S]*?)-->/gi, (_, noteText) => {
-        if (noteText && noteText.trim()) {
-          noteMatches.push(noteText.trim());
-        }
-        return '';
-      })
+      .replace(
+        /<!--\s*(?:speaker|notes?)\s*:\s*([\s\S]*?)-->/gi,
+        (_, noteText) => {
+          if (noteText && noteText.trim()) {
+            noteMatches.push(noteText.trim());
+          }
+          return '';
+        },
+      )
       .trim();
 
     // Extract charts
@@ -928,7 +953,8 @@ export function parseSlidesFromMarkdown(
       .trim();
 
     // Extract metrics / kpi blocks
-    const metricsRegex = /```(?:metrics|kpi|metric_card|kpi_grid)\s*([\s\S]*?)```/gi;
+    const metricsRegex =
+      /```(?:metrics|kpi|metric_card|kpi_grid)\s*([\s\S]*?)```/gi;
     working = working
       .replace(metricsRegex, (_full, jsonText: string) => {
         const parsedObj = safeJsonParseWithRepair(jsonText);
@@ -939,7 +965,8 @@ export function parseSlidesFromMarkdown(
       .trim();
 
     // Extract process / timeline blocks
-    const processRegex = /```(?:process|timeline|process_flow)\s*([\s\S]*?)```/gi;
+    const processRegex =
+      /```(?:process|timeline|process_flow)\s*([\s\S]*?)```/gi;
     working = working
       .replace(processRegex, (_full, jsonText: string) => {
         const parsedObj = safeJsonParseWithRepair(jsonText);
@@ -954,18 +981,25 @@ export function parseSlidesFromMarkdown(
     working = working
       .replace(comparisonRegex, (_full, jsonText: string) => {
         const parsedObj = safeJsonParseWithRepair(jsonText);
-        const block = normalizeComparisonBlock(parsedObj, fallbackComparisonTitle);
+        const block = normalizeComparisonBlock(
+          parsedObj,
+          fallbackComparisonTitle,
+        );
         if (block) visuals.push(block);
         return '';
       })
       .trim();
 
     // Extract generic visual / infographic blocks
-    const visualRegex = /```(?:illustration|visual|infographic)\s*([\s\S]*?)```/gi;
+    const visualRegex =
+      /```(?:illustration|visual|infographic)\s*([\s\S]*?)```/gi;
     working = working
       .replace(visualRegex, (_full, jsonText: string) => {
         const parsedObj = safeJsonParseWithRepair(jsonText);
-        const block = normalizeGenericVisualBlock(parsedObj, fallbackCardsTitle);
+        const block = normalizeGenericVisualBlock(
+          parsedObj,
+          fallbackCardsTitle,
+        );
         if (block) visuals.push(block);
         return '';
       })
@@ -978,9 +1012,7 @@ export function parseSlidesFromMarkdown(
       .replace(cardsRegex, (_full, fencedJson: string, inlineJson: string) => {
         const parsedObj = safeJsonParseWithRepair(fencedJson || inlineJson);
         const block = normalizeGenericVisualBlock(
-          parsedObj
-            ? { ...parsedObj, type: 'cards' }
-            : null,
+          parsedObj ? { ...parsedObj, type: 'cards' } : null,
           fallbackCardsTitle,
         );
         if (block) visuals.push(block);
@@ -989,19 +1021,24 @@ export function parseSlidesFromMarkdown(
       .trim();
 
     // Extract Mermaid diagrams instead of stripping them
-    const mermaidRegex = /(?:```mermaid\s*([\s\S]*?)```|:::mermaid\s*([\s\S]*?):::)/gi;
+    const mermaidRegex =
+      /(?:```mermaid\s*([\s\S]*?)```|:::mermaid\s*([\s\S]*?):::)/gi;
     working = working
-      .replace(mermaidRegex, (_full, fencedCode: string, containerCode: string) => {
-        const code = (fencedCode || containerCode || '').trim();
-        if (code && mermaidDiagrams.length < MAX_MERMAID_DIAGRAMS) {
-          mermaidDiagrams.push(code.slice(0, MAX_MERMAID_CHARS));
-        }
-        return '';
-      })
+      .replace(
+        mermaidRegex,
+        (_full, fencedCode: string, containerCode: string) => {
+          const code = (fencedCode || containerCode || '').trim();
+          if (code && mermaidDiagrams.length < MAX_MERMAID_DIAGRAMS) {
+            mermaidDiagrams.push(code.slice(0, MAX_MERMAID_CHARS));
+          }
+          return '';
+        },
+      )
       .trim();
 
     // Convert JSON table blocks into native Markdown tables
-    const tableRegex = /(?:```table\s*([\s\S]*?)```|`table\s*(\{[\s\S]*?\})`)/gi;
+    const tableRegex =
+      /(?:```table\s*([\s\S]*?)```|`table\s*(\{[\s\S]*?\})`)/gi;
     working = working
       .replace(tableRegex, (_full, fencedJson: string, inlineJson: string) => {
         const parsedObj = safeJsonParseWithRepair(fencedJson || inlineJson);
@@ -1015,13 +1052,14 @@ export function parseSlidesFromMarkdown(
           const mdHeader = `| ${cols.join(' | ')} |\n| ${cols.map(() => '---').join(' | ')} |`;
           const mdRows = parsedObj.rows
             .slice(0, 20)
-            .map((r: any) =>
-              `| ${cols
-                .map((c, cIdx) => {
-                  if (Array.isArray(r)) return String(r[cIdx] ?? '');
-                  return String(r?.[c] ?? '');
-                })
-                .join(' | ')} |`,
+            .map(
+              (r: any) =>
+                `| ${cols
+                  .map((c, cIdx) => {
+                    if (Array.isArray(r)) return String(r[cIdx] ?? '');
+                    return String(r?.[c] ?? '');
+                  })
+                  .join(' | ')} |`,
             )
             .join('\n');
           return `\n\n${mdHeader}\n${mdRows}\n\n`;
@@ -1109,7 +1147,8 @@ export function parseSlidesFromMarkdown(
       });
       c.series.forEach((s) =>
         s.data.forEach((d) => {
-          if (d.sourceIndex && d.sourceIndex > 0) citationSet.add(d.sourceIndex);
+          if (d.sourceIndex && d.sourceIndex > 0)
+            citationSet.add(d.sourceIndex);
         }),
       );
     });
@@ -1181,7 +1220,8 @@ export function replaceSingleSlideInMarkdown(
   const slides = splitDeckIntoRawSlides(deckMarkdown);
   if (slides.length === 0) return stripDeckWrappers(replacementSlideMarkdown);
   const clampedIndex = Math.max(0, Math.min(slides.length - 1, slideIndex));
-  const cleanReplacement = splitDeckIntoRawSlides(replacementSlideMarkdown)[0] ||
+  const cleanReplacement =
+    splitDeckIntoRawSlides(replacementSlideMarkdown)[0] ||
     stripDeckWrappers(replacementSlideMarkdown);
   const nextSlides = [...slides];
   nextSlides[clampedIndex] = cleanReplacement;

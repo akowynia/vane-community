@@ -5,11 +5,18 @@ import {
   TextareaUIConfigField,
   UIConfigField,
 } from '@/lib/config/types';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Select from '../ui/Select';
 import { toast } from 'sonner';
 import { useTheme } from 'next-themes';
-import { Loader2, Activity, AlertCircle, CheckCircle2, Check } from 'lucide-react';
+import {
+  Loader2,
+  Activity,
+  AlertCircle,
+  CheckCircle2,
+  Check,
+  Save,
+} from 'lucide-react';
 import { Switch } from '@headlessui/react';
 import { useTranslation } from '@/lib/i18n';
 import { THEMES, ThemeCategory, ThemeId } from '@/lib/theme';
@@ -85,7 +92,9 @@ const ThemePickerCards = ({
   loading: boolean;
 }) => {
   const { t } = useTranslation();
-  const [categoryFilter, setCategoryFilter] = useState<'all' | ThemeCategory>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ThemeCategory>(
+    'all',
+  );
 
   const filteredThemes = THEMES.filter((item) => {
     if (categoryFilter === 'all') return true;
@@ -188,11 +197,17 @@ const ThemePickerCards = ({
                     <div className="flex flex-col gap-1">
                       <div
                         className="w-10 h-1.5 rounded-full"
-                        style={{ backgroundColor: item.colors.textColor, opacity: 0.75 }}
+                        style={{
+                          backgroundColor: item.colors.textColor,
+                          opacity: 0.75,
+                        }}
                       />
                       <div
                         className="w-6 h-1 rounded-full"
-                        style={{ backgroundColor: item.colors.textColor, opacity: 0.4 }}
+                        style={{
+                          backgroundColor: item.colors.textColor,
+                          opacity: 0.4,
+                        }}
                       />
                     </div>
                   </div>
@@ -206,7 +221,9 @@ const ThemePickerCards = ({
                     {item.colors.secondaryAccentColor && (
                       <div
                         className="w-2.5 h-2.5 rounded-full shadow-sm ring-1 ring-white/10"
-                        style={{ backgroundColor: item.colors.secondaryAccentColor }}
+                        style={{
+                          backgroundColor: item.colors.secondaryAccentColor,
+                        }}
                         title="Secondary Accent"
                       />
                     )}
@@ -544,13 +561,17 @@ const SettingsSelect = ({
     }
   };
 
-  const title = fieldTitleKeys[field.key] ? t(fieldTitleKeys[field.key] as any) : field.name;
-  const desc = fieldDescKeys[field.key] ? t(fieldDescKeys[field.key] as any) : field.description;
+  const title = fieldTitleKeys[field.key]
+    ? t(fieldTitleKeys[field.key] as any)
+    : field.name;
+  const desc = fieldDescKeys[field.key]
+    ? t(fieldDescKeys[field.key] as any)
+    : field.description;
 
   const isThemeField = field.key === 'theme';
   const isPdfStyleField = field.key === 'pdfExportStyle';
   const isModelSelectorField = field.key === 'modelSelectorStyle';
-  const activeValue = isThemeField ? (theme || value || 'dark') : value;
+  const activeValue = isThemeField ? theme || value || 'dark' : value;
 
   return (
     <section className="rounded-xl border border-light-200 bg-light-primary/80 p-4 lg:p-6 transition-colors dark:border-dark-200 dark:bg-dark-primary/80">
@@ -588,7 +609,13 @@ const SettingsSelect = ({
           />
         )}
 
-        <div className={isThemeField || isPdfStyleField || isModelSelectorField ? 'pt-2' : ''}>
+        <div
+          className={
+            isThemeField || isPdfStyleField || isModelSelectorField
+              ? 'pt-2'
+              : ''
+          }
+        >
           {isThemeField && (
             <label className="block text-[11px] uppercase tracking-wider text-black/40 dark:text-white/40 mb-1.5 font-semibold">
               {t('settings.themeLabel' as any) || 'Dropdown Selection'}
@@ -596,12 +623,14 @@ const SettingsSelect = ({
           )}
           {isPdfStyleField && (
             <label className="block text-[11px] uppercase tracking-wider text-black/40 dark:text-white/40 mb-1.5 font-semibold">
-              {t('settings.pdfExportStyleDropdown' as any) || 'Select Style Variant'}
+              {t('settings.pdfExportStyleDropdown' as any) ||
+                'Select Style Variant'}
             </label>
           )}
           {isModelSelectorField && (
             <label className="block text-[11px] uppercase tracking-wider text-black/40 dark:text-white/40 mb-1.5 font-semibold">
-              {t('settings.modelSelectorStyleDropdown' as any) || 'Select View Mode'}
+              {t('settings.modelSelectorStyleDropdown' as any) ||
+                'Select View Mode'}
             </label>
           )}
           <Select
@@ -609,7 +638,9 @@ const SettingsSelect = ({
             onChange={(event) => handleSave(event.target.value)}
             options={field.options.map((option) => ({
               value: option.value,
-              label: optionLabelKeys[option.value] ? t(optionLabelKeys[option.value] as any) : option.name,
+              label: optionLabelKeys[option.value]
+                ? t(optionLabelKeys[option.value] as any)
+                : option.name,
             }))}
             className="!text-xs lg:!text-sm"
             loading={loading}
@@ -624,52 +655,106 @@ const SettingsSelect = ({
 const SettingsInput = ({
   field,
   value,
+  serverValue,
   setValue,
   dataAdd,
 }: {
   field: StringUIConfigField;
   value?: any;
+  serverValue?: any;
   setValue: (value: any) => void;
   dataAdd: string;
 }) => {
   const { t } = useTranslation();
+  const isSearxngField = field.key === 'searxngURL';
   const [loading, setLoading] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [savedValue, setSavedValue] = useState<string>(
+    String(serverValue ?? value ?? field.default ?? ''),
+  );
+  const pendingSaveRef = useRef<Promise<{
+    ok: boolean;
+    error?: string;
+  }> | null>(null);
   const [testResult, setTestResult] = useState<{
     success: boolean;
     message: string;
     latencyMs?: number;
   } | null>(null);
 
-  const handleSave = async (newValue: any) => {
-    setLoading(true);
-    setValue(newValue);
-    try {
-      if (field.scope === 'client') {
-        localStorage.setItem(field.key, newValue);
-        emitClientConfigChanged();
-      } else {
-        const res = await fetch('/api/config', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            key: `${dataAdd}.${field.key}`,
-            value: newValue,
-          }),
-        });
+  useEffect(() => {
+    setSavedValue(String(serverValue ?? field.default ?? ''));
+  }, [serverValue, field.default]);
 
-        if (!res.ok) {
-          console.error('Failed to save config:', await res.text());
-          throw new Error('Failed to save configuration');
+  const normalizeInputVal = (raw: any): string => {
+    const str = String(raw ?? '');
+    return isSearxngField ? str.trim().replace(/\/+$/, '') : str;
+  };
+
+  const currentValueStr = String(value ?? field.default ?? '');
+  const isDirty =
+    normalizeInputVal(currentValueStr) !== normalizeInputVal(savedValue);
+
+  const handleSave = async (
+    newValue: any,
+    options?: { showSuccessToast?: boolean },
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const normalizedVal = normalizeInputVal(newValue);
+    setLoading(true);
+    setValue(normalizedVal);
+
+    const saveTask = (async (): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        if (field.scope === 'client') {
+          localStorage.setItem(field.key, normalizedVal);
+          emitClientConfigChanged();
+        } else {
+          const res = await fetch('/api/config', {
+            method: 'POST',
+            keepalive: true,
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              key: `${dataAdd}.${field.key}`,
+              value: normalizedVal,
+            }),
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => null);
+            const errText =
+              errData?.message ||
+              (await res.text().catch(() => '')) ||
+              t('settings.saveError');
+            console.error('Failed to save config:', errText);
+            toast.error(errText);
+            return { ok: false, error: errText };
+          }
         }
+
+        setSavedValue(normalizedVal);
+        if (options?.showSuccessToast) {
+          toast.success(t('settings.saveSuccess'));
+        }
+        return { ok: true };
+      } catch (error: any) {
+        const errMsg = error?.message || t('settings.saveError');
+        console.error('Error saving config:', error);
+        toast.error(errMsg);
+        return { ok: false, error: errMsg };
+      } finally {
+        setTimeout(() => setLoading(false), 150);
       }
-    } catch (error) {
-      console.error('Error saving config:', error);
-      toast.error(t('settings.saveError'));
+    })();
+
+    pendingSaveRef.current = saveTask;
+    try {
+      return await saveTask;
     } finally {
-      setTimeout(() => setLoading(false), 150);
+      if (pendingSaveRef.current === saveTask) {
+        pendingSaveRef.current = null;
+      }
     }
   };
 
@@ -677,12 +762,35 @@ const SettingsInput = ({
     setTesting(true);
     setTestResult(null);
     try {
+      if (pendingSaveRef.current) {
+        const pendingResult = await pendingSaveRef.current;
+        if (!pendingResult.ok) {
+          setTestResult({
+            success: false,
+            message: pendingResult.error || t('settings.saveError'),
+          });
+          return;
+        }
+      }
+
+      const normalizedVal = normalizeInputVal(currentValueStr);
+      if (normalizedVal !== normalizeInputVal(savedValue)) {
+        const saveResult = await handleSave(normalizedVal);
+        if (!saveResult.ok) {
+          setTestResult({
+            success: false,
+            message: saveResult.error || t('settings.saveError'),
+          });
+          return;
+        }
+      }
+
       const res = await fetch('/api/diagnostics/searxng', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ url: value ?? field.default ?? '' }),
+        body: JSON.stringify({ url: normalizedVal }),
       });
       const data = await res.json();
       if (data.success) {
@@ -715,8 +823,12 @@ const SettingsInput = ({
     }
   };
 
-  const title = fieldTitleKeys[field.key] ? t(fieldTitleKeys[field.key] as any) : field.name;
-  const desc = fieldDescKeys[field.key] ? t(fieldDescKeys[field.key] as any) : field.description;
+  const title = fieldTitleKeys[field.key]
+    ? t(fieldTitleKeys[field.key] as any)
+    : field.name;
+  const desc = fieldDescKeys[field.key]
+    ? t(fieldDescKeys[field.key] as any)
+    : field.description;
 
   return (
     <section className="rounded-xl border border-light-200 bg-light-primary/80 p-4 lg:p-6 transition-colors dark:border-dark-200 dark:bg-dark-primary/80">
@@ -732,12 +844,27 @@ const SettingsInput = ({
         <div className="flex flex-col gap-2.5">
           <div className="relative">
             <input
-              value={value ?? field.default ?? ''}
+              value={currentValueStr}
               onChange={(event) => {
                 setValue(event.target.value);
                 setTestResult(null);
               }}
-              onBlur={(event) => handleSave(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && isSearxngField) {
+                  event.preventDefault();
+                  void handleSave(event.currentTarget.value, {
+                    showSuccessToast: true,
+                  });
+                }
+              }}
+              onBlur={(event) => {
+                if (
+                  normalizeInputVal(event.target.value) !==
+                  normalizeInputVal(savedValue)
+                ) {
+                  void handleSave(event.target.value);
+                }
+              }}
               className="w-full rounded-lg border border-light-200 dark:border-dark-200 bg-light-primary dark:bg-dark-primary px-3 py-2 lg:px-4 lg:py-3 pr-10 !text-xs lg:!text-[13px] text-black/80 dark:text-white/80 placeholder:text-black/40 dark:placeholder:text-white/40 focus-visible:outline-none focus-visible:border-light-300 dark:focus-visible:border-dark-300 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
               placeholder={field.placeholder}
               type="text"
@@ -750,25 +877,43 @@ const SettingsInput = ({
             )}
           </div>
 
-          {field.key === 'searxngURL' && (
+          {isSearxngField && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <button
-                type="button"
-                onClick={handleTestSearxng}
-                disabled={testing || loading}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-light-secondary hover:bg-light-200 dark:bg-dark-secondary hover:dark:bg-dark-200 text-black/70 dark:text-white/70 hover:text-black hover:dark:text-white border border-light-200 dark:border-dark-200 transition-colors disabled:opacity-50"
-              >
-                {testing ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-500" />
-                ) : (
-                  <Activity className="h-3.5 w-3.5 text-sky-500" />
-                )}
-                <span>
-                  {testing
-                    ? t('settings.testingConnection')
-                    : t('settings.testConnection')}
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleSave(currentValueStr, { showSuccessToast: true })
+                  }
+                  disabled={loading || testing || !isDirty}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500 hover:bg-sky-600 text-white shadow-sm transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  {loading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  <span>{t('common.save')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleTestSearxng}
+                  disabled={testing}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-light-secondary hover:bg-light-200 dark:bg-dark-secondary hover:dark:bg-dark-200 text-black/70 dark:text-white/70 hover:text-black hover:dark:text-white border border-light-200 dark:border-dark-200 transition-colors disabled:opacity-50"
+                >
+                  {testing ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-500" />
+                  ) : (
+                    <Activity className="h-3.5 w-3.5 text-sky-500" />
+                  )}
+                  <span>
+                    {testing
+                      ? t('settings.testingConnection')
+                      : t('settings.testConnection')}
+                  </span>
+                </button>
+              </div>
 
               {testResult && (
                 <div
@@ -842,11 +987,16 @@ const SettingsTextarea = ({
     }
   };
 
-  const title = fieldTitleKeys[field.key] ? t(fieldTitleKeys[field.key] as any) : field.name;
-  const desc = fieldDescKeys[field.key] ? t(fieldDescKeys[field.key] as any) : field.description;
-  const placeholder = field.key === 'systemInstructions'
-    ? t('settings.systemInstructionsPlaceholder')
-    : field.placeholder;
+  const title = fieldTitleKeys[field.key]
+    ? t(fieldTitleKeys[field.key] as any)
+    : field.name;
+  const desc = fieldDescKeys[field.key]
+    ? t(fieldDescKeys[field.key] as any)
+    : field.description;
+  const placeholder =
+    field.key === 'systemInstructions'
+      ? t('settings.systemInstructionsPlaceholder')
+      : field.placeholder;
 
   return (
     <section className="rounded-xl border border-light-200 bg-light-primary/80 p-4 lg:p-6 transition-colors dark:border-dark-200 dark:bg-dark-primary/80">
@@ -926,8 +1076,12 @@ const SettingsSwitch = ({
     }
   };
 
-  const title = fieldTitleKeys[field.key] ? t(fieldTitleKeys[field.key] as any) : field.name;
-  const desc = fieldDescKeys[field.key] ? t(fieldDescKeys[field.key] as any) : field.description;
+  const title = fieldTitleKeys[field.key]
+    ? t(fieldTitleKeys[field.key] as any)
+    : field.name;
+  const desc = fieldDescKeys[field.key]
+    ? t(fieldDescKeys[field.key] as any)
+    : field.description;
   const isChecked = value === true || value === 'true';
 
   return (
@@ -968,6 +1122,10 @@ const SettingsField = ({
 }) => {
   const [val, setVal] = useState(value);
 
+  useEffect(() => {
+    setVal(value);
+  }, [value]);
+
   switch (field.type) {
     case 'select':
       return (
@@ -983,6 +1141,7 @@ const SettingsField = ({
         <SettingsInput
           field={field}
           value={val}
+          serverValue={value}
           setValue={setVal}
           dataAdd={dataAdd}
         />

@@ -50,7 +50,8 @@ export const SUPPORTED_API_ENGINES: Record<
     helpUrl: 'https://www.mojeek.com/services/search/api/',
   },
   pubmed: {
-    helpUrl: 'https://ncbiinsights.ncbi.nlm.nih.gov/2017/11/02/new-api-keys-for-the-e-utilities/',
+    helpUrl:
+      'https://ncbiinsights.ncbi.nlm.nih.gov/2017/11/02/new-api-keys-for-the-e-utilities/',
   },
 };
 
@@ -75,23 +76,164 @@ const ENGINE_CATEGORIES: Record<string, SearchEngineItem['category']> = {
 };
 
 const DEFAULT_ENGINES: SearchEngineItem[] = [
-  { name: 'google', engine: 'google', disabled: false, isProblematic: false, supportsApiKey: true, hasApiKey: false, apiKeyHelpUrl: SUPPORTED_API_ENGINES.google.helpUrl, category: 'web' },
-  { name: 'bing', engine: 'bing', disabled: false, isProblematic: false, supportsApiKey: true, hasApiKey: false, apiKeyHelpUrl: SUPPORTED_API_ENGINES.bing.helpUrl, category: 'web' },
-  { name: 'qwant', engine: 'qwant', disabled: false, isProblematic: false, supportsApiKey: false, hasApiKey: false, category: 'web' },
-  { name: 'startpage', engine: 'startpage', disabled: false, isProblematic: false, supportsApiKey: false, hasApiKey: false, category: 'web' },
-  { name: 'wikidata', engine: 'wikidata', disabled: false, isProblematic: false, supportsApiKey: false, hasApiKey: false, category: 'encyclopedia' },
-  { name: 'wikipedia', engine: 'wikipedia', disabled: false, isProblematic: false, supportsApiKey: false, hasApiKey: false, category: 'encyclopedia' },
-  { name: 'hackernews', engine: 'hackernews', disabled: false, isProblematic: false, supportsApiKey: false, hasApiKey: false, category: 'social' },
-  { name: 'stackexchange', engine: 'stackexchange', disabled: false, isProblematic: false, supportsApiKey: false, hasApiKey: false, category: 'social' },
-  { name: 'github', engine: 'github', disabled: false, isProblematic: false, supportsApiKey: false, hasApiKey: false, category: 'social' },
-  { name: 'arxiv', engine: 'arxiv', disabled: false, isProblematic: false, supportsApiKey: false, hasApiKey: false, category: 'academic' },
-  { name: 'pubmed', engine: 'pubmed', disabled: false, isProblematic: false, supportsApiKey: true, hasApiKey: false, apiKeyHelpUrl: SUPPORTED_API_ENGINES.pubmed.helpUrl, category: 'academic' },
-  { name: 'crossref', engine: 'crossref', disabled: false, isProblematic: false, supportsApiKey: false, hasApiKey: false, category: 'academic' },
-  { name: 'duckduckgo', engine: 'duckduckgo', disabled: true, isProblematic: true, supportsApiKey: false, hasApiKey: false, category: 'web' },
-  { name: 'brave', engine: 'brave', disabled: true, isProblematic: true, supportsApiKey: true, hasApiKey: false, apiKeyHelpUrl: SUPPORTED_API_ENGINES.brave.helpUrl, category: 'web' },
-  { name: 'yahoo', engine: 'yahoo', disabled: true, isProblematic: true, supportsApiKey: false, hasApiKey: false, category: 'web' },
-  { name: 'mojeek', engine: 'mojeek', disabled: true, isProblematic: true, supportsApiKey: true, hasApiKey: false, apiKeyHelpUrl: SUPPORTED_API_ENGINES.mojeek.helpUrl, category: 'web' },
-  { name: 'google news', engine: 'google_news', disabled: true, isProblematic: false, supportsApiKey: false, hasApiKey: false, category: 'news' },
+  {
+    name: 'google',
+    engine: 'google',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: true,
+    hasApiKey: false,
+    apiKeyHelpUrl: SUPPORTED_API_ENGINES.google.helpUrl,
+    category: 'web',
+  },
+  {
+    name: 'bing',
+    engine: 'bing',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: true,
+    hasApiKey: false,
+    apiKeyHelpUrl: SUPPORTED_API_ENGINES.bing.helpUrl,
+    category: 'web',
+  },
+  {
+    name: 'qwant',
+    engine: 'qwant',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'web',
+  },
+  {
+    name: 'startpage',
+    engine: 'startpage',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'web',
+  },
+  {
+    name: 'wikidata',
+    engine: 'wikidata',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'encyclopedia',
+  },
+  {
+    name: 'wikipedia',
+    engine: 'wikipedia',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'encyclopedia',
+  },
+  {
+    name: 'hackernews',
+    engine: 'hackernews',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'social',
+  },
+  {
+    name: 'stackexchange',
+    engine: 'stackexchange',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'social',
+  },
+  {
+    name: 'github',
+    engine: 'github',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'social',
+  },
+  {
+    name: 'arxiv',
+    engine: 'arxiv',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'academic',
+  },
+  {
+    name: 'pubmed',
+    engine: 'pubmed',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: true,
+    hasApiKey: false,
+    apiKeyHelpUrl: SUPPORTED_API_ENGINES.pubmed.helpUrl,
+    category: 'academic',
+  },
+  {
+    name: 'crossref',
+    engine: 'crossref',
+    disabled: false,
+    isProblematic: false,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'academic',
+  },
+  {
+    name: 'duckduckgo',
+    engine: 'duckduckgo',
+    disabled: true,
+    isProblematic: true,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'web',
+  },
+  {
+    name: 'brave',
+    engine: 'brave',
+    disabled: true,
+    isProblematic: true,
+    supportsApiKey: true,
+    hasApiKey: false,
+    apiKeyHelpUrl: SUPPORTED_API_ENGINES.brave.helpUrl,
+    category: 'web',
+  },
+  {
+    name: 'yahoo',
+    engine: 'yahoo',
+    disabled: true,
+    isProblematic: true,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'web',
+  },
+  {
+    name: 'mojeek',
+    engine: 'mojeek',
+    disabled: true,
+    isProblematic: true,
+    supportsApiKey: true,
+    hasApiKey: false,
+    apiKeyHelpUrl: SUPPORTED_API_ENGINES.mojeek.helpUrl,
+    category: 'web',
+  },
+  {
+    name: 'google news',
+    engine: 'google_news',
+    disabled: true,
+    isProblematic: false,
+    supportsApiKey: false,
+    hasApiKey: false,
+    category: 'news',
+  },
 ];
 
 /**
@@ -147,7 +289,9 @@ export function parseEnginesFromYaml(yamlContent: string): {
       const isProblematic = PROBLEMATIC_ENGINES.has(lowerName);
       const apiInfo = SUPPORTED_API_ENGINES[lowerName];
       const supportsApiKey = Boolean(apiInfo);
-      const hasApiKey = Boolean(currentEngine.apiKey && currentEngine.apiKey.trim().length > 0);
+      const hasApiKey = Boolean(
+        currentEngine.apiKey && currentEngine.apiKey.trim().length > 0,
+      );
       const category = ENGINE_CATEGORIES[lowerName] || 'other';
 
       if (currentEngine.apiKey) {
@@ -180,7 +324,12 @@ export function parseEnginesFromYaml(yamlContent: string): {
     }
 
     // Next top-level section reached
-    if (/^[a-zA-Z0-9_-]+:/.test(trimmed) && !trimmed.startsWith('-') && !line.startsWith(' ') && !line.startsWith('\t')) {
+    if (
+      /^[a-zA-Z0-9_-]+:/.test(trimmed) &&
+      !trimmed.startsWith('-') &&
+      !line.startsWith(' ') &&
+      !line.startsWith('\t')
+    ) {
       pushCurrentEngine();
       break;
     }
@@ -197,7 +346,10 @@ export function parseEnginesFromYaml(yamlContent: string): {
         if (key === 'disabled') currentEngine.disabled = val === 'true';
         if (key === 'api_key') currentEngine.apiKey = val;
       }
-    } else if (trimmed.includes(':') && (line.startsWith('  ') || line.startsWith('\t'))) {
+    } else if (
+      trimmed.includes(':') &&
+      (line.startsWith('  ') || line.startsWith('\t'))
+    ) {
       const match = trimmed.match(/^([a-zA-Z0-9_-]+):\s*(.*)$/);
       if (match) {
         const key = match[1];
@@ -224,7 +376,7 @@ export function parseEnginesFromYaml(yamlContent: string): {
  */
 export function getStoredApiKey(engineName: string): string | null {
   const lowerName = engineName.toLowerCase();
-  
+
   // Backwards compatibility for brave key
   if (lowerName === 'brave') {
     const encBrave = configManager.getConfig('search.braveApiKey', '');
@@ -261,7 +413,10 @@ export function getSearchEnginesConfig(): SearchEnginesConfigResponse {
       engines = parsed.engines;
       apiKeysInYaml = parsed.apiKeysFromYaml;
     } catch (err) {
-      console.warn(`[EnginesManager] Could not read settings from ${filePath}:`, err);
+      console.warn(
+        `[EnginesManager] Could not read settings from ${filePath}:`,
+        err,
+      );
     }
   }
 
@@ -281,7 +436,11 @@ export function getSearchEnginesConfig(): SearchEnginesConfigResponse {
     apiKeysConfigured[lowerName] = isConfigured;
 
     // If API key is configured for a problematic engine (like Brave or Mojeek), it is stabilized
-    if (isConfigured && eng.disabled && (lowerName === 'brave' || lowerName === 'mojeek')) {
+    if (
+      isConfigured &&
+      eng.disabled &&
+      (lowerName === 'brave' || lowerName === 'mojeek')
+    ) {
       eng.disabled = false;
     }
   }
@@ -302,7 +461,11 @@ export function getSearchEnginesConfig(): SearchEnginesConfigResponse {
 export async function updateSearchEnginesConfig(
   payload: UpdateSearchEnginesPayload,
 ): Promise<{ success: boolean; message: string }> {
-  const { engines: engineToggles, braveApiKey, apiKeys: incomingApiKeys } = payload;
+  const {
+    engines: engineToggles,
+    braveApiKey,
+    apiKeys: incomingApiKeys,
+  } = payload;
 
   const resolvedApiKeysToUpdate: Record<string, string> = {
     ...(incomingApiKeys || {}),
@@ -327,7 +490,10 @@ export async function updateSearchEnginesConfig(
     } else if (cleanKey !== MASKED_SECRET && cleanKey !== '[CONFIGURED]') {
       // Encrypt and store key in Vault
       const encrypted = vault.encrypt(cleanKey);
-      await configManager.updateConfig(`search.apiKeys.${lowerName}`, encrypted);
+      await configManager.updateConfig(
+        `search.apiKeys.${lowerName}`,
+        encrypted,
+      );
       if (lowerName === 'brave') {
         await configManager.updateConfig('search.braveApiKey', encrypted);
       }
@@ -421,12 +587,15 @@ engines:\n`;
   let updatedContent = '';
   if (/engines:\s*[\s\S]*$/.test(content)) {
     const splitIdx = content.indexOf('engines:');
-    const commentMarker = '# ==============================================================================\n# Search Engines Configuration';
+    const commentMarker =
+      '# ==============================================================================\n# Search Engines Configuration';
     const commentIdx = content.indexOf(commentMarker);
     if (commentIdx !== -1 && commentIdx < splitIdx) {
-      updatedContent = content.substring(0, commentIdx).trimEnd() + '\n\n' + enginesYaml;
+      updatedContent =
+        content.substring(0, commentIdx).trimEnd() + '\n\n' + enginesYaml;
     } else {
-      updatedContent = content.substring(0, splitIdx).trimEnd() + '\n\n' + enginesYaml;
+      updatedContent =
+        content.substring(0, splitIdx).trimEnd() + '\n\n' + enginesYaml;
     }
   } else {
     updatedContent = content.trimEnd() + '\n\n' + enginesYaml;
@@ -451,7 +620,9 @@ engines:\n`;
   }
 
   if (!writtenAny) {
-    throw new Error('Failed to save the engines configuration to settings.yml.');
+    throw new Error(
+      'Failed to save the engines configuration to settings.yml.',
+    );
   }
 
   return {

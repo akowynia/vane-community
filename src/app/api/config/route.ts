@@ -37,9 +37,25 @@ export const GET = async (req: NextRequest) => {
       },
     );
 
+    const isDesktop = process.env.VANE_DESKTOP_MODE === '1';
+    const bundledSearxng = process.env.VANE_DESKTOP_SEARXNG_BUNDLED === '1';
+    const desktopVariant =
+      process.env.VANE_DESKTOP_VARIANT === 'full'
+        ? 'full'
+        : process.env.VANE_DESKTOP_VARIANT === 'slim'
+          ? 'slim'
+          : bundledSearxng
+            ? 'full'
+            : 'slim';
+
     return NextResponse.json({
       values,
       fields,
+      runtimeInfo: {
+        isDesktop,
+        desktopVariant,
+        bundledSearxng,
+      },
     });
   } catch (err) {
     console.error('Error in getting config: ', err);

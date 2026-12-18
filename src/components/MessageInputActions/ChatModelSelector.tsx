@@ -162,8 +162,7 @@ const ModelSelector = ({
                         setIsModalOpen(true);
                       }}
                       title={
-                        t('settings.switchToModalView') ||
-                        'Open in modal view'
+                        t('settings.switchToModalView') || 'Open in modal view'
                       }
                       className="p-2 rounded-lg bg-light-secondary dark:bg-dark-secondary text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white hover:bg-light-200 dark:hover:bg-dark-200 transition shrink-0"
                     >

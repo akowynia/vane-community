@@ -94,8 +94,9 @@ const MessageInput = () => {
             <div className="flex items-center gap-1.5 min-w-0">
               <Files className="w-3.5 h-3.5 text-[#b8864d] shrink-0" />
               <span className="truncate font-medium">
-                {t('artifacts.targetingPill', { title: targetArtifact.title }) ||
-                  `Updating artifact: ${targetArtifact.title}`}
+                {t('artifacts.targetingPill', {
+                  title: targetArtifact.title,
+                }) || `Updating artifact: ${targetArtifact.title}`}
               </span>
               <span className="text-[10px] font-mono uppercase opacity-75">
                 ({targetArtifact.kind} v{targetArtifact.currentVersion})

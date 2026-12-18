@@ -24,9 +24,9 @@
    - **No 403 errors in Docker**: as long as configuration isn't complete (`!setupComplete`), the app always serves the Setup Wizard.
    - **Language selector in the top-right corner**: from the very first second, the user can pick their language (PL, EN, DE, FR, ES, etc.), and the entire app and wizard immediately switch dictionaries.
    - **Step 1 (Mode & Network)**: a simple choice:
-     - *Just me (Single-User)*: no passwords on localhost, instant progression.
-     - *Multiple users (Multi-User)*: an inline expansion of the admin-account form and guest policy.
-     - A network-exposure toggle (*Ollama style*): in Single-User mode, enabling it inline asks for an administrator password.
+     - _Just me (Single-User)_: no passwords on localhost, instant progression.
+     - _Multiple users (Multi-User)_: an inline expansion of the admin-account form and guest policy.
+     - A network-exposure toggle (_Ollama style_): in Single-User mode, enabling it inline asks for an administrator password.
    - **Step 2 (Connections)**: adding providers (including the new **Ollama Cloud** category), the AES-256-GCM vault, and dynamic model fetching.
    - **Step 3 (Models)**: model selection and launch.
 
@@ -49,9 +49,11 @@ export const users = sqliteTable('users', {
   displayName: text('display_name'),
   role: text('role').notNull().default('member'), // 'admin' | 'member'
   status: text('status').notNull().default('active'),
-  allowedProviders: text('allowed_providers', { mode: 'json' }).$type<string[]>(),
+  allowedProviders: text('allowed_providers', { mode: 'json' }).$type<
+    string[]
+  >(),
   allowedModels: text('allowed_models', { mode: 'json' }).$type<string[]>(),
-  tokenLimit5h: integer('token_limit_5h'),         // NEW: 5-hour limit
+  tokenLimit5h: integer('token_limit_5h'), // NEW: 5-hour limit
   tokenLimitWeekly: integer('token_limit_weekly'), // NEW: weekly limit
   tokenLimitPerDay: integer('token_limit_per_day'),
   tokenLimitPerMonth: integer('token_limit_per_month'),
@@ -72,6 +74,7 @@ export const modelStats = sqliteTable('model_stats', {
 ## 3. Time-window Limit Calculation (RBAC)
 
 In `src/lib/security/rbac.ts`:
+
 - `checkTokenUsage(user)` computes:
   1. `tokensLast5h`: the sum of `totalTokens` from `modelStats` where `createdAt >= now - 5 hours` for the given user/guest.
   2. `tokensWeekly`: the sum of `totalTokens` from `modelStats` where `createdAt >= now - 7 days`.
@@ -92,7 +95,8 @@ In `src/lib/security/rbac.ts`:
 
 2. **API endpoints**:
    - `GET/POST /api/auth/login`, `/api/auth/logout`, `/api/auth/me`
-   - `GET/POST/PUT/DELETE /api/users` and `/api/users/[id]`
+   - `POST /api/auth/change-password` (self-service password change with the current-password check; supports DB users in Multi-User mode and the config-backed `auth.adminPasswordHash` administrator in Single-User mode)
+   - `GET/POST/PUT/DELETE /api/users` and `/api/users/[id]` (the `PATCH` on `/api/users/[id]` also lets an administrator set a new password for any user)
    - `POST /api/config/network-exposure`
    - `POST /api/config/admin-password` (directly setting/changing the administrator password)
    - `POST /api/providers/[id]/refresh`
@@ -179,7 +183,7 @@ In `src/lib/security/rbac.ts`:
 
 1. **Root cause**:
    - **Missing `userId` column in the SQLite `chats` table**:
-     In `migrate.ts`, the statement `ALTER TABLE chats ADD COLUMN userId TEXT;` ran *before* the Drizzle migration loop. On a fresh container start, the `chats` table did not yet exist at that point, so the statement failed with an error that was silently swallowed by `catch(e) {}`. The migrations then created the `chats` table without a `userId` column.
+     In `migrate.ts`, the statement `ALTER TABLE chats ADD COLUMN userId TEXT;` ran _before_ the Drizzle migration loop. On a fresh container start, the `chats` table did not yet exist at that point, so the statement failed with an error that was silently swallowed by `catch(e) {}`. The migrations then created the `chats` table without a `userId` column.
      As a result, every Drizzle ORM query against the `chats` table (`db.query.chats.findMany()`, `findFirst()`, `insert()`) threw `SqliteError: no such column: chats.userId`, causing a 500 status from `/api/chats` in both Solo and Multi-User mode, and chats were not being saved to the database at all.
    - **`resolveRequestUser` called on a plain `Request` object**:
      In `rbac.ts`, the `resolveRequestUser` function referenced `req.cookies.get('vane_session')` directly. In route handlers that accept a plain `Request` instead of `NextRequest`, the `cookies` object was `undefined`, throwing a `TypeError`.
@@ -222,3 +226,60 @@ In `src/lib/security/rbac.ts`:
    - **Statistics page view (`src/app/statistics/page.tsx`)**:
      - Handling for the `authError` state on `401` and `403` responses was added.
      - When permissions are missing, a neat informational card is shown with a `ShieldAlert` icon, a message about the administrator-account requirement, and a button to return to the home page.
+
+---
+
+## 10. Self-Service Password Change and Admin Password Reset
+
+1. **Requirement**:
+   - In Multi-User mode, a logged-in user (member or administrator) must be able to change their own password without administrator help, and an administrator must be able to reset any user's password from the Access Control panel.
+
+2. **Solution implemented**:
+   - **Backend (`src/app/api/auth/change-password/route.ts`)**:
+     - `POST /api/auth/change-password` accepts `{ currentPassword, newPassword }` validated with `zod` (new password: 8-128 characters).
+     - The caller is resolved with `resolveRequestUser`; unauthenticated requests receive `401`, guest accounts `403`.
+     - For DB-backed users, the current password is verified against `users.passwordHash` (OWASP `scrypt` + `timingSafeEqual`) before the new hash is stored.
+     - For the config-backed administrator (`user.id === 'admin'`: Single-User mode or Multi-User without a DB admin), the current password is verified against `auth.adminPasswordHash` and updated via `configManager.setAdminPassword`.
+     - Wrong current-password attempts are throttled by the same sliding-window rate limiter as `/api/auth/login` (per client IP, including the artificial anti-brute-force delay), and `resetLoginRateLimit` runs on success.
+   - **Self-service UI (`src/components/Auth/LoginDialog.tsx`)**:
+     - When logged in as a non-guest with a password-based account, a collapsible "Change Password" form appears in the account modal (current password, new password, confirmation).
+     - The form is hidden for guest accounts and in Single-User mode when no administrator password is configured.
+   - **Admin reset UI (`src/components/Settings/AccessControlDialog.tsx`)**:
+     - A key icon in the Users tab opens a "Reset User Password" modal that sends `PATCH /api/users/[id]` with `{ password }` (endpoint guarded by `requireAdmin`, minimum 8 characters).
+   - **Localization**:
+     - New `auth.*` keys (`changePassword`, `currentPassword`, `newPassword`, `confirmNewPassword`, `changePasswordSuccess`, `changePasswordFailed`, `resetPassword`, `resetPasswordTitle`, `resetPasswordDesc`, `resetPasswordSuccess`) are synchronized across all 12 locale dictionaries.
+   - **Known limitation (intentionally out of scope)**:
+     - Session tokens are stateless HMAC payloads, so changing a password does not revoke already-issued sessions (they expire after 7 days). A password-version/revocation mechanism and SMTP-based "forgot password" resets are future work.
+
+---
+
+## 11. Email Address, SMTP Relay, and Password Reset by Email
+
+1. **Requirement**:
+   - Users must be able to store an email address on their account, and an administrator must be able to configure an SMTP relay so that "Forgot password?" flows can email a single-use reset link.
+
+2. **Database (`src/lib/db/schema.ts`, `src/lib/db/migrate.ts`, `src/lib/db/index.ts`)**:
+   - `users.email` (TEXT, nullable, case-insensitive, unique in practice enforced at API level): added to the Drizzle schema, the startup `CREATE TABLE IF NOT EXISTS users` statement, and defensively via `ALTER TABLE users ADD COLUMN email TEXT` for existing databases.
+   - New `password_reset_tokens` table (`id`, `user_id` with cascade delete, `token_hash`, `expires_at`, `used_at`, `created_at`) plus an index on `token_hash`, created idempotently in all three migration layers (never during the Next.js build phase).
+
+3. **SMTP relay configuration (`src/app/api/config/smtp/route.ts`)**:
+   - `GET/POST /api/config/smtp` (admin-only via `requireAdmin`) stores host, port, encryption (`starttls`/`tls`/`none`), username, sender address, and a password.
+   - The SMTP password is stored encrypted in the credential-vault format (`enc:v1:...`) via `configManager.setSmtpSettings`; it is masked with `MASKED_SECRET` in `getSanitizedConfig()` and a masked/empty password on update preserves the stored secret.
+   - `POST /api/config/smtp/test` sends a test email to a chosen recipient.
+   - Hosts are validated by `validateSmtpHost` (`src/lib/security/ssrf.ts`): cloud metadata hostnames/IPs are always blocked; loopback and LAN relays (e.g. a local Postfix/MailHog) remain allowed, mirroring the SearXNG policy.
+
+4. **Email sender (`src/lib/security/email.ts`)**:
+   - `nodemailer`-based transport with 10s connect/greeting and 20s socket timeouts; the vault password is decrypted only in memory at send time.
+
+5. **Password reset flow (public endpoints under `/api/auth/`)**:
+   - `POST /api/auth/forgot-password` `{ usernameOrEmail }`: looks up the account by username or email; when the account exists, is active, and has an email address, it invalidates previous tokens, issues a 32-byte base64url token, stores only its SHA-256 hash with a 30-minute expiry, and emails a `/reset-password?token=...` link.
+   - `POST /api/auth/reset-password` `{ token, newPassword }`: validates the single-use token (hash match, unused, unexpired), sets the new scrypt password hash, marks/deletes tokens, and clears `user_sessions`.
+   - Both endpoints respond with the same generic message whether or not the account exists (no user enumeration) and are throttled by a dedicated sliding-window limiter (`checkPasswordResetRateLimit`: 5 requests / 15 min per client IP and per identifier).
+   - `src/proxy.ts` keeps the public `/reset-password` page reachable in Multi-User lockdown mode.
+
+6. **UI**:
+   - `src/components/Auth/LoginDialog.tsx`: a "Forgot password?" link under the sign-in form opens a username-or-email form; logged-in users see an email-address field (self-service, saved via `PATCH /api/auth/me`).
+   - `src/app/reset-password/page.tsx`: the public token-based reset form.
+   - `src/components/Settings/AccessControlDialog.tsx`: an SMTP configuration card (host, port, encryption, credentials, sender) with a "Send test" action lives in the Security tab; the Add User form accepts an optional email address.
+
+7. **Localization**: new `auth.*` keys (forgot/reset/email) and `accessControl.smtp*` keys are synchronized across all 12 locale dictionaries.

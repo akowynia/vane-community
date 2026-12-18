@@ -1,6 +1,11 @@
-import type { BatchQueryItem, BatchSourceResult, HeaderFormatType } from './types';
+import type {
+  BatchQueryItem,
+  BatchSourceResult,
+  HeaderFormatType,
+} from './types';
 
-export const LEGACY_BATCH_STORAGE_KEY = 'vane_batch_search_persisted_session_v1';
+export const LEGACY_BATCH_STORAGE_KEY =
+  'vane_batch_search_persisted_session_v1';
 const IDB_NAME = 'vane_batch_search_db';
 const IDB_VERSION = 1;
 const IDB_STORE_NAME = 'sessions';
@@ -43,7 +48,8 @@ export function normalizeBatchSources(
     const rawUrl = src?.metadata?.url ?? src?.url ?? '';
     const url = typeof rawUrl === 'string' ? rawUrl.trim() : '';
 
-    const rawTitle = src?.metadata?.title ?? src?.title ?? src?.metadata?.fileName ?? '';
+    const rawTitle =
+      src?.metadata?.title ?? src?.title ?? src?.metadata?.fileName ?? '';
     const title = (typeof rawTitle === 'string' ? rawTitle.trim() : '') || url;
 
     const dedupKey = url ? url.toLowerCase() : title.toLowerCase();
@@ -59,7 +65,11 @@ export function normalizeBatchSources(
 
     if (includeSnippet) {
       const rawSnippet =
-        src?.content ?? src?.snippet ?? src?.metadata?.snippet ?? src?.pageContent ?? '';
+        src?.content ??
+        src?.snippet ??
+        src?.metadata?.snippet ??
+        src?.pageContent ??
+        '';
       if (typeof rawSnippet === 'string' && rawSnippet.trim().length > 0) {
         entry.content = rawSnippet.trim().slice(0, MAX_SOURCE_SNIPPET_LENGTH);
       }
@@ -74,7 +84,9 @@ export function normalizeBatchSources(
 /**
  * Normalizes persisted batch items, resetting transient 'searching' states and trimming source payloads.
  */
-export function sanitizePersistedItems(items: BatchQueryItem[]): BatchQueryItem[] {
+export function sanitizePersistedItems(
+  items: BatchQueryItem[],
+): BatchQueryItem[] {
   if (!Array.isArray(items)) return [];
 
   return items.map((it) => ({
@@ -100,14 +112,16 @@ export function buildBoundedBatchTitle(
       : custom;
   }
 
-  const firstCompleted = items.find((i) => i.status === 'completed') || items[0];
+  const firstCompleted =
+    items.find((i) => i.status === 'completed') || items[0];
   if (!firstCompleted?.query) {
     return `Batch Research (${items.length} items)`;
   }
 
   const suffix = items.length > 1 ? ` (+${items.length - 1})` : '';
   const prefix = 'Batch Research: ';
-  const maxQueryLen = MAX_SCRATCHPAD_TITLE_LENGTH - prefix.length - suffix.length;
+  const maxQueryLen =
+    MAX_SCRATCHPAD_TITLE_LENGTH - prefix.length - suffix.length;
   const rawQuery = firstCompleted.query.trim();
 
   if (rawQuery.length <= maxQueryLen) {
@@ -133,7 +147,8 @@ function openBatchDb(): Promise<IDBDatabase> {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('Failed to open IndexedDB'));
+    request.onerror = () =>
+      reject(request.error || new Error('Failed to open IndexedDB'));
   });
 }
 
@@ -145,13 +160,17 @@ async function readFromIndexedDb(
 ): Promise<PersistedBatchSession | null> {
   const db = await openBatchDb();
   try {
-    return await new Promise<PersistedBatchSession | null>((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE_NAME, 'readonly');
-      const store = tx.objectStore(IDB_STORE_NAME);
-      const req = store.get(getIdbKey(scopeKey));
-      req.onsuccess = () => resolve((req.result as PersistedBatchSession) || null);
-      req.onerror = () => reject(req.error || new Error('Failed to read from IndexedDB'));
-    });
+    return await new Promise<PersistedBatchSession | null>(
+      (resolve, reject) => {
+        const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+        const store = tx.objectStore(IDB_STORE_NAME);
+        const req = store.get(getIdbKey(scopeKey));
+        req.onsuccess = () =>
+          resolve((req.result as PersistedBatchSession) || null);
+        req.onerror = () =>
+          reject(req.error || new Error('Failed to read from IndexedDB'));
+      },
+    );
   } finally {
     db.close();
   }
@@ -168,8 +187,10 @@ async function writeToIndexedDb(
       const store = tx.objectStore(IDB_STORE_NAME);
       store.put(payload, getIdbKey(scopeKey));
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error || new Error('Failed to write to IndexedDB'));
-      tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
+      tx.onerror = () =>
+        reject(tx.error || new Error('Failed to write to IndexedDB'));
+      tx.onabort = () =>
+        reject(tx.error || new Error('IndexedDB transaction aborted'));
     });
   } finally {
     db.close();
@@ -188,8 +209,10 @@ async function deleteFromIndexedDb(scopeKey?: string): Promise<void> {
         store.clear();
       }
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error || new Error('Failed to clear IndexedDB'));
-      tx.onabort = () => reject(tx.error || new Error('IndexedDB delete aborted'));
+      tx.onerror = () =>
+        reject(tx.error || new Error('Failed to clear IndexedDB'));
+      tx.onabort = () =>
+        reject(tx.error || new Error('IndexedDB delete aborted'));
     });
   } finally {
     db.close();
@@ -231,7 +254,11 @@ export async function loadPersistedBatchSession(
 
   if (scopeKey === 'single') {
     const legacyData = readFromLegacyLocalStorage();
-    if (legacyData && Array.isArray(legacyData.items) && legacyData.items.length > 0) {
+    if (
+      legacyData &&
+      Array.isArray(legacyData.items) &&
+      legacyData.items.length > 0
+    ) {
       return {
         ...legacyData,
         items: sanitizePersistedItems(legacyData.items),
@@ -277,7 +304,10 @@ export async function savePersistedBatchSession(
   }
 
   try {
-    window.localStorage.setItem(LEGACY_BATCH_STORAGE_KEY, JSON.stringify(compactSession));
+    window.localStorage.setItem(
+      LEGACY_BATCH_STORAGE_KEY,
+      JSON.stringify(compactSession),
+    );
     return { saved: true };
   } catch (err: any) {
     if (idbSaved) {
@@ -300,7 +330,9 @@ export async function savePersistedBatchSession(
  * Clears persisted batch session from both IndexedDB and legacy localStorage.
  * When scopeKey is omitted, all stored IndexedDB batch sessions are cleared.
  */
-export async function clearPersistedBatchSession(scopeKey?: string): Promise<void> {
+export async function clearPersistedBatchSession(
+  scopeKey?: string,
+): Promise<void> {
   if (typeof window === 'undefined') return;
 
   try {

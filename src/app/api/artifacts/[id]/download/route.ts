@@ -50,7 +50,9 @@ export const GET = async (
 
     const url = new URL(req.url);
     const versionId = url.searchParams.get('versionId');
-    const requestedFormat = (url.searchParams.get('format') || '').toLowerCase();
+    const requestedFormat = (
+      url.searchParams.get('format') || ''
+    ).toLowerCase();
 
     const targetVersion = versionId
       ? versions.find((v) => v.id === versionId)

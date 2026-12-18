@@ -1,7 +1,17 @@
 'use client';
 
 import { Dialog, DialogPanel } from '@headlessui/react';
-import { KeyRound, LogIn, LogOut, User, Lock, X } from 'lucide-react';
+import {
+  ChevronDown,
+  KeyRound,
+  LogIn,
+  LogOut,
+  Mail,
+  User,
+  Lock,
+  X,
+  ArrowLeft,
+} from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -16,6 +26,7 @@ interface LoginDialogProps {
     username: string;
     role: string;
     displayName?: string | null;
+    email?: string | null;
   } | null;
   onAuthChange: () => void;
   hasAdminPassword?: boolean;
@@ -43,6 +54,37 @@ export const LoginDialog = ({
   const [password, setPassword] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [authView, setAuthView] = useState<'login' | 'forgot'>('login');
+  const [forgotIdentifier, setForgotIdentifier] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [emailInput, setEmailInput] = useState('');
+  const [emailLoading, setEmailLoading] = useState(false);
+
+  const canChangePassword =
+    Boolean(currentUser) &&
+    currentUser!.role !== 'guest' &&
+    (instanceMode === 'multi' || hasAdminPassword);
+
+  const canEditEmail =
+    Boolean(currentUser) &&
+    currentUser!.role !== 'guest' &&
+    currentUser!.id !== 'admin' &&
+    currentUser!.id !== 'guest';
+
+  useEffect(() => {
+    if (!isOpen) {
+      setAuthView('login');
+      setForgotIdentifier('');
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    setEmailInput(currentUser?.email || '');
+  }, [currentUser]);
 
   useEffect(() => {
     if (!canUsePassword && canUseApiKey) {
@@ -124,6 +166,137 @@ export const LoginDialog = ({
     }
   };
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentPassword || newPassword.length < 8) {
+      toast.error(
+        t('setup.adminPasswordMinLength') ||
+          'Password must be at least 8 characters long.',
+      );
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      toast.error(
+        t('accessControl.passwordsDoNotMatch') || 'Passwords do not match.',
+      );
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(
+          data.message ||
+            t('auth.changePasswordFailed') ||
+            'Failed to change password.',
+        );
+      }
+
+      toast.success(
+        t('auth.changePasswordSuccess') || 'Password changed successfully.',
+      );
+      setShowChangePassword(false);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+    } catch (err: any) {
+      toast.error(
+        err.message ||
+          t('auth.changePasswordFailed') ||
+          'Failed to change password.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forgotIdentifier.trim()) {
+      toast.error(
+        t('auth.forgotPasswordUsernamePlaceholder') ||
+          'Enter your username or email',
+      );
+      return;
+    }
+
+    setForgotLoading(true);
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          usernameOrEmail: forgotIdentifier.trim(),
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.message ||
+            t('auth.forgotPasswordFailed') ||
+            'Failed to send the reset link.',
+        );
+      }
+
+      toast.success(
+        data.message ||
+          t('auth.forgotPasswordSent') ||
+          'If the account exists, a reset link has been sent.',
+      );
+      setAuthView('login');
+      setForgotIdentifier('');
+    } catch (err: any) {
+      toast.error(
+        err.message ||
+          t('auth.forgotPasswordFailed') ||
+          'Failed to send the reset link.',
+      );
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleSaveEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    setEmailLoading(true);
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailInput.trim() }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.message ||
+            t('auth.emailSaveFailed') ||
+            'Failed to save the email address.',
+        );
+      }
+
+      toast.success(t('auth.emailSaveSuccess') || 'Email address saved.');
+      window.dispatchEvent(new CustomEvent('auth-changed'));
+    } catch (err: any) {
+      toast.error(
+        err.message ||
+          t('auth.emailSaveFailed') ||
+          'Failed to save the email address.',
+      );
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
   return (
     <Dialog
       open={isOpen}
@@ -171,6 +344,128 @@ export const LoginDialog = ({
                 </div>
               </div>
 
+              {canEditEmail && (
+                <div className="rounded-xl border border-light-200 dark:border-[#2e251a] p-3 space-y-2">
+                  <div className="flex items-center space-x-2 text-xs text-stone-400">
+                    <Mail size={14} className="text-[#b8864d]" />
+                    <span>{t('auth.email') || 'Email address'}</span>
+                  </div>
+                  <p className="text-[10px] text-stone-500 leading-relaxed">
+                    {t('auth.emailDesc') ||
+                      'Used only for password recovery links.'}
+                  </p>
+                  <form
+                    onSubmit={handleSaveEmail}
+                    className="flex items-center space-x-2"
+                  >
+                    <input
+                      type="email"
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      placeholder={
+                        t('auth.emailPlaceholder') || 'name@example.com'
+                      }
+                      autoComplete="email"
+                      className="flex-1 px-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={emailLoading}
+                      className="px-3 py-2 rounded-xl bg-[#b8864d] hover:bg-[#a37540] text-white text-xs font-semibold shadow-sm transition active:scale-95 disabled:opacity-50"
+                    >
+                      {t('common.save') || 'Save'}
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {canChangePassword && (
+                <div className="rounded-xl border border-light-200 dark:border-[#2e251a] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowChangePassword((v) => !v)}
+                    className="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-black/80 dark:text-stone-200 hover:bg-light-secondary/60 dark:hover:bg-[#1a1511] transition"
+                  >
+                    <span className="flex items-center space-x-2 text-[#b8864d]">
+                      <KeyRound size={15} />
+                      <span>
+                        {t('auth.changePassword') || 'Change Password'}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      size={15}
+                      className={`text-stone-400 transition-transform ${
+                        showChangePassword ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {showChangePassword && (
+                    <form
+                      onSubmit={handleChangePassword}
+                      className="px-3 pb-3 pt-1 space-y-2.5 border-t border-light-200 dark:border-[#2e251a]"
+                    >
+                      <div>
+                        <label className="text-xs text-stone-400">
+                          {t('auth.currentPassword') || 'Current password'}
+                        </label>
+                        <input
+                          type="password"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="••••••••"
+                          autoComplete="current-password"
+                          className="w-full mt-1 px-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                          required
+                          autoFocus
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-stone-400">
+                          {t('auth.newPassword') || 'New password'}
+                        </label>
+                        <input
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="••••••••"
+                          autoComplete="new-password"
+                          className="w-full mt-1 px-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-stone-400">
+                          {t('auth.confirmNewPassword') ||
+                            'Confirm new password'}
+                        </label>
+                        <input
+                          type="password"
+                          value={confirmNewPassword}
+                          onChange={(e) =>
+                            setConfirmNewPassword(e.target.value)
+                          }
+                          placeholder="••••••••"
+                          autoComplete="new-password"
+                          className="w-full mt-1 px-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                          required
+                        />
+                      </div>
+                      <div className="flex justify-end pt-1">
+                        <button
+                          type="submit"
+                          disabled={loading}
+                          className="px-4 py-2 rounded-xl bg-[#b8864d] hover:bg-[#a37540] text-white text-xs font-semibold shadow-sm transition active:scale-95 disabled:opacity-50"
+                        >
+                          {loading
+                            ? t('auth.signingIn')
+                            : t('common.save') || 'Save'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              )}
+
               <button
                 onClick={handleLogout}
                 disabled={loading}
@@ -180,6 +475,57 @@ export const LoginDialog = ({
                 <span>{t('auth.logout')}</span>
               </button>
             </div>
+          ) : authView === 'forgot' ? (
+            <form onSubmit={handleForgotPassword} className="space-y-3.5">
+              <button
+                type="button"
+                onClick={() => setAuthView('login')}
+                className="flex items-center space-x-1 text-[11px] text-stone-400 hover:text-stone-200 transition"
+              >
+                <ArrowLeft size={13} />
+                <span>{t('common.back') || 'Back'}</span>
+              </button>
+
+              <p className="text-[11px] text-stone-400 leading-relaxed">
+                {t('auth.forgotPasswordDesc') ||
+                  'Enter your username or email address to receive a reset link.'}
+              </p>
+
+              <div>
+                <label className="text-xs text-stone-400">
+                  {t('auth.forgotPasswordUsernamePlaceholder') ||
+                    'Username or email'}
+                </label>
+                <div className="relative mt-1">
+                  <Mail
+                    size={14}
+                    className="absolute left-3 top-2.5 text-stone-500"
+                  />
+                  <input
+                    type="text"
+                    value={forgotIdentifier}
+                    onChange={(e) => setForgotIdentifier(e.target.value)}
+                    placeholder={
+                      t('auth.forgotPasswordUsernamePlaceholder') ||
+                      'Username or email'
+                    }
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                    required
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={forgotLoading}
+                className="w-full py-2 px-4 rounded-xl bg-[#b8864d] hover:bg-[#a37540] text-white text-xs font-semibold shadow-sm transition active:scale-95 mt-2 disabled:opacity-50"
+              >
+                {forgotLoading
+                  ? t('auth.signingIn')
+                  : t('auth.sendResetLink') || 'Send reset link'}
+              </button>
+            </form>
           ) : (
             <form onSubmit={handleLogin} className="space-y-3.5">
               {canUsePassword && canUseApiKey && (
@@ -285,6 +631,16 @@ export const LoginDialog = ({
               >
                 {loading ? t('auth.signingIn') : t('auth.signIn')}
               </button>
+
+              {authMethod === 'password' && (
+                <button
+                  type="button"
+                  onClick={() => setAuthView('forgot')}
+                  className="w-full text-center text-[11px] text-[#b8864d] hover:underline transition"
+                >
+                  {t('auth.forgotPassword') || 'Forgot password?'}
+                </button>
+              )}
             </form>
           )}
         </DialogPanel>

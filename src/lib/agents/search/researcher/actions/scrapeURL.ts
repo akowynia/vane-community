@@ -104,7 +104,9 @@ const scrapeURLAction: ResearchAction<typeof schema> = {
         try {
           const ssrfCheck = await validateUrlForSSRF(url);
           if (!ssrfCheck.valid) {
-            console.warn(`[scrape_url] SSRF blocked for URL "${url}": ${ssrfCheck.reason}`);
+            console.warn(
+              `[scrape_url] SSRF blocked for URL "${url}": ${ssrfCheck.reason}`,
+            );
             results.push({
               content: `Access to "${url}" is blocked by security policy: ${ssrfCheck.reason}`,
               metadata: {
@@ -123,7 +125,8 @@ const scrapeURLAction: ResearchAction<typeof schema> = {
             const errorDesc =
               scraped?.error === 'ssrf_blocked'
                 ? 'Access blocked by security policy.'
-                : scraped?.error === 'content_too_short' || scraped?.error === 'empty_content'
+                : scraped?.error === 'content_too_short' ||
+                    scraped?.error === 'empty_content'
                   ? 'Failed to extract sufficient readable text from the page (content too short or empty).'
                   : 'Failed to scrape and extract content from this page.';
 

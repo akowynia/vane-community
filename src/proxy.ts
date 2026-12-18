@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { verifySessionToken } from './lib/security/token';
 import {
+  constantTimeCompare,
   getExpectedApiKey,
   getTrustedClientIp,
   isApiKeyAuthorized,
@@ -68,11 +69,12 @@ function getRuntimeConfig(): {
 function withSecurityHeaders(
   response: NextResponse,
   isApiRoute: boolean,
+  isDesktopMode = false,
 ): NextResponse {
   for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
     response.headers.set(header, value);
   }
-  if (isApiRoute) {
+  if (isApiRoute && !isDesktopMode) {
     for (const [header, value] of Object.entries(CORS_HEADERS)) {
       response.headers.set(header, value);
     }
@@ -80,18 +82,66 @@ function withSecurityHeaders(
   return response;
 }
 
+function getApiResponseHeaders(
+  isDesktopMode: boolean,
+  extra: Record<string, string> = {},
+): Record<string, string> {
+  return {
+    ...SECURITY_HEADERS,
+    ...(isDesktopMode ? {} : CORS_HEADERS),
+    ...extra,
+  };
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isApiRoute = pathname.startsWith('/api/');
+  const desktopToken = process.env.VANE_DESKTOP_TOKEN?.trim();
+  const isDesktopMode = Boolean(desktopToken);
+
+  // Enforce strict loopback Host and ephemeral transport token in desktop mode
+  if (desktopToken) {
+    const hostHeader = (request.headers.get('host') || '').trim().toLowerCase();
+    const expectedPort = (process.env.PORT || '3000').trim();
+    const allowedHosts = new Set([
+      `127.0.0.1:${expectedPort}`,
+      `localhost:${expectedPort}`,
+    ]);
+
+    const providedDesktopToken = (
+      request.headers.get('x-vane-desktop-token') || ''
+    ).trim();
+
+    if (
+      !allowedHosts.has(hostHeader) ||
+      !providedDesktopToken ||
+      !constantTimeCompare(providedDesktopToken, desktopToken)
+    ) {
+      if (isApiRoute) {
+        return NextResponse.json(
+          {
+            error: 'Forbidden',
+            message: 'Desktop session authentication required.',
+          },
+          {
+            status: 403,
+            headers: SECURITY_HEADERS,
+          },
+        );
+      }
+
+      return new NextResponse('Forbidden', {
+        status: 403,
+        headers: SECURITY_HEADERS,
+      });
+    }
+  }
 
   // Handle CORS preflight for API routes
   if (isApiRoute && request.method === 'OPTIONS') {
     return new NextResponse(null, {
       status: 204,
-      headers: {
-        ...SECURITY_HEADERS,
-        ...CORS_HEADERS,
-      },
+      headers: getApiResponseHeaders(isDesktopMode),
     });
   }
 
@@ -119,15 +169,13 @@ export async function proxy(request: NextRequest) {
           },
           {
             status: 401,
-            headers: {
-              ...SECURITY_HEADERS,
-              ...CORS_HEADERS,
+            headers: getApiResponseHeaders(isDesktopMode, {
               'WWW-Authenticate': 'Bearer',
-            },
+            }),
           },
         );
       }
-      return withSecurityHeaders(NextResponse.next(), true);
+      return withSecurityHeaders(NextResponse.next(), true, isDesktopMode);
     }
 
     // For page requests during setup, allow "/" so SetupWizard can show the unlock prompt
@@ -135,10 +183,14 @@ export async function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = '/';
       url.search = '';
-      return withSecurityHeaders(NextResponse.redirect(url), false);
+      return withSecurityHeaders(
+        NextResponse.redirect(url),
+        false,
+        isDesktopMode,
+      );
     }
 
-    return withSecurityHeaders(NextResponse.next(), false);
+    return withSecurityHeaders(NextResponse.next(), false, isDesktopMode);
   }
 
   // 2. Resolve session token or API key if present
@@ -202,11 +254,9 @@ export async function proxy(request: NextRequest) {
           },
           {
             status: 401,
-            headers: {
-              ...SECURITY_HEADERS,
-              ...CORS_HEADERS,
+            headers: getApiResponseHeaders(isDesktopMode, {
               'WWW-Authenticate': 'Bearer',
-            },
+            }),
           },
         );
       }
@@ -235,11 +285,9 @@ export async function proxy(request: NextRequest) {
         },
         {
           status: 401,
-          headers: {
-            ...SECURITY_HEADERS,
-            ...CORS_HEADERS,
+          headers: getApiResponseHeaders(isDesktopMode, {
             'WWW-Authenticate': 'Bearer',
-          },
+          }),
         },
       );
     }
@@ -254,19 +302,22 @@ export async function proxy(request: NextRequest) {
             },
             {
               status: 401,
-              headers: {
-                ...SECURITY_HEADERS,
-                ...CORS_HEADERS,
+              headers: getApiResponseHeaders(isDesktopMode, {
                 'WWW-Authenticate': 'Bearer',
-              },
+              }),
             },
           );
         }
-      } else if (pathname !== '/') {
+      } else if (pathname !== '/' && pathname !== '/reset-password') {
+        // The reset-password page must stay reachable for users who lost their credentials
         const url = request.nextUrl.clone();
         url.pathname = '/';
         url.search = '';
-        return withSecurityHeaders(NextResponse.redirect(url), false);
+        return withSecurityHeaders(
+          NextResponse.redirect(url),
+          false,
+          isDesktopMode,
+        );
       }
     }
 
@@ -276,7 +327,11 @@ export async function proxy(request: NextRequest) {
       if (!isAdmin) {
         const url = request.nextUrl.clone();
         url.pathname = '/';
-        return withSecurityHeaders(NextResponse.redirect(url), false);
+        return withSecurityHeaders(
+          NextResponse.redirect(url),
+          false,
+          isDesktopMode,
+        );
       }
     }
 
@@ -300,10 +355,7 @@ export async function proxy(request: NextRequest) {
           },
           {
             status: 403,
-            headers: {
-              ...SECURITY_HEADERS,
-              ...CORS_HEADERS,
-            },
+            headers: getApiResponseHeaders(isDesktopMode),
           },
         );
       }
@@ -319,17 +371,15 @@ export async function proxy(request: NextRequest) {
         },
         {
           status: 401,
-          headers: {
-            ...SECURITY_HEADERS,
-            ...CORS_HEADERS,
+          headers: getApiResponseHeaders(isDesktopMode, {
             'WWW-Authenticate': 'Bearer',
-          },
+          }),
         },
       );
     }
   }
 
-  return withSecurityHeaders(NextResponse.next(), isApiRoute);
+  return withSecurityHeaders(NextResponse.next(), isApiRoute, isDesktopMode);
 }
 
 export const config = {

@@ -138,7 +138,9 @@ class OpenAIProvider extends BaseModelProvider<OpenAIConfig> {
 
   async getDefaultModels(): Promise<ModelList> {
     const apiKey = (this.config.apiKey || '').trim();
-    const baseURL = (this.config.baseURL || 'https://api.openai.com/v1').trim().replace(/\/+$/, '');
+    const baseURL = (this.config.baseURL || 'https://api.openai.com/v1')
+      .trim()
+      .replace(/\/+$/, '');
 
     if (apiKey) {
       try {
@@ -167,7 +169,11 @@ class OpenAIProvider extends BaseModelProvider<OpenAIConfig> {
             const id = m.id;
             if (
               typeof id === 'string' &&
-              (id.startsWith('gpt-') || id.startsWith('o1') || id.startsWith('o3') || id.startsWith('o4') || id.startsWith('chatgpt-'))
+              (id.startsWith('gpt-') ||
+                id.startsWith('o1') ||
+                id.startsWith('o3') ||
+                id.startsWith('o4') ||
+                id.startsWith('chatgpt-'))
             ) {
               if (!modelMap.has(id)) {
                 modelMap.set(id, { name: id, key: id });
@@ -184,7 +190,10 @@ class OpenAIProvider extends BaseModelProvider<OpenAIConfig> {
         if (err.message && err.message.includes('OpenAI API returned HTTP')) {
           throw err;
         }
-        console.warn('Could not fetch dynamic models from OpenAI, using defaults:', err?.message || err);
+        console.warn(
+          'Could not fetch dynamic models from OpenAI, using defaults:',
+          err?.message || err,
+        );
       }
     }
 

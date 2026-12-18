@@ -102,10 +102,14 @@ export const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
                     onClick={onConfirm}
                     className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-red-500 hover:bg-red-600 text-white transition active:scale-95 disabled:opacity-50"
                   >
-                    {isDeleting && <Loader2 size={13} className="animate-spin" />}
+                    {isDeleting && (
+                      <Loader2 size={13} className="animate-spin" />
+                    )}
                     <span>
                       {isDeleting
-                        ? deletingLabel || t('bulkDelete.deleting') || 'Deleting...'
+                        ? deletingLabel ||
+                          t('bulkDelete.deleting') ||
+                          'Deleting...'
                         : confirmLabel || t('common.delete') || 'Delete'}
                     </span>
                   </button>
@@ -120,4 +124,3 @@ export const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
 };
 
 export default DeleteConfirmDialog;
-

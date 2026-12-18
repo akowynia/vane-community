@@ -21,6 +21,7 @@ export const GET = async (req: NextRequest) => {
         id: true,
         username: true,
         displayName: true,
+        email: true,
         role: true,
         status: true,
         allowedProviders: true,
@@ -58,6 +59,7 @@ export const POST = async (req: NextRequest) => {
       username,
       password,
       displayName,
+      email,
       role = 'member',
       allowedProviders = ['*'],
       allowedModels = ['*'],
@@ -101,16 +103,45 @@ export const POST = async (req: NextRequest) => {
     const userId = crypto.randomUUID();
     const now = new Date().toISOString();
 
+    const trimmedEmail =
+      typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (
+      trimmedEmail !== '' &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)
+    ) {
+      return NextResponse.json(
+        { message: 'Enter a valid email address.' },
+        { status: 400 },
+      );
+    }
+    if (trimmedEmail !== '') {
+      const existingEmail = await db.query.users.findFirst({
+        where: eq(users.email, trimmedEmail),
+      });
+      if (existingEmail) {
+        return NextResponse.json(
+          { message: 'This email address is already used by another account.' },
+          { status: 409 },
+        );
+      }
+    }
+
     await db.insert(users).values({
       id: userId,
       username: trimmedUsername,
       passwordHash,
       displayName: displayName ? String(displayName).trim() : trimmedUsername,
+      email: trimmedEmail === '' ? null : trimmedEmail,
       role: role === 'admin' ? 'admin' : 'member',
       status: 'active',
       allowedProviders,
       allowedModels,
-      modelLimits: typeof modelLimits === 'object' && modelLimits !== null && !Array.isArray(modelLimits) ? modelLimits : {},
+      modelLimits:
+        typeof modelLimits === 'object' &&
+        modelLimits !== null &&
+        !Array.isArray(modelLimits)
+          ? modelLimits
+          : {},
       tokenLimit5h:
         tokenLimit5h !== undefined && tokenLimit5h !== null
           ? Number(tokenLimit5h)

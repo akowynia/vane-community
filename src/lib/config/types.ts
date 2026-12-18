@@ -72,6 +72,15 @@ type Config = {
     exposeToNetwork?: boolean;
     trustedProxies?: string[];
   };
+  smtp?: {
+    host?: string;
+    port?: number;
+    encryption?: 'none' | 'starttls' | 'tls';
+    username?: string;
+    // Stored encrypted (enc:v1:...); never returned in plain form to clients
+    password?: string;
+    fromAddress?: string;
+  };
   guestSettings?: {
     allowGuestAccess?: boolean;
     tokenLimit5h?: number;

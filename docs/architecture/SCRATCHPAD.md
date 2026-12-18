@@ -2,17 +2,18 @@
 
 ## 1. Introduction and Purpose
 
-The **Scratchpad** is an advanced workspace in Vane (the equivalent of *Canvas* in ChatGPT / *Artifacts* in Claude), combining the strengths of an interactive AI assistant equipped with web search with a full-fledged document and notes editor.
+The **Scratchpad** is an advanced workspace in Vane (the equivalent of _Canvas_ in ChatGPT / _Artifacts_ in Claude), combining the strengths of an interactive AI assistant equipped with web search with a full-fledged document and notes editor.
 
 ### Key principles:
+
 1. **Two-panel working interface (Split View)**:
    - **Left panel**: chat with the AI model, web-search options, optimization modes, model selection, and attachments.
    - **Right panel**: a Markdown/text editor with a formatting toolbar, live preview, table of contents (TOC), and counters.
 2. **Dynamic note creation and modification**:
-   - The user asks the assistant to create or expand a note in the chat (e.g. *"create a note about recursion"*).
+   - The user asks the assistant to create or expand a note in the chat (e.g. _"create a note about recursion"_).
    - The assistant searches the web or literature for the necessary information, composes a chat reply with citations, and directly updates the document content in the editor on the right.
 3. **Contextual and selective (targeted in-line) editing**:
-   - The user can select any fragment of text in the editor and issue a command in the chat (e.g. *"change this to a Python example"*, *"expand this point with technical detail"*).
+   - The user can select any fragment of text in the editor and issue a command in the chat (e.g. _"change this to a Python example"_, _"expand this point with technical detail"_).
    - The assistant receives the context of the selection and modifies exactly the indicated fragment without damaging the rest of the note's structure.
 4. **Full version history (Version History & Time Travel)**:
    - Every change (AI-generated or made manually) creates a new version snapshot in the database.
@@ -22,7 +23,7 @@ The **Scratchpad** is an advanced workspace in Vane (the equivalent of *Canvas* 
    - Full localization of the skeleton content (Markdown) and the AI system instructions for all 12 languages (builtin templates module).
    - Any note can be saved as a reusable template with dedicated instructions for the AI.
 6. **Dynamic table of contents (TOC)**:
-   - Automatically generated live from the note's headings, with quick navigation and AI actions per section (*"✨ Expand with AI"*).
+   - Automatically generated live from the note's headings, with quick navigation and AI actions per section (_"✨ Expand with AI"_).
 7. **Source tracking and presentation**:
    - All web sources and files used to draft the note are logged and presented as interactive cards (with favicons, domains, and links).
 8. **Multi-language support and user isolation (RBAC)**:
@@ -34,6 +35,7 @@ The **Scratchpad** is an advanced workspace in Vane (the equivalent of *Canvas* 
 ## 2. Data Model (SQLite / Drizzle ORM)
 
 ### `scratchpads` table
+
 ```ts
 export const scratchpads = sqliteTable('scratchpads', {
   id: text('id').primaryKey(),
@@ -42,13 +44,16 @@ export const scratchpads = sqliteTable('scratchpads', {
   userId: text('user_id'),
   waypointId: text('waypoint_id'),
   templateId: text('template_id'),
-  sources: text('sources', { mode: 'json' }).$type<any[]>().default(sql`'[]'`),
+  sources: text('sources', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
 ```
 
 ### `scratchpad_versions` table (version history)
+
 ```ts
 export const scratchpadVersions = sqliteTable('scratchpad_versions', {
   id: text('id').primaryKey(),
@@ -60,13 +65,16 @@ export const scratchpadVersions = sqliteTable('scratchpad_versions', {
   content: text('content').notNull(),
   summary: text('summary'),
   prompt: text('prompt'),
-  sources: text('sources', { mode: 'json' }).$type<any[]>().default(sql`'[]'`),
+  sources: text('sources', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
   author: text('author').notNull().default('ai'), // 'ai' | 'user'
   createdAt: text('created_at').notNull(),
 });
 ```
 
 ### `scratchpad_messages` table (scratchpad chat history)
+
 ```ts
 export const scratchpadMessages = sqliteTable('scratchpad_messages', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -76,14 +84,19 @@ export const scratchpadMessages = sqliteTable('scratchpad_messages', {
   messageId: text('message_id').notNull(),
   role: text('role').notNull(), // 'user' | 'assistant'
   query: text('query').notNull(),
-  responseBlocks: text('response_blocks', { mode: 'json' }).$type<any[]>().default(sql`'[]'`),
-  sources: text('sources', { mode: 'json' }).$type<any[]>().default(sql`'[]'`),
+  responseBlocks: text('response_blocks', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
+  sources: text('sources', { mode: 'json' })
+    .$type<any[]>()
+    .default(sql`'[]'`),
   selectedText: text('selected_text'),
   createdAt: text('created_at').notNull(),
 });
 ```
 
 ### `scratchpad_templates` table (note templates)
+
 ```ts
 export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
   id: text('id').primaryKey(),
@@ -92,7 +105,9 @@ export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
   icon: text('icon').default('FileText'),
   content: text('content').notNull(),
   systemInstructions: text('system_instructions'),
-  isBuiltin: integer('is_builtin', { mode: 'boolean' }).notNull().default(false),
+  isBuiltin: integer('is_builtin', { mode: 'boolean' })
+    .notNull()
+    .default(false),
   userId: text('user_id'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
@@ -125,58 +140,58 @@ export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
    - Icon: `NotebookPen` from the `lucide-react` library.
    - Path: `/scratchpad`.
 2. **Main view (Scratchpad page)**:
-   - A scratchpad search box, a *New scratchpad* button, a template-selection dialog, and a tile grid with previews and metadata.
+   - A scratchpad search box, a _New scratchpad_ button, a template-selection dialog, and a tile grid with previews and metadata.
 3. **Working view (Scratchpad canvas page)**:
    - **Full-bleed widescreen workspace**:
      - The artificial width constraint (`max-w-screen-lg`) in the main layout was removed, letting the scratchpad use the full available screen width (from the sidebar edge to the right edge of the window).
      - The AI chat column has an ergonomic, optimal width (`lg:w-[400px] xl:w-[460px] 2xl:w-[500px]`), while the editor takes up all remaining space (`flex-1 min-w-0`), providing a comfortable experience with live preview and an open sources/TOC panel even on smaller laptop screens and 4K monitors.
    - **Left column**: AI chat, streaming, thinking, sources, and an action bar (`ModelSelector`, `Optimization`, `Sources`, `Attach`, `WaypointSelector`).
    - **Right column**: the Markdown editor, formatting toolbar, mode switcher (edit / split / preview), a collapsible side panel with a tab switcher (**Table of Contents (TOC)** and **Sources & References panel**), version history, and export.
-5. **Document export and printing with a sources option**:
+4. **Document export and printing with a sources option**:
    - **Include-sources toggle**: in the export dialog, the user can decide whether the document should include footnotes and a bibliography, or be generated as plain text.
    - **Automatic text cleanup (when sources are disabled)**:
      - All footnote markers `[number]` and `[number, number]` are precisely stripped from the text, along with any leading spaces before punctuation marks (e.g. `baseline condition [10] .` -> `baseline condition.`).
      - The document contains no bibliography section at the end.
    - **Full bibliography formatting (when sources are enabled)**:
      - In the text, footnotes are formatted as neat superscripts, `<sup class="citation">[$1]</sup>`, placed directly before punctuation marks.
-     - At the end of the printed/PDF document and the exported Markdown/TXT file, a *Sources and Bibliography* section is automatically generated with source cards, links, domains, and quoted excerpts.
-6. **Token tracking and model telemetry in the scratchpad chat**:
+     - At the end of the printed/PDF document and the exported Markdown/TXT file, a _Sources and Bibliography_ section is automatically generated with source cards, links, domains, and quoted excerpts.
+5. **Token tracking and model telemetry in the scratchpad chat**:
    - Every assistant reply in the chat records and displays telemetry badges identical to those in Vane's main chat:
      - **Model identifier**: a `Cpu` icon with the model key (e.g. `gpt-4o`, `claude-3-5-sonnet`) and the provider name.
      - **Generation time**: a `Clock` icon with the measured response time in seconds (e.g. `2.4s`).
      - **Token usage**: a `Zap` icon with the total token count (e.g. `850 tok.`) and a tooltip with a detailed breakdown of input (prompt) and output (completion) tokens.
    - Metrics are stored in the database in the `scratchpad_messages` table (`metrics` column) and in the global `model_stats` statistics system.
-7. **Model task-queue button integration**:
+6. **Model task-queue button integration**:
    - The floating queue widget is automatically hidden on the working subpage `/scratchpad/[id]` so it doesn't cover the toolbar and the editor mode-switch buttons (`Edit` / `Split` / `Preview`).
    - Direct access to the model task-queue drawer has been integrated into the top action bar of the scratchpad header with a dedicated `Layers` icon, giving convenient access without visual collisions.
-8. **Edit lock while the AI is generating**:
+7. **Edit lock while the AI is generating**:
    - The moment a prompt is sent and the AI assistant is generating/streaming content (`isAiGenerating === true`), user editing is automatically locked.
    - **Note title field**: disabled (`disabled`) while the AI is working.
    - **Editor field (textarea)**: read-only mode (`readOnly`), with text entry blocked and an informational cursor.
    - **Formatting toolbar**: all text-formatting buttons (bold, headings, lists, code, tables, etc.) are greyed out and disabled (`disabled`).
    - **Status indicator**: an animated informational badge appears in the toolbar and the bottom status bar (`✨ AI is editing the note...`), preventing concurrent-editing conflicts.
 
-9. **Interactive query clarification and disambiguation**:
+8. **Interactive query clarification and disambiguation**:
    - **Ambiguity detection (Clarifier agent)**:
      - Before starting research and generation, the assistant analyzes the user's prompt in the context of the current document and history.
-     - If the request is general or has several distinct substantive directions (e.g. *"make a note about recursion"* -> mathematical vs. programming vs. optimization; *"add a chapter on security"* -> web vs. infosec vs. auth), the model does not immediately produce a shallow note, but instead formulates a clarifying question with 2–4 concrete options.
-     - Precise instructions (e.g. *"change the code to Python"*, *"fix the heading"*) are executed immediately without clarification.
+     - If the request is general or has several distinct substantive directions (e.g. _"make a note about recursion"_ -> mathematical vs. programming vs. optimization; _"add a chapter on security"_ -> web vs. infosec vs. auth), the model does not immediately produce a shallow note, but instead formulates a clarifying question with 2–4 concrete options.
+     - Precise instructions (e.g. _"change the code to Python"_, _"fix the heading"_) are executed immediately without clarification.
    - **Interactive widget in the chat**:
-     - The user sees a neat card with the assistant's question, selectable options, a field to type a custom option, and *"Confirm and draft the note"* / *"Skip (general note)"* buttons.
+     - The user sees a neat card with the assistant's question, selectable options, a field to type a custom option, and _"Confirm and draft the note"_ / _"Skip (general note)"_ buttons.
      - Once confirmed, the assistant searches the web from the chosen angle and drafts the note, and the widget in the chat history collapses into a readable summary of the chosen option.
    - **Support for ongoing editing**:
      - On subsequent additions and modifications to the document, if another ambiguity arises, the assistant dynamically asks for clarification again in the same way.
 
-10. **Smart note-expansion suggestions**:
-    - After finishing generating/editing a note, the assistant returns a `<note_suggestions>` block containing 3–4 concrete, contextual suggestions for further developing the document (e.g. *"Add a section on tail recursion with C code"*, *"Compare the complexity with an iterative approach"*, *"Insert a call-graph diagram in Mermaid"*).
-    - Suggestions are shown below the chat reply as interactive buttons with a `+` icon.
-    - Clicking a suggestion immediately runs it as the next chat command (with the `skipClarification: true` flag), automatically expanding the content in the editor.
+9. **Smart note-expansion suggestions**:
+   - After finishing generating/editing a note, the assistant returns a `<note_suggestions>` block containing 3–4 concrete, contextual suggestions for further developing the document (e.g. _"Add a section on tail recursion with C code"_, _"Compare the complexity with an iterative approach"_, _"Insert a call-graph diagram in Mermaid"_).
+   - Suggestions are shown below the chat reply as interactive buttons with a `+` icon.
+   - Clicking a suggestion immediately runs it as the next chat command (with the `skipClarification: true` flag), automatically expanding the content in the editor.
 
-11. **Visual diff highlighting and version comparison**:
+10. **Visual diff highlighting and version comparison**:
     - **LCS diff algorithm (Diff module)**:
       - Precisely compares document versions line by line, computing change statistics (`added`, `removed`, `unchanged`).
     - **Comparison interface in the history dialog**:
-      - **Mode switcher**: the user can toggle between *"What changed (Diff)"* mode and *"Preview"* mode (full Markdown render).
+      - **Mode switcher**: the user can toggle between _"What changed (Diff)"_ mode and _"Preview"_ mode (full Markdown render).
       - **Baseline version selector**: compares against the immediately preceding version (`v[N-1]`) by default, with the option to pick any other archived or the current version.
       - **Visual highlighting**:
         - Added lines are marked with a green background, border, and a `+` marker.
@@ -185,11 +200,11 @@ export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
       - **Title-change detection**: a clear banner highlighting the note's old and new title.
       - **Mini badges on the timeline**: each version in the list on the left shows a compact change summary (e.g. `+14 -2`), making it easy to quickly spot key revisions.
 
-12. **Document title management**:
+11. **Document title management**:
     - The note's title is strictly managed by the user (an editable field in the header).
     - The AI assistant edits only the note's content (`content`) inside the `<note_update>` block, and does not overwrite the document's title on subsequent messages and chat additions.
 
-13. **Template structure information in the editor**:
+12. **Template structure information in the editor**:
     - **Informational banner in the editor**:
       - When a note is opened/created from a template (or a template structure with a section skeleton and placeholders is detected), a clear, dismissible informational banner (`Layers`) appears at the top of the editor.
       - The banner tells the user that the template below defines the layout, appearance, and building blocks of the finished document, and that a command issued in the chat will have the AI fill in the individual sections.
@@ -198,7 +213,7 @@ export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
     - **Multi-language support**:
       - All messages related to the template banner and hint have been localized into 12 languages (localization files across 12 languages).
 
-14. **Set of built-in content templates**:
+13. **Set of built-in content templates**:
     - The Scratchpad module defines 7 specialized templates optimized for deep research, analysis, and knowledge synthesis:
       1. **Topic research and analysis (`tpl-research`)** – a structured write-up of a topic split into theses, evidence, analysis, and sources.
       2. **Technology/tool comparison (`tpl-tech-comparison`)** – a feature table, selection criteria, pros, cons, and scenario-based recommendations.
@@ -209,7 +224,7 @@ export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
       7. **Literature reviews / research summaries (`tpl-literature-review`)** – an academic review of publications with a synthesis table of methodology, findings, and research gaps.
     - All templates have dedicated system prompts (`systemInstructions`), defined Markdown skeletons, and full translations in all 12 languages.
 
-15. **Safe rendering and formatting of Markdown tables (comparison table)**:
+14. **Safe rendering and formatting of Markdown tables (comparison table)**:
     - **Root cause**: the previous citation-highlighting algorithm for `[1], [2]` matched text across column delimiters `|`, injecting `<span className="citation-wrapper">...</span>` tags at the start of a row, which broke table syntax in the Markdown parser (`markdown-to-jsx`). In addition, overly long paragraphs generated inside cells caused the table to stretch awkwardly.
     - **Fix architecture**:
       - **Table- and code-block-safe parser**:
@@ -225,7 +240,7 @@ export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
         - Detailed descriptions, pros, and cons are moved to dedicated sections below the table.
         - Raw newline characters inside table cells are strictly forbidden, and pipe characters must be escaped (`\|` or `` ` ``...`` ` ``).
 
-16. **High-Volume Batch Document Resilience & Export (100+ queries)**:
+15. **High-Volume Batch Document Resilience & Export (100+ queries)**:
     - **Lifecycle-aware Print & PDF Generation**:
       - Previous implementations destroyed the hidden print iframe on a rigid timer (2.5s). On multi-hundred page documents, browser layout engines require 4-8 seconds to compute print geometry, resulting in detached frame crashes and tab freezes.
       - Replaced with an `onafterprint` / `matchMedia('print')` lifecycle listener combined with a 3-minute safety cleanup fallback, returning a Promise that resolves when the print dialog opens successfully.
@@ -238,7 +253,7 @@ export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
       - Documents with >25 queries offer segmented export options (e.g., Part 1: 1-50, Part 2: 51-100) to prevent browser spooling bottlenecks.
       - Added direct "Download HTML Report (.html)" generation that packages complete styles, typography, and citation metadata into a single portable file.
 
-17. **Scoped Batch Query Studio & LLM Context Overflow Resilience (Variant B)**:
+16. **Scoped Batch Query Studio & LLM Context Overflow Resilience (Variant B)**:
     - **Problem Statement**:
       - Bulk Batch Research documents commonly span over 100+ questions (100,000+ words, 300,000+ tokens).
       - Passing the full compiled document into the Copilot chat prompt easily exceeded the model's maximum input context window (e.g., 131,072 tokens), throwing `input length exceeds model maximum context length`.
@@ -262,7 +277,7 @@ export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
       - **Multi-language Support**:
         - All Query Studio labels, switchers, search placeholders, and telemetry badges are fully internationalized across all 12 supported languages.
 
-18. **Conversation Clearing in Scratchpad Copilot**:
+17. **Conversation Clearing in Scratchpad Copilot**:
     - **Purpose & User Control**:
       - Provides users with the ability to clear their conversation history with the AI Copilot inside a scratchpad workspace without losing document text, version history, or active templates.
     - **UI/UX & Dedicated Header**:
@@ -277,4 +292,3 @@ export const scratchpadTemplates = sqliteTable('scratchpad_templates', {
       - Message deletion executes inside an atomic database transaction.
     - **Multi-language Support**:
       - All button labels, confirmation titles, descriptions, and toast notifications are localized across all 12 supported languages.
-

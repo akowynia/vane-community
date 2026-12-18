@@ -27,7 +27,8 @@ export default function Error({
           Something went wrong
         </h2>
         <p className="text-sm text-black/70 dark:text-white/70 mb-4">
-          An error occurred while loading this view. You can try again or return to the home page.
+          An error occurred while loading this view. You can try again or return
+          to the home page.
         </p>
         {error.message && (
           <div className="mb-6 p-3 rounded-lg bg-black/5 dark:bg-white/5 text-xs font-mono text-left text-black/60 dark:text-white/60 overflow-x-auto max-h-32">

@@ -47,10 +47,7 @@ export const formatSafeThumbnail = (thumbnail?: string): string => {
   }
 };
 
-const TOPIC_THEME: Record<
-  string,
-  { gradient: string; Icon: LucideIcon }
-> = {
+const TOPIC_THEME: Record<string, { gradient: string; Icon: LucideIcon }> = {
   tech: {
     gradient: 'from-amber-500/20 via-[#b8864d]/15 to-stone-900/30',
     Icon: Cpu,

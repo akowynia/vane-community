@@ -65,7 +65,8 @@ export const getModelSelectorStyle = (): ModelSelectorStyle => {
 
 export const setModelSelectorStyle = (style: ModelSelectorStyle): void => {
   if (typeof window === 'undefined') return;
-  const sanitized: ModelSelectorStyle = style === 'modal' ? 'modal' : 'dropdown';
+  const sanitized: ModelSelectorStyle =
+    style === 'modal' ? 'modal' : 'dropdown';
   localStorage.setItem('modelSelectorStyle', sanitized);
   window.dispatchEvent(new Event('client-config-changed'));
 };

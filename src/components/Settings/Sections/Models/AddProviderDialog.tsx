@@ -130,9 +130,7 @@ const AddProvider = ({
         );
       }
     } catch (err: any) {
-      toast.error(
-        `${t('settings.connectionFailed')}: ${err?.message || err}`,
-      );
+      toast.error(`${t('settings.connectionFailed')}: ${err?.message || err}`);
     } finally {
       setTesting(false);
     }
@@ -285,9 +283,7 @@ const AddProvider = ({
                                 (field as StringUIConfigField).placeholder
                               }
                               type={
-                                field.type === 'password'
-                                  ? 'password'
-                                  : 'text'
+                                field.type === 'password' ? 'password' : 'text'
                               }
                               required={field.required}
                             />
@@ -305,7 +301,10 @@ const AddProvider = ({
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] bg-light-secondary hover:bg-light-200 dark:bg-dark-secondary hover:dark:bg-dark-200 text-black/70 dark:text-white/70 hover:text-black hover:dark:text-white border border-light-200 dark:border-dark-200 transition-colors disabled:opacity-50"
                     >
                       {testing ? (
-                        <Loader2 className="animate-spin text-sky-500" size={14} />
+                        <Loader2
+                          className="animate-spin text-sky-500"
+                          size={14}
+                        />
                       ) : (
                         <Activity className="text-sky-500" size={14} />
                       )}

@@ -35,9 +35,7 @@ class GroqLLM extends OpenAILLM {
       ...(maxTokens !== undefined ? { max_completion_tokens: maxTokens } : {}),
       stop: input.options?.stopSequences ?? this.config.options?.stopSequences,
       temperature:
-        input.options?.temperature ??
-        this.config.options?.temperature ??
-        0.7,
+        input.options?.temperature ?? this.config.options?.temperature ?? 0.7,
       top_p: input.options?.topP ?? this.config.options?.topP,
     });
 
@@ -111,9 +109,7 @@ class GroqLLM extends OpenAILLM {
       ...(maxTokens !== undefined ? { max_completion_tokens: maxTokens } : {}),
       stop: input.options?.stopSequences ?? this.config.options?.stopSequences,
       temperature:
-        input.options?.temperature ??
-        this.config.options?.temperature ??
-        0.7,
+        input.options?.temperature ?? this.config.options?.temperature ?? 0.7,
       top_p: input.options?.topP ?? this.config.options?.topP,
       stream: true,
     });
@@ -246,12 +242,13 @@ class GroqLLM extends OpenAILLM {
       response = await this.openAIClient.chat.completions.create({
         messages: this.convertToOpenAIMessages(input.messages),
         model: this.config.model,
-        ...(maxTokens !== undefined ? { max_completion_tokens: maxTokens } : {}),
-        stop: input.options?.stopSequences ?? this.config.options?.stopSequences,
+        ...(maxTokens !== undefined
+          ? { max_completion_tokens: maxTokens }
+          : {}),
+        stop:
+          input.options?.stopSequences ?? this.config.options?.stopSequences,
         temperature:
-          input.options?.temperature ??
-          this.config.options?.temperature ??
-          0.7,
+          input.options?.temperature ?? this.config.options?.temperature ?? 0.7,
         top_p: input.options?.topP ?? this.config.options?.topP,
         response_format: { type: 'json_object' },
       });
@@ -260,12 +257,13 @@ class GroqLLM extends OpenAILLM {
       response = await this.openAIClient.chat.completions.create({
         messages: this.convertToOpenAIMessages(input.messages),
         model: this.config.model,
-        ...(maxTokens !== undefined ? { max_completion_tokens: maxTokens } : {}),
-        stop: input.options?.stopSequences ?? this.config.options?.stopSequences,
+        ...(maxTokens !== undefined
+          ? { max_completion_tokens: maxTokens }
+          : {}),
+        stop:
+          input.options?.stopSequences ?? this.config.options?.stopSequences,
         temperature:
-          input.options?.temperature ??
-          this.config.options?.temperature ??
-          0.7,
+          input.options?.temperature ?? this.config.options?.temperature ?? 0.7,
         top_p: input.options?.topP ?? this.config.options?.topP,
       });
     }
@@ -303,4 +301,3 @@ class GroqLLM extends OpenAILLM {
 }
 
 export default GroqLLM;
-

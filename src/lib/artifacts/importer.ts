@@ -43,7 +43,9 @@ function decodeXmlEntities(str: string): string {
     .replace(/&amp;/g, '&')
     .replace(/&#(\d+);/g, (_, num) => {
       const code = parseInt(num, 10);
-      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : '';
+      return Number.isFinite(code) && code > 0
+        ? String.fromCodePoint(code)
+        : '';
     });
 }
 
@@ -178,7 +180,9 @@ async function safelyExtractDocxMarkdown(buffer: Buffer): Promise<string> {
       lower.includes('activex') ||
       lower.endsWith('.bin')
     ) {
-      throw new Error('Macro-enabled or binary embedded documents are not allowed.');
+      throw new Error(
+        'Macro-enabled or binary embedded documents are not allowed.',
+      );
     }
 
     const entry = zip.files[name];
@@ -296,10 +300,13 @@ export async function importFileToArtifact(params: {
     .trim();
   const extMatch = safeName.match(/\.([a-z0-9]+)$/i);
   const ext = (extMatch?.[1] || '').toLowerCase();
-  const baseTitle =
-    (titleOverride || safeName.replace(/\.[^.]+$/, '') || 'Imported Document')
-      .trim()
-      .slice(0, 160);
+  const baseTitle = (
+    titleOverride ||
+    safeName.replace(/\.[^.]+$/, '') ||
+    'Imported Document'
+  )
+    .trim()
+    .slice(0, 160);
 
   if (ext === 'doc' || ext === 'docm' || ext === 'xlsm' || ext === 'pptm') {
     throw new Error(

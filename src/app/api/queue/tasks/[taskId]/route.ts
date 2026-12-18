@@ -13,7 +13,8 @@ export async function DELETE(
   try {
     const user = await resolveRequestUser(req);
     const instanceMode = configManager.getConfig('instanceMode', 'single');
-    const isAdmin = user?.role === 'admin' || (instanceMode === 'single' && !user);
+    const isAdmin =
+      user?.role === 'admin' || (instanceMode === 'single' && !user);
 
     const { taskId } = await params;
 
@@ -71,7 +72,10 @@ export async function DELETE(
       );
     }
 
-    return NextResponse.json({ success: true, message: 'Task cancelled successfully' });
+    return NextResponse.json({
+      success: true,
+      message: 'Task cancelled successfully',
+    });
   } catch (err: any) {
     console.error('Error cancelling task:', err);
     return NextResponse.json(

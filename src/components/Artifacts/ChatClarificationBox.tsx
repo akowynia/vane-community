@@ -149,7 +149,9 @@ export const ChatClarificationBox: React.FC<ChatClarificationBoxProps> = ({
           onClick={onSkip}
           className="px-2.5 py-1.5 text-[11px] font-medium text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition inline-flex items-center gap-1"
         >
-          <span>{t('artifacts.clarificationSkipBtn') || 'Skip (Use Defaults)'}</span>
+          <span>
+            {t('artifacts.clarificationSkipBtn') || 'Skip (Use Defaults)'}
+          </span>
           <ArrowRight className="w-3 h-3" />
         </button>
 
@@ -160,7 +162,9 @@ export const ChatClarificationBox: React.FC<ChatClarificationBoxProps> = ({
           className="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-[#b8864d] text-stone-950 hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition inline-flex items-center gap-1.5 shadow-sm"
         >
           <Check className="w-3.5 h-3.5" />
-          <span>{t('artifacts.clarificationConfirmBtn') || 'Confirm & Continue'}</span>
+          <span>
+            {t('artifacts.clarificationConfirmBtn') || 'Confirm & Continue'}
+          </span>
         </button>
       </div>
     </div>

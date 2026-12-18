@@ -30,7 +30,12 @@ import { useTranslation } from '@/lib/i18n';
 import { formatTimeDifference } from '@/lib/utils';
 import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
 import CodeBlock from '../MessageRenderer/CodeBlock';
-import { computeLineDiff, computeWordDiff, getDiffStats, DiffLine } from '@/lib/scratchpad/diff';
+import {
+  computeLineDiff,
+  computeWordDiff,
+  getDiffStats,
+  DiffLine,
+} from '@/lib/scratchpad/diff';
 
 export interface ScratchpadVersion {
   id: string;
@@ -63,9 +68,8 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
   isReverting = false,
 }) => {
   const { t, locale } = useTranslation();
-  const [selectedVersion, setSelectedVersion] = useState<ScratchpadVersion | null>(
-    versions[0] || null,
-  );
+  const [selectedVersion, setSelectedVersion] =
+    useState<ScratchpadVersion | null>(versions[0] || null);
   const [viewMode, setViewMode] = useState<'preview' | 'diff'>('diff');
   const [compareVersionId, setCompareVersionId] = useState<string | null>(null);
 
@@ -73,7 +77,10 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
 
   // Find default previous version for comparison
   const activeIndex = versions.findIndex((v) => v.id === active?.id);
-  const previousVersion = activeIndex !== -1 && activeIndex < versions.length - 1 ? versions[activeIndex + 1] : null;
+  const previousVersion =
+    activeIndex !== -1 && activeIndex < versions.length - 1
+      ? versions[activeIndex + 1]
+      : null;
 
   // Selected compare baseline version
   const compareWithVersion = useMemo(() => {
@@ -105,7 +112,9 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
         map.set(current.id, { added: stats.added, removed: stats.removed });
       } else {
         // First version: all lines are added
-        const lineCount = current.content ? current.content.split('\n').length : 0;
+        const lineCount = current.content
+          ? current.content.split('\n').length
+          : 0;
         map.set(current.id, { added: lineCount, removed: 0 });
       }
     }
@@ -117,7 +126,10 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
       table: {
         component: ({ children, ...props }: any) => (
           <div className="w-full my-4 overflow-x-auto rounded-xl border border-light-200 dark:border-[#2a241d] bg-light-secondary/20 dark:bg-[#16120f]/40 shadow-sm">
-            <table className="w-full min-w-full border-collapse text-left text-xs sm:text-sm" {...props}>
+            <table
+              className="w-full min-w-full border-collapse text-left text-xs sm:text-sm"
+              {...props}
+            >
               {children}
             </table>
           </div>
@@ -125,35 +137,50 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
       },
       thead: {
         component: ({ children, ...props }: any) => (
-          <thead className="bg-light-secondary/80 dark:bg-[#1f1a15] text-stone-900 dark:text-stone-100 border-b border-light-200 dark:border-[#2a241d] font-semibold" {...props}>
+          <thead
+            className="bg-light-secondary/80 dark:bg-[#1f1a15] text-stone-900 dark:text-stone-100 border-b border-light-200 dark:border-[#2a241d] font-semibold"
+            {...props}
+          >
             {children}
           </thead>
         ),
       },
       th: {
         component: ({ children, ...props }: any) => (
-          <th className="px-3.5 py-2.5 font-semibold text-stone-900 dark:text-stone-100 border-r border-light-200/60 dark:border-[#2a241d]/60 last:border-r-0 whitespace-nowrap" {...props}>
+          <th
+            className="px-3.5 py-2.5 font-semibold text-stone-900 dark:text-stone-100 border-r border-light-200/60 dark:border-[#2a241d]/60 last:border-r-0 whitespace-nowrap"
+            {...props}
+          >
             {children}
           </th>
         ),
       },
       tbody: {
         component: ({ children, ...props }: any) => (
-          <tbody className="divide-y divide-light-200/60 dark:divide-[#2a241d]/60" {...props}>
+          <tbody
+            className="divide-y divide-light-200/60 dark:divide-[#2a241d]/60"
+            {...props}
+          >
             {children}
           </tbody>
         ),
       },
       tr: {
         component: ({ children, ...props }: any) => (
-          <tr className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors" {...props}>
+          <tr
+            className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
+            {...props}
+          >
             {children}
           </tr>
         ),
       },
       td: {
         component: ({ children, ...props }: any) => (
-          <td className="px-3.5 py-2.5 text-stone-700 dark:text-stone-300 border-r border-light-200/40 dark:border-[#2a241d]/40 last:border-r-0 align-top break-words" {...props}>
+          <td
+            className="px-3.5 py-2.5 text-stone-700 dark:text-stone-300 border-r border-light-200/40 dark:border-[#2a241d]/40 last:border-r-0 align-top break-words"
+            {...props}
+          >
             {children}
           </td>
         ),
@@ -161,7 +188,14 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
     },
     renderRule(next, node, renderChildren, state) {
       if (node.type === RuleType.codeInline) {
-        return <code key={state.key} className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-xs">{node.text ?? ''}</code>;
+        return (
+          <code
+            key={state.key}
+            className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-xs"
+          >
+            {node.text ?? ''}
+          </code>
+        );
       }
       if (node.type === RuleType.codeBlock) {
         return (
@@ -174,7 +208,8 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
     },
   };
 
-  const titleChanged = compareWithVersion && compareWithVersion.title !== active.title;
+  const titleChanged =
+    compareWithVersion && compareWithVersion.title !== active.title;
 
   return (
     <Transition show={isOpen} as={React.Fragment}>
@@ -209,11 +244,15 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                     <History className="w-5 h-5" />
                   </div>
                   <div>
-                    <DialogTitle as="h3" className="text-base font-semibold text-stone-900 dark:text-stone-100">
+                    <DialogTitle
+                      as="h3"
+                      className="text-base font-semibold text-stone-900 dark:text-stone-100"
+                    >
                       {t('scratchpad.versionHistory') || 'Note Version History'}
                     </DialogTitle>
                     <p className="text-xs text-stone-500 dark:text-stone-400">
-                      {versions.length} {t('scratchpad.versions')?.toLowerCase() || 'versions'}
+                      {versions.length}{' '}
+                      {t('scratchpad.versions')?.toLowerCase() || 'versions'}
                     </p>
                   </div>
                 </div>
@@ -232,7 +271,8 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                 <div className="md:col-span-4 border-r border-light-200 dark:border-[#221c16] overflow-y-auto p-4 space-y-2.5 bg-light-secondary/20 dark:bg-[#14100d]/20">
                   {versions.map((ver) => {
                     const isSelected = active?.id === ver.id;
-                    const isCurrent = currentVersionNumber === ver.versionNumber;
+                    const isCurrent =
+                      currentVersionNumber === ver.versionNumber;
                     const stats = versionStatsMap.get(ver.id);
 
                     return (
@@ -261,7 +301,9 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                           </div>
                           <div className="flex items-center space-x-1 text-[11px] text-stone-400">
                             <Clock className="w-3 h-3" />
-                            <span>{formatTimeDifference(ver.createdAt, locale)}</span>
+                            <span>
+                              {formatTimeDifference(ver.createdAt, locale)}
+                            </span>
                           </div>
                         </div>
 
@@ -279,7 +321,9 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                             ) : (
                               <span className="flex items-center space-x-1 text-stone-400">
                                 <User className="w-3 h-3" />
-                                <span>{t('scratchpad.authorUser') || 'User'}</span>
+                                <span>
+                                  {t('scratchpad.authorUser') || 'User'}
+                                </span>
                               </span>
                             )}
                           </div>
@@ -302,7 +346,8 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
 
                           {ver.sources && ver.sources.length > 0 && (
                             <span className="text-[10px] bg-blue-500/10 text-blue-500 px-1.5 py-0.5 rounded">
-                              {ver.sources.length} {t('common.sources') || 'sources'}
+                              {ver.sources.length}{' '}
+                              {t('common.sources') || 'sources'}
                             </span>
                           )}
                         </div>
@@ -326,11 +371,16 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                         {/* Title & metadata */}
                         <div className="min-w-0 flex-1">
                           <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">
-                            {active.title || t('scratchpad.untitled') || 'Untitled'}{' '}
-                            <span className="text-xs text-stone-400 font-normal">(v{active.versionNumber})</span>
+                            {active.title ||
+                              t('scratchpad.untitled') ||
+                              'Untitled'}{' '}
+                            <span className="text-xs text-stone-400 font-normal">
+                              (v{active.versionNumber})
+                            </span>
                           </h4>
                           <p className="text-xs text-stone-500 truncate">
-                            {new Date(active.createdAt).toLocaleString(locale)} • {active.content.length}{' '}
+                            {new Date(active.createdAt).toLocaleString(locale)}{' '}
+                            • {active.content.length}{' '}
                             {t('scratchpad.charsCount') || 'chars'}
                           </p>
                         </div>
@@ -349,7 +399,9 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                               }`}
                             >
                               <GitCompare className="w-3.5 h-3.5" />
-                              <span>{t('scratchpad.diffMode') || 'Changes (Diff)'}</span>
+                              <span>
+                                {t('scratchpad.diffMode') || 'Changes (Diff)'}
+                              </span>
                             </button>
                             <button
                               type="button"
@@ -361,19 +413,27 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                               }`}
                             >
                               <Eye className="w-3.5 h-3.5" />
-                              <span>{t('scratchpad.fullPreview') || 'Preview'}</span>
+                              <span>
+                                {t('scratchpad.fullPreview') || 'Preview'}
+                              </span>
                             </button>
                           </div>
 
                           {/* Revert Button */}
                           <button
                             type="button"
-                            disabled={isReverting || currentVersionNumber === active.versionNumber}
+                            disabled={
+                              isReverting ||
+                              currentVersionNumber === active.versionNumber
+                            }
                             onClick={() => onRevert(active)}
                             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#b8864d] text-stone-950 font-medium text-xs hover:brightness-110 active:scale-95 transition disabled:opacity-40 shrink-0"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">{t('scratchpad.revertVersion') || 'Revert to this version'}</span>
+                            <span className="hidden sm:inline">
+                              {t('scratchpad.revertVersion') ||
+                                'Revert to this version'}
+                            </span>
                           </button>
                         </div>
                       </div>
@@ -382,21 +442,33 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                       {viewMode === 'diff' && (
                         <div className="px-5 py-2 border-b border-light-200 dark:border-[#221c16] bg-black/[0.02] dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="flex items-center space-x-2 text-stone-600 dark:text-stone-300">
-                            <span className="text-stone-400">{t('scratchpad.compareWith') || 'Compare with:'}</span>
+                            <span className="text-stone-400">
+                              {t('scratchpad.compareWith') || 'Compare with:'}
+                            </span>
                             <select
                               value={compareWithVersion?.id || ''}
-                              onChange={(e) => setCompareVersionId(e.target.value || null)}
+                              onChange={(e) =>
+                                setCompareVersionId(e.target.value || null)
+                              }
                               className="bg-light-primary dark:bg-[#16120f] border border-light-200 dark:border-[#2a241d] rounded-lg px-2 py-1 text-xs text-stone-800 dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                             >
                               {versions
                                 .filter((v) => v.id !== active.id)
                                 .map((v) => (
                                   <option key={v.id} value={v.id}>
-                                    v{v.versionNumber} {v.versionNumber === previousVersion?.versionNumber ? `(${t('scratchpad.previousVersion') || 'Previous'})` : ''} - {v.title.slice(0, 30)}
+                                    v{v.versionNumber}{' '}
+                                    {v.versionNumber ===
+                                    previousVersion?.versionNumber
+                                      ? `(${t('scratchpad.previousVersion') || 'Previous'})`
+                                      : ''}{' '}
+                                    - {v.title.slice(0, 30)}
                                   </option>
                                 ))}
                               {!previousVersion && (
-                                <option value="">{t('scratchpad.initialVersion') || 'Initial version (empty)'}</option>
+                                <option value="">
+                                  {t('scratchpad.initialVersion') ||
+                                    'Initial version (empty)'}
+                                </option>
                               )}
                             </select>
                           </div>
@@ -405,11 +477,17 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                           <div className="flex items-center space-x-2 font-mono text-[11px]">
                             <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold flex items-center space-x-1">
                               <Plus className="w-3 h-3" />
-                              <span>{diffStats.added} {t('scratchpad.linesAdded') || 'lines'}</span>
+                              <span>
+                                {diffStats.added}{' '}
+                                {t('scratchpad.linesAdded') || 'lines'}
+                              </span>
                             </span>
                             <span className="px-2 py-0.5 rounded-md bg-red-500/15 text-red-600 dark:text-red-400 font-semibold flex items-center space-x-1">
                               <Minus className="w-3 h-3" />
-                              <span>{diffStats.removed} {t('scratchpad.linesRemoved') || 'lines'}</span>
+                              <span>
+                                {diffStats.removed}{' '}
+                                {t('scratchpad.linesRemoved') || 'lines'}
+                              </span>
                             </span>
                           </div>
                         </div>
@@ -420,33 +498,43 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                         {/* Prompt bubble if recorded */}
                         {active.prompt && (
                           <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-light-200 dark:border-[#251f19] text-xs">
-                            <span className="font-semibold text-stone-600 dark:text-stone-300">Prompt:</span>{' '}
-                            <span className="text-stone-500 dark:text-stone-400 italic">"{active.prompt}"</span>
+                            <span className="font-semibold text-stone-600 dark:text-stone-300">
+                              Prompt:
+                            </span>{' '}
+                            <span className="text-stone-500 dark:text-stone-400 italic">
+                              &quot;{active.prompt}&quot;
+                            </span>
                           </div>
                         )}
 
                         {/* Title Diff Banner if title changed */}
-                        {viewMode === 'diff' && titleChanged && compareWithVersion && (
-                          <div className="p-3 rounded-xl bg-[#b8864d]/10 border border-[#b8864d]/25 text-xs space-y-1">
-                            <span className="font-semibold text-[#b8864d]">{t('scratchpad.titleChanged') || 'Title changed:'}</span>
-                            <div className="flex items-center space-x-2">
-                              <del className="text-red-500 dark:text-red-400 line-through">
-                                {compareWithVersion.title}
-                              </del>
-                              <span className="text-stone-400">→</span>
-                              <ins className="text-emerald-600 dark:text-emerald-400 font-medium no-underline">
-                                {active.title}
-                              </ins>
+                        {viewMode === 'diff' &&
+                          titleChanged &&
+                          compareWithVersion && (
+                            <div className="p-3 rounded-xl bg-[#b8864d]/10 border border-[#b8864d]/25 text-xs space-y-1">
+                              <span className="font-semibold text-[#b8864d]">
+                                {t('scratchpad.titleChanged') ||
+                                  'Title changed:'}
+                              </span>
+                              <div className="flex items-center space-x-2">
+                                <del className="text-red-500 dark:text-red-400 line-through">
+                                  {compareWithVersion.title}
+                                </del>
+                                <span className="text-stone-400">→</span>
+                                <ins className="text-emerald-600 dark:text-emerald-400 font-medium no-underline">
+                                  {active.title}
+                                </ins>
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
 
                         {/* Diff Mode View */}
                         {viewMode === 'diff' ? (
                           <div className="rounded-xl border border-light-200 dark:border-[#26201a] overflow-hidden bg-light-primary dark:bg-[#0e0c0a] font-mono text-xs shadow-inner">
                             {diffLines.length === 0 ? (
                               <div className="p-6 text-center text-stone-400">
-                                {t('scratchpad.noChangesDetected') || 'No content changes detected compared to selected version.'}
+                                {t('scratchpad.noChangesDetected') ||
+                                  'No content changes detected compared to selected version.'}
                               </div>
                             ) : (
                               <div className="divide-y divide-light-200/50 dark:divide-[#1c1713]">
@@ -460,7 +548,9 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                                         <span className="w-8 select-none text-emerald-600/70 dark:text-emerald-400/70 text-[10.5px] text-right pr-3 shrink-0">
                                           {line.newLineNumber || '+'}
                                         </span>
-                                        <span className="w-4 select-none text-emerald-600 font-bold shrink-0">+</span>
+                                        <span className="w-4 select-none text-emerald-600 font-bold shrink-0">
+                                          +
+                                        </span>
                                         <span className="flex-1 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed font-medium">
                                           {line.content || '\u00A0'}
                                         </span>
@@ -477,7 +567,9 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                                         <span className="w-8 select-none text-red-500/70 text-[10.5px] text-right pr-3 shrink-0">
                                           {line.oldLineNumber || '-'}
                                         </span>
-                                        <span className="w-4 select-none text-red-500 font-bold shrink-0">-</span>
+                                        <span className="w-4 select-none text-red-500 font-bold shrink-0">
+                                          -
+                                        </span>
                                         <span className="flex-1 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed line-through">
                                           {line.content || '\u00A0'}
                                         </span>
@@ -494,7 +586,9 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                                       <span className="w-8 select-none text-stone-400 dark:text-stone-600 text-[10.5px] text-right pr-3 shrink-0">
                                         {line.newLineNumber}
                                       </span>
-                                      <span className="w-4 select-none text-transparent shrink-0"> </span>
+                                      <span className="w-4 select-none text-transparent shrink-0">
+                                        {' '}
+                                      </span>
                                       <span className="flex-1 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed">
                                         {line.content || '\u00A0'}
                                       </span>
@@ -508,7 +602,8 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                           /* Standard Markdown Preview */
                           <div className="prose prose-stone dark:prose-invert max-w-none text-sm leading-relaxed">
                             <Markdown options={markdownOverrides}>
-                              {active.content || `*${t('scratchpad.blankSketch') || 'Blank note'}*`}
+                              {active.content ||
+                                `*${t('scratchpad.blankSketch') || 'Blank note'}*`}
                             </Markdown>
                           </div>
                         )}
@@ -516,7 +611,8 @@ const ScratchpadVersionHistory: React.FC<ScratchpadVersionHistoryProps> = ({
                     </>
                   ) : (
                     <div className="flex-1 flex items-center justify-center text-stone-400 text-sm">
-                      {t('scratchpad.selectVersionPreview') || 'Select a version from the list to preview.'}
+                      {t('scratchpad.selectVersionPreview') ||
+                        'Select a version from the list to preview.'}
                     </div>
                   )}
                 </div>

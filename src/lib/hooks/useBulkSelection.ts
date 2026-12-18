@@ -80,11 +80,16 @@ export function useBulkSelection<T>({
 
       setSelectedIds((prev) => {
         const next = new Set(prev);
-        if (shiftKey && lastClickedIdRef.current && selectableIdSet.has(lastClickedIdRef.current)) {
+        if (
+          shiftKey &&
+          lastClickedIdRef.current &&
+          selectableIdSet.has(lastClickedIdRef.current)
+        ) {
           const startIdx = selectableIds.indexOf(lastClickedIdRef.current);
           const endIdx = selectableIds.indexOf(id);
           if (startIdx !== -1 && endIdx !== -1) {
-            const [from, to] = startIdx < endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
+            const [from, to] =
+              startIdx < endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
             const shouldSelect = !prev.has(id);
             for (let i = from; i <= to; i++) {
               if (shouldSelect) {
@@ -159,4 +164,3 @@ export function useBulkSelection<T>({
     deselectAll,
   };
 }
-

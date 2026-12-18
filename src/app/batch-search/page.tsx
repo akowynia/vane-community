@@ -4,7 +4,8 @@ import BatchSearchWorkspace from '@/components/BatchSearch/BatchSearchWorkspace'
 
 export const metadata: Metadata = {
   title: 'Batch Search - Vane-Community',
-  description: 'Sequential batch search over CSV queries with customizable per-item focus and reviewable notes export.',
+  description:
+    'Sequential batch search over CSV queries with customizable per-item focus and reviewable notes export.',
 };
 
 export default function BatchSearchPage() {

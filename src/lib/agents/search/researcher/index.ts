@@ -6,10 +6,7 @@ import { Message, ReasoningResearchBlock } from '@/lib/types';
 import formatChatHistoryAsString from '@/lib/utils/formatHistory';
 import { ToolCall } from '@/lib/models/types';
 import { getTokenCount } from '@/lib/utils/splitText';
-import {
-  normalizeUrl,
-  areTitlesSimilar,
-} from './actions/search/baseSearch';
+import { normalizeUrl, areTitlesSimilar } from './actions/search/baseSearch';
 
 const summarizeActionForHistory = (action: ActionOutput): any => {
   if (action.type === 'search_results' && Array.isArray(action.results)) {
@@ -18,7 +15,9 @@ const summarizeActionForHistory = (action: ActionOutput): any => {
       results: action.results.slice(0, 6).map((r) => ({
         title: r.metadata?.title || 'Untitled',
         url: r.metadata?.url || '',
-        snippet: (r.content || '').slice(0, 250) + ((r.content || '').length > 250 ? '...' : ''),
+        snippet:
+          (r.content || '').slice(0, 250) +
+          ((r.content || '').length > 250 ? '...' : ''),
       })),
       totalFound: action.results.length,
     };
@@ -32,7 +31,11 @@ const pruneHistoryForContext = (messages: Message[]): Message[] => {
   if (messages.length <= 2) return messages;
 
   const totalTokens = messages.reduce(
-    (acc, m) => acc + getTokenCount(typeof m.content === 'string' ? m.content : JSON.stringify(m)),
+    (acc, m) =>
+      acc +
+      getTokenCount(
+        typeof m.content === 'string' ? m.content : JSON.stringify(m),
+      ),
     0,
   );
 
@@ -77,7 +80,10 @@ class Researcher {
     const tokenTracker = {
       addTokens: (count: number) => {
         usedTokens += count;
-        if (input.config.mode === 'quality' && usedTokens >= qualityTokenLimit) {
+        if (
+          input.config.mode === 'quality' &&
+          usedTokens >= qualityTokenLimit
+        ) {
           isTokenLimitReached = true;
         }
       },
@@ -152,9 +158,7 @@ class Researcher {
             (acc, m) =>
               acc +
               getTokenCount(
-                typeof m.content === 'string'
-                  ? m.content
-                  : JSON.stringify(m),
+                typeof m.content === 'string' ? m.content : JSON.stringify(m),
               ),
             0,
           );
@@ -253,7 +257,9 @@ class Researcher {
         tokenTracker.addTokens(getTokenCount(JSON.stringify(finalToolCalls)));
 
         let hasDone = finalToolCalls.some((tc) => tc.name === 'done');
-        const executableCalls = finalToolCalls.filter((tc) => tc.name !== 'done');
+        const executableCalls = finalToolCalls.filter(
+          (tc) => tc.name !== 'done',
+        );
 
         if (executableCalls.length > 0) {
           agentMessageHistory.push({
@@ -262,17 +268,20 @@ class Researcher {
             tool_calls: executableCalls,
           });
 
-          const actionResults = await ActionRegistry.executeAll(executableCalls, {
-            llm: input.config.llm,
-            embedding: input.config.embedding,
-            session: session,
-            researchBlockId: researchBlockId,
-            fileIds: input.config.fileIds,
-            mode: input.config.mode,
-            classification: input.classification,
-            query: input.followUp,
-            tokenTracker,
-          });
+          const actionResults = await ActionRegistry.executeAll(
+            executableCalls,
+            {
+              llm: input.config.llm,
+              embedding: input.config.embedding,
+              session: session,
+              researchBlockId: researchBlockId,
+              fileIds: input.config.fileIds,
+              mode: input.config.mode,
+              classification: input.classification,
+              query: input.followUp,
+              tokenTracker,
+            },
+          );
 
           actionOutput.push(...actionResults);
 
@@ -288,12 +297,17 @@ class Researcher {
           // If the query is a summary of a specific link (e.g. from Discover) and the URL was just successfully scraped
           const isUrlSummary =
             /^(?:summary:\s*)?https?:\/\//i.test(input.followUp.trim()) ||
-            /(?:summarize|streszcz|podsumuj).+https?:\/\//i.test(input.followUp);
-          const hasSuccessfulScrape = executableCalls.some(
-            (c) => c.name === 'scrape_url',
-          ) && actionResults.some(
-            (a) => a.type === 'search_results' && a.results && a.results.length > 0,
-          );
+            /(?:summarize|streszcz|podsumuj).+https?:\/\//i.test(
+              input.followUp,
+            );
+          const hasSuccessfulScrape =
+            executableCalls.some((c) => c.name === 'scrape_url') &&
+            actionResults.some(
+              (a) =>
+                a.type === 'search_results' &&
+                a.results &&
+                a.results.length > 0,
+            );
 
           if (isUrlSummary && hasSuccessfulScrape) {
             hasDone = true;
@@ -312,7 +326,8 @@ class Researcher {
           iterationError?.message || iterationError,
         );
         const hasAnyResults = actionOutput.some(
-          (a) => a.type === 'search_results' && a.results && a.results.length > 0,
+          (a) =>
+            a.type === 'search_results' && a.results && a.results.length > 0,
         );
         if (hasAnyResults || i > 0) {
           break;
@@ -429,12 +444,10 @@ class Researcher {
       })
       .filter((r) => r !== undefined);
 
-    const cappedSearchResults = filteredSearchResults
-      .slice(0, 15)
-      .map((r) => ({
-        ...r,
-        content: (r.content || '').slice(0, 3500),
-      }));
+    const cappedSearchResults = filteredSearchResults.slice(0, 15).map((r) => ({
+      ...r,
+      content: (r.content || '').slice(0, 3500),
+    }));
 
     session.emitBlock({
       id: crypto.randomUUID(),

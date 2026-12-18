@@ -48,14 +48,18 @@ export const evaluatePresentationClarification = async (
       needsClarification: false,
       question: '',
       options: [],
-      briefSummary: 'Clarification round limit reached. Proceeding to presentation planning.',
+      briefSummary:
+        'Clarification round limit reached. Proceeding to presentation planning.',
     };
   }
 
   const startTime = performance.now();
 
   const formattedClarifications = (input.clarifications || [])
-    .map((c, i) => `Round ${i + 1}: Question: "${c.question}" -> User answer: "${c.answer}"`)
+    .map(
+      (c, i) =>
+        `Round ${i + 1}: Question: "${c.question}" -> User answer: "${c.answer}"`,
+    )
     .join('\n');
 
   const formattedHistory = (input.conversationHistory || [])
@@ -110,7 +114,11 @@ If the topic is already clear, if the user answered previous questions, or if cu
       status: 'success',
     });
 
-    if (output.needsClarification && output.options && output.options.length >= 2) {
+    if (
+      output.needsClarification &&
+      output.options &&
+      output.options.length >= 2
+    ) {
       return {
         needsClarification: true,
         question: output.question,
@@ -127,7 +135,10 @@ If the topic is already clear, if the user answered previous questions, or if cu
     };
   } catch (err: any) {
     const durationMs = Math.round(performance.now() - startTime);
-    console.warn('[PresentationClarifier] Clarification evaluation error:', err?.message);
+    console.warn(
+      '[PresentationClarifier] Clarification evaluation error:',
+      err?.message,
+    );
 
     await recordLlmMetric({
       providerId: input.providerId || 'default',
@@ -137,7 +148,8 @@ If the topic is already clear, if the user answered previous questions, or if cu
       promptText: userContext,
       durationMs,
       status: 'error',
-      errorMessage: err?.message || 'Error evaluating presentation clarification',
+      errorMessage:
+        err?.message || 'Error evaluating presentation clarification',
     });
 
     return {

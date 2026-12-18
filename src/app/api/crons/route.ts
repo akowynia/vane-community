@@ -4,7 +4,11 @@ import db, { ensureWaypointCronsTable } from '@/lib/db';
 import { waypointCrons, waypoints } from '@/lib/db/schema';
 import { eq, desc, and, or, inArray } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
-import { resolveRequestUser, canAccessProvider, canAccessModel } from '@/lib/security/rbac';
+import {
+  resolveRequestUser,
+  canAccessProvider,
+  canAccessModel,
+} from '@/lib/security/rbac';
 import {
   canDeleteOwnedEntity,
   chunkIds,
@@ -14,7 +18,11 @@ import {
 import configManager from '@/lib/config';
 import { z } from 'zod';
 import crypto from 'crypto';
-import { computeNextRun, isValidCron, normalizeCronExpression } from '@/lib/cron/parser';
+import {
+  computeNextRun,
+  isValidCron,
+  normalizeCronExpression,
+} from '@/lib/cron/parser';
 import { SearchSources } from '@/lib/agents/search/types';
 
 const createCronSchema = z.object({
@@ -23,7 +31,10 @@ const createCronSchema = z.object({
   schedule: z.string().min(1, 'Schedule is required'),
   prompt: z.string().min(1, 'Prompt content is required'),
   sources: z.array(z.string()).optional().default(['web']),
-  optimizationMode: z.enum(['speed', 'balanced', 'quality', 'deep']).optional().default('balanced'),
+  optimizationMode: z
+    .enum(['speed', 'balanced', 'quality', 'deep'])
+    .optional()
+    .default('balanced'),
   chatModelProvider: z.string().min(1, 'Chat model provider is required'),
   chatModelKey: z.string().min(1, 'Chat model key is required'),
   embeddingModelProvider: z.string().optional().nullable(),
@@ -91,7 +102,9 @@ export const GET = async (req: Request) => {
         if (instanceMode === 'single') return true;
         if (user && user.role === 'admin') return true;
         const wp = waypointMap.get(cron.waypointId);
-        return Boolean(user && (user.id === cron.userId || (wp && wp.userId === user.id)));
+        return Boolean(
+          user && (user.id === cron.userId || (wp && wp.userId === user.id)),
+        );
       })
       .map((cron) => {
         const wp = waypointMap.get(cron.waypointId);
@@ -115,7 +128,12 @@ export const GET = async (req: Request) => {
 
         const isOwner =
           instanceMode === 'single' ||
-          Boolean(user && (user.role === 'admin' || user.id === cron.userId || (wp && wp.userId === user.id)));
+          Boolean(
+            user &&
+            (user.role === 'admin' ||
+              user.id === cron.userId ||
+              (wp && wp.userId === user.id)),
+          );
 
         return {
           ...cron,
@@ -132,7 +150,10 @@ export const GET = async (req: Request) => {
   } catch (err: any) {
     console.error('Error fetching crons:', err);
     return Response.json(
-      { message: err?.message || 'Failed to fetch the list of cron tasks.', crons: [] },
+      {
+        message: err?.message || 'Failed to fetch the list of cron tasks.',
+        crons: [],
+      },
       { status: 500 },
     );
   }
@@ -187,7 +208,10 @@ export const POST = async (req: Request) => {
       const isPublic = waypoint.userId === null;
       if (!isPublic && waypoint.userId !== user.id && user.role !== 'admin') {
         return Response.json(
-          { message: 'You do not have permission to add tasks in this private space.' },
+          {
+            message:
+              'You do not have permission to add tasks in this private space.',
+          },
           { status: 403 },
         );
       }
@@ -195,13 +219,19 @@ export const POST = async (req: Request) => {
       if (user.role !== 'admin') {
         if (!canAccessProvider(user, data.chatModelProvider)) {
           return Response.json(
-            { message: 'You do not have permission to use the selected AI provider.' },
+            {
+              message:
+                'You do not have permission to use the selected AI provider.',
+            },
             { status: 403 },
           );
         }
         if (!canAccessModel(user, data.chatModelKey)) {
           return Response.json(
-            { message: 'You do not have permission to use the selected AI model.' },
+            {
+              message:
+                'You do not have permission to use the selected AI model.',
+            },
             { status: 403 },
           );
         }
@@ -299,12 +329,18 @@ export const DELETE = async (req: Request) => {
 
     if (existingCrons.length === 0) {
       return Response.json(
-        { message: 'No matching cron tasks found.', deletedIds: [], deletedCount: 0 },
+        {
+          message: 'No matching cron tasks found.',
+          deletedIds: [],
+          deletedCount: 0,
+        },
         { status: 404 },
       );
     }
 
-    const waypointIds = Array.from(new Set(existingCrons.map((c) => c.waypointId)));
+    const waypointIds = Array.from(
+      new Set(existingCrons.map((c) => c.waypointId)),
+    );
     const waypointOwnerMap = new Map<string, string | null>();
     for (const chunk of chunkIds(waypointIds)) {
       const wpRows = await db.query.waypoints.findMany({
@@ -333,7 +369,8 @@ export const DELETE = async (req: Request) => {
     if (deletableIds.length === 0) {
       return Response.json(
         {
-          message: 'You do not have permission to delete the selected cron tasks.',
+          message:
+            'You do not have permission to delete the selected cron tasks.',
           deletedIds: [],
           deletedCount: 0,
         },

@@ -46,7 +46,8 @@ function sanitizePayload(payload: any): any {
       const truncated: Record<string, any> = {};
       for (const [k, v] of Object.entries(payload)) {
         if (typeof v === 'string') {
-          truncated[k] = v.length > 500 ? v.substring(0, 500) + '... [truncated]' : v;
+          truncated[k] =
+            v.length > 500 ? v.substring(0, 500) + '... [truncated]' : v;
         } else {
           truncated[k] = v;
         }
@@ -77,9 +78,13 @@ export async function recordMcpLog(entry: MCPLogInput): Promise<void> {
       clientIp: entry.clientIp || null,
       userAgent: entry.userAgent || null,
       inputPayload: sanitizePayload(entry.inputPayload),
-      outputSummary: entry.outputSummary ? entry.outputSummary.substring(0, 1000) : null,
+      outputSummary: entry.outputSummary
+        ? entry.outputSummary.substring(0, 1000)
+        : null,
       status: entry.status,
-      errorMessage: entry.errorMessage ? entry.errorMessage.substring(0, 1000) : null,
+      errorMessage: entry.errorMessage
+        ? entry.errorMessage.substring(0, 1000)
+        : null,
       durationMs: Math.max(0, Math.round(entry.durationMs)),
       createdAt: new Date().toISOString(),
     };
@@ -170,7 +175,10 @@ export async function getMcpUsageStats(): Promise<MCPUsageStats> {
     let successCount = 0;
     let totalDuration = 0;
 
-    const toolCounts = new Map<string, { count: number; totalDuration: number }>();
+    const toolCounts = new Map<
+      string,
+      { count: number; totalDuration: number }
+    >();
     const callerCounts = new Map<string, number>();
 
     for (const log of allLogs) {
@@ -181,7 +189,10 @@ export async function getMcpUsageStats(): Promise<MCPUsageStats> {
       totalDuration += log.durationMs;
 
       const toolKey = log.toolName || log.method;
-      const currentTool = toolCounts.get(toolKey) || { count: 0, totalDuration: 0 };
+      const currentTool = toolCounts.get(toolKey) || {
+        count: 0,
+        totalDuration: 0,
+      };
       currentTool.count++;
       currentTool.totalDuration += log.durationMs;
       toolCounts.set(toolKey, currentTool);
@@ -191,8 +202,12 @@ export async function getMcpUsageStats(): Promise<MCPUsageStats> {
     }
 
     const errorCount = totalCalls - successCount;
-    const successRate = totalCalls > 0 ? Math.round((successCount / totalCalls) * 1000) / 10 : 100;
-    const avgDurationMs = totalCalls > 0 ? Math.round(totalDuration / totalCalls) : 0;
+    const successRate =
+      totalCalls > 0
+        ? Math.round((successCount / totalCalls) * 1000) / 10
+        : 100;
+    const avgDurationMs =
+      totalCalls > 0 ? Math.round(totalDuration / totalCalls) : 0;
 
     const topTools = Array.from(toolCounts.entries())
       .map(([name, data]) => ({
@@ -247,4 +262,3 @@ export async function clearMcpLogs(): Promise<void> {
     throw err;
   }
 }
-

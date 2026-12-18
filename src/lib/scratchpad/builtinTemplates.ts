@@ -2150,7 +2150,10 @@ Estado atual da arte e implicações futuras.
   },
 ];
 
-export function getLocalizedBuiltinTemplate(templateId: string, lang: string = 'en') {
+export function getLocalizedBuiltinTemplate(
+  templateId: string,
+  lang: string = 'en',
+) {
   const normLang = (lang || 'en').toLowerCase().slice(0, 2);
   const found = BUILTIN_TEMPLATES.find((t) => t.id === templateId);
   if (!found) return null;
@@ -2158,10 +2161,17 @@ export function getLocalizedBuiltinTemplate(templateId: string, lang: string = '
   return {
     id: found.id,
     name: found.name[normLang] || found.name['en'] || found.name['pl'],
-    description: found.description[normLang] || found.description['en'] || found.description['pl'],
+    description:
+      found.description[normLang] ||
+      found.description['en'] ||
+      found.description['pl'],
     icon: found.icon,
-    content: found.content[normLang] || found.content['en'] || found.content['pl'],
-    systemInstructions: found.systemInstructions[normLang] || found.systemInstructions['en'] || found.systemInstructions['pl'],
+    content:
+      found.content[normLang] || found.content['en'] || found.content['pl'],
+    systemInstructions:
+      found.systemInstructions[normLang] ||
+      found.systemInstructions['en'] ||
+      found.systemInstructions['pl'],
     isBuiltin: true,
   };
 }

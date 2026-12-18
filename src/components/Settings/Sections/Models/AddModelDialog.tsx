@@ -57,11 +57,17 @@ const AddModel = ({
               ...provider,
               chatModels:
                 type === 'chat'
-                  ? [...currentChat.filter((m) => m.key !== newModel.key), newModel]
+                  ? [
+                      ...currentChat.filter((m) => m.key !== newModel.key),
+                      newModel,
+                    ]
                   : currentChat,
               embeddingModels:
                 type === 'embedding'
-                  ? [...currentEmbedding.filter((m) => m.key !== newModel.key), newModel]
+                  ? [
+                      ...currentEmbedding.filter((m) => m.key !== newModel.key),
+                      newModel,
+                    ]
                   : currentEmbedding,
             };
           }

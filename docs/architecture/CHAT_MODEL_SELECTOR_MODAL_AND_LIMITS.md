@@ -5,6 +5,7 @@
 When an instance configures many AI providers and dozens of local or cloud models, selecting and searching inside a narrow popover dropdown becomes cumbersome. In addition, administrators and end users need immediate visibility into active token quotas—both general account budgets and per-model limits—at the exact moment they choose a model for chatting or rewriting a response.
 
 This feature introduces:
+
 1. A user-configurable **Chat Model Selector View** preference (`dropdown` vs. `modal`) stored on the client and synchronized in real time.
 2. A spacious **Modal Dialog** picker featuring provider filter tabs, instant search across model display names, model keys, and provider names, a responsive multi-column model grid, and a quick-filter for limited models.
 3. Unified **Per-Model & General Token Quota Visibility** across both the modal view and the compact dropdown lists (including the chat input selector and the message rewrite selector).
@@ -23,6 +24,7 @@ This feature introduces:
 ### 2. Modal Picker Experience
 
 Clicking the model selector button in modal mode opens an accessible dialog featuring:
+
 - **Autofocused Search Bar**: Filters simultaneously by model display name, canonical model key, and provider name, with a quick-clear action and keyboard Escape support.
 - **Provider Tabs**: Displays `All` and individual configured providers with live model counts, allowing users to narrow large model catalogs (e.g., Ollama, OpenAI, Anthropic, Gemini) in one click.
 - **Limited Models Filter**: When at least one visible model has configured per-model token limits, a dedicated filter button isolates models with active quotas.
@@ -31,13 +33,16 @@ Clicking the model selector button in modal mode opens an accessible dialog feat
 ### 3. Per-Model Quotas & Usage Summary
 
 #### Server Aggregation
+
 The authentication session profile endpoint aggregates token telemetry and effective limits for the requesting identity:
+
 - **Effective General Limits (`effectiveLimits`)**: Resolves 5-hour, daily (24h), weekly (7d), monthly, and per-request token limits, falling back from user overrides to global limits for non-administrator accounts.
 - **Effective Per-Model Limits (`effectiveModelLimits`)**: Merges user-level `modelLimits` overrides with `globalLimits.modelLimits` (or guest limits for guest sessions) per `modelKey`.
 - **Per-Model Usage (`modelUsage`)**: Aggregates rolling 5-hour, 24-hour, and 7-day token consumption per `modelKey` from recorded statistics. The database query window accounts for the minimum of the start of the current month and 7 days ago so weekly windows remain accurate across month boundaries.
 - **Enforcement Awareness (`limitsEnforced`)**: Indicates whether quota exhaustion is enforced (`true` for non-admin roles, `false` for administrators), allowing the UI to distinguish informational quota previews from active enforcement blocks.
 
 #### Client Presentation
+
 - **General Usage Banner**: Displayed at the top of both the modal and the compact dropdown whenever general limits are active, with color-coded progress bars (bronze below 80%, amber at 80%+, red when reached under enforcement).
 - **Per-Model Quota Badges**:
   - In **Modal Mode**, each model card displays window-specific progress bars (`5h`, `24h`, `7d`, and `Max/req`) with compact formatting (`k` / `M`) and exact numeric tooltips.

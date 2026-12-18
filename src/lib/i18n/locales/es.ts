@@ -276,6 +276,13 @@ export const es: Translations = {
       'p. ej., "Responde de forma concisa y profesional" o "Formatea las respuestas con listas."',
     searxngUrl: 'URL de SearXNG',
     searxngUrlDesc: 'La URL de tu instancia de SearXNG para búsquedas web',
+    desktopBundledSearxngTitle: 'SearXNG integrado activo (edición Full)',
+    desktopBundledSearxngDesc:
+      'Vane está ejecutando automáticamente su motor local integrado de SearXNG. Deja el campo vacío para usar la instancia integrada o introduce una URL personalizada abajo para reemplazarla.',
+    desktopSlimSearxngTitle: 'Se requiere SearXNG externo (edición Slim)',
+    desktopSlimSearxngDesc:
+      'Esta compilación Slim de escritorio no incluye un servidor SearXNG integrado. Introduce y guarda abajo la URL de una instancia externa o Docker de SearXNG.',
+    desktopAppLabel: 'Aplicación de escritorio',
     testConnection: 'Probar conexión',
     testingConnection: 'Probando conexión...',
     connectionSuccessful: 'Conexión exitosa ({latency}ms)',
@@ -629,6 +636,23 @@ export const es: Translations = {
     invalidToken: 'Token de desbloqueo de red o clave API no válidos.',
   },
   accessControl: {
+    smtpTitle: 'SMTP (servidor de correo)',
+    smtpDesc:
+      'Configura un servidor SMTP para habilitar el restablecimiento de contraseña por correo.',
+    smtpActive: 'Activo',
+    smtpHost: 'Host',
+    smtpPort: 'Puerto',
+    smtpEncryption: 'Cifrado',
+    smtpTls: 'TLS/SSL',
+    smtpNone: 'Ninguno',
+    smtpUsername: 'Usuario',
+    smtpPassword: 'Contraseña',
+    smtpFrom: 'Dirección del remitente',
+    smtpTest: 'Enviar prueba',
+    smtpTestTo: 'Enviar prueba a...',
+    smtpSaveSuccess: 'Ajustes SMTP guardados.',
+    smtpTestSent: 'Correo de prueba enviado.',
+    smtpTestFailed: 'No se pudo enviar el correo de prueba.',
     usernameLengthError:
       'El nombre de usuario debe tener entre 3 y 32 caracteres.',
     usernameInvalidCharsError:
@@ -783,6 +807,24 @@ export const es: Translations = {
     unlimited: 'Ilimitado',
   },
   auth: {
+    forgotPassword: '¿Olvidaste la contraseña?',
+    forgotPasswordDesc:
+      'Introduce tu nombre de usuario o correo electrónico para recibir un enlace de restablecimiento.',
+    forgotPasswordUsernamePlaceholder: 'Nombre de usuario o correo',
+    forgotPasswordSent:
+      'Si la cuenta existe y tiene un correo electrónico, se ha enviado un enlace de restablecimiento.',
+    forgotPasswordFailed: 'No se pudo enviar el enlace de restablecimiento.',
+    sendResetLink: 'Enviar enlace',
+    setPasswordTitle: 'Establecer una nueva contraseña',
+    resetPasswordInvalid:
+      'Este enlace de restablecimiento no es válido o ha caducado.',
+    resetPasswordBackToLogin: 'Volver al inicio de sesión',
+    email: 'Correo electrónico',
+    emailDesc: 'Se usa únicamente para enlaces de recuperación de contraseña.',
+    emailPlaceholder: 'nombre@ejemplo.com',
+    emailSaveSuccess: 'Correo electrónico guardado.',
+    emailSaveFailed: 'No se pudo guardar el correo electrónico.',
+    emailInvalid: 'Introduce un correo electrónico válido.',
     login: 'Iniciar sesión',
     logout: 'Cerrar sesión',
     username: 'Nombre de usuario',
@@ -813,6 +855,17 @@ export const es: Translations = {
     signInWithApiKey: 'Clave API',
     apiKeyRequired: 'Introduce una clave API',
     invalidApiKey: 'Clave API no válida',
+    changePassword: 'Cambiar contraseña',
+    currentPassword: 'Contraseña actual',
+    newPassword: 'Nueva contraseña',
+    confirmNewPassword: 'Confirmar nueva contraseña',
+    changePasswordSuccess: 'La contraseña se ha cambiado correctamente.',
+    changePasswordFailed: 'No se pudo cambiar la contraseña.',
+    resetPassword: 'Restablecer contraseña',
+    resetPasswordTitle: 'Restablecer contraseña de usuario',
+    resetPasswordDesc:
+      'Establece una nueva contraseña para la cuenta {username}.',
+    resetPasswordSuccess: 'La contraseña se ha restablecido.',
   },
   waypoints: {
     notFoundToast: 'Espacio no encontrado.',

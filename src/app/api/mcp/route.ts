@@ -1,7 +1,11 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest } from 'next/server';
-import { handleMCPRequest, MCP_SERVER_INFO, EXPOSED_MCP_TOOLS } from '@/lib/mcp/server';
+import {
+  handleMCPRequest,
+  MCP_SERVER_INFO,
+  EXPOSED_MCP_TOOLS,
+} from '@/lib/mcp/server';
 import { extractRawApiKey, validateApiKey } from '@/lib/security/apiKeys';
 import { resolveRequestUser } from '@/lib/security/rbac';
 import configManager from '@/lib/config';
@@ -53,7 +57,10 @@ export const GET = async (req: Request) => {
  */
 export const POST = async (req: Request) => {
   const startTime = performance.now();
-  const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || 'local';
+  const clientIp =
+    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    req.headers.get('x-real-ip') ||
+    'local';
   const userAgent = req.headers.get('user-agent') || 'unknown';
 
   let callerUser = 'admin (single-user)';
@@ -69,7 +76,8 @@ export const POST = async (req: Request) => {
       if (keyValidation.success) {
         apiKeyId = keyValidation.key?.id;
         apiKeyName = keyValidation.key?.name;
-        callerUser = keyValidation.user?.username || keyValidation.key?.name || 'api-user';
+        callerUser =
+          keyValidation.user?.username || keyValidation.key?.name || 'api-user';
       }
     }
 
@@ -91,7 +99,8 @@ export const POST = async (req: Request) => {
             id: null,
             error: {
               code: -32000,
-              message: 'Authentication required. Provide a valid Bearer API key or active session.',
+              message:
+                'Authentication required. Provide a valid Bearer API key or active session.',
             },
           },
           { status: 401 },
@@ -118,7 +127,8 @@ export const POST = async (req: Request) => {
     const durationMs = Math.round(performance.now() - startTime);
 
     const isError = Boolean(response.error);
-    const toolName = body.method === 'tools/call' ? body.params?.name : undefined;
+    const toolName =
+      body.method === 'tools/call' ? body.params?.name : undefined;
 
     let outputSummary: string | undefined = undefined;
     if (response.error) {
@@ -181,4 +191,3 @@ export const POST = async (req: Request) => {
     );
   }
 };
-

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSearxngURL } from '@/lib/config/serverRegistry';
-import { validateSearxngURL } from '@/lib/security/ssrf';
+import {
+  fetchSearxngEndpoint,
+  resolveEffectiveSearxngBaseUrl,
+  SearxngSsrfError,
+} from '@/lib/searxng';
 import configManager from '@/lib/config';
 import { requireAdmin } from '@/lib/security/rbac';
 
@@ -15,67 +18,37 @@ export const POST = async (req: NextRequest) => {
     }
   }
 
-  let targetUrl = '';
+  let requestedUrl = '';
   try {
     const body = await req.json().catch(() => ({}));
-    targetUrl = (typeof body?.url === 'string' && body.url.trim())
-      ? body.url.trim()
-      : getSearxngURL();
+    if (typeof body?.url === 'string' && body.url.trim()) {
+      requestedUrl = body.url.trim();
+    }
   } catch {
-    targetUrl = getSearxngURL();
+    requestedUrl = '';
   }
 
-  if (!targetUrl) {
-    targetUrl =
-      process.env.SEARXNG_API_URL ||
-      process.env.SEARXNG_URL ||
-      process.env.SEARX_URL ||
-      'http://127.0.0.1:8080';
-  }
+  const targetUrl = resolveEffectiveSearxngBaseUrl(requestedUrl);
+  const searchParams = new URLSearchParams({
+    format: 'json',
+    q: 'test',
+  });
 
-  targetUrl = targetUrl.trim().replace(/\/+$/, '');
-  targetUrl = targetUrl.replace(
-    /^http:\/\/localhost(?::(\d+))?/,
-    (_match, port) => {
-      return port ? `http://127.0.0.1:${port}` : 'http://127.0.0.1';
-    },
-  );
-
-  const validation = await validateSearxngURL(targetUrl);
-  if (!validation.valid) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: `SSRF Validation: ${validation.reason}`,
-        url: targetUrl,
-      },
-      { status: 400 },
-    );
-  }
-
-  const testUrl = new URL(`${targetUrl}/search?format=json&q=test`);
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 7000);
   const startTime = Date.now();
 
   try {
-    const res = await fetch(testUrl, {
-      headers: {
-        'X-Forwarded-For': '127.0.0.1',
-        'X-Real-IP': '127.0.0.1',
-        Accept: 'application/json',
-      },
-      signal: controller.signal,
-    });
-
-    const latencyMs = Date.now() - startTime;
+    const { res, resolvedBaseUrl, latencyMs } = await fetchSearxngEndpoint(
+      targetUrl,
+      searchParams,
+      7000,
+    );
 
     if (!res.ok) {
       return NextResponse.json({
         success: false,
         latencyMs,
         error: `HTTP Error ${res.status}: ${res.statusText || 'SearXNG returned non-200 status'}`,
-        url: targetUrl,
+        url: resolvedBaseUrl,
       });
     }
 
@@ -87,7 +60,7 @@ export const POST = async (req: NextRequest) => {
         success: false,
         latencyMs,
         error: 'SearXNG responded, but the output was not valid JSON.',
-        url: targetUrl,
+        url: resolvedBaseUrl,
       });
     }
 
@@ -96,7 +69,7 @@ export const POST = async (req: NextRequest) => {
         success: false,
         latencyMs,
         error: 'SearXNG returned unexpected data format.',
-        url: targetUrl,
+        url: resolvedBaseUrl,
       });
     }
 
@@ -110,14 +83,26 @@ export const POST = async (req: NextRequest) => {
       latencyMs,
       resultsCount,
       unresponsiveCount,
-      url: targetUrl,
+      url: resolvedBaseUrl,
     });
   } catch (err: any) {
+    if (err instanceof SearxngSsrfError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `SSRF Validation: ${err.message.replace(/^SSRF Protection:\s*/i, '')}`,
+          url: targetUrl,
+        },
+        { status: 400 },
+      );
+    }
+
     const latencyMs = Date.now() - startTime;
     const errorMessage =
-      err.name === 'AbortError'
+      err?.name === 'AbortError'
         ? 'Connection timed out after 7000ms.'
-        : err.message || 'Unknown network error occurred while connecting to SearXNG.';
+        : err?.message ||
+          'Unknown network error occurred while connecting to SearXNG.';
 
     return NextResponse.json({
       success: false,
@@ -125,7 +110,5 @@ export const POST = async (req: NextRequest) => {
       error: errorMessage,
       url: targetUrl,
     });
-  } finally {
-    clearTimeout(timeoutId);
   }
 };

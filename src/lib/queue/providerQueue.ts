@@ -57,8 +57,7 @@ export class ProviderQueue {
 
     if (prov.config?.queueEnabled !== undefined) {
       return (
-        prov.config.queueEnabled === true ||
-        prov.config.queueEnabled === 'true'
+        prov.config.queueEnabled === true || prov.config.queueEnabled === 'true'
       );
     }
 
@@ -85,13 +84,16 @@ export class ProviderQueue {
    * Recalculate estimated execution order, queue positions, and model switch flags
    */
   private recalculateQueueOrder(): void {
-    const currentModel = this.currentlyLoadedModel || this.activeTask?.modelKey || null;
+    const currentModel =
+      this.currentlyLoadedModel || this.activeTask?.modelKey || null;
 
     this.pendingTasks.forEach((task, index) => {
       const newPos = index + 1;
       const oldPos = task.position;
       task.position = newPos;
-      task.isModelSwitch = currentModel ? task.modelKey !== currentModel : false;
+      task.isModelSwitch = currentModel
+        ? task.modelKey !== currentModel
+        : false;
       if (oldPos !== newPos && task.onPositionChange) {
         try {
           task.onPositionChange(newPos);
@@ -307,7 +309,11 @@ export class ProviderQueue {
           durationMs: this.activeTask.startedAt
             ? now - this.activeTask.startedAt
             : 0,
-          error: err ? (typeof err === 'string' ? err : err?.message || 'Error') : undefined,
+          error: err
+            ? typeof err === 'string'
+              ? err
+              : err?.message || 'Error'
+            : undefined,
         };
 
         this.history.unshift(completedTask);
@@ -466,8 +472,8 @@ export class ProviderQueueManager extends EventEmitter {
     providerId?: string,
   ): { providerId: string; task: QueueTask } | null {
     const queuesToSearch = providerId
-      ? [this.queues.get(providerId)].filter(
-          (q): q is ProviderQueue => Boolean(q),
+      ? [this.queues.get(providerId)].filter((q): q is ProviderQueue =>
+          Boolean(q),
         )
       : Array.from(this.queues.values());
 

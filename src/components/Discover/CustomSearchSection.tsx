@@ -58,7 +58,8 @@ const CustomSearchSection = ({
 
   const examples = [
     t('discover.exampleQuery1') || 'I want news about artificial intelligence',
-    t('discover.exampleQuery2') || 'Latest cybersecurity vulnerabilities and alerts',
+    t('discover.exampleQuery2') ||
+      'Latest cybersecurity vulnerabilities and alerts',
     t('discover.exampleQuery3') || 'Clean energy and battery breakthroughs',
   ];
 
@@ -185,9 +186,7 @@ const CustomSearchSection = ({
               ) : (
                 <>
                   <Search size={15} />
-                  <span>
-                    {t('discover.searchAndWatch') || 'Search & add'}
-                  </span>
+                  <span>{t('discover.searchAndWatch') || 'Search & add'}</span>
                 </>
               )}
             </button>
@@ -368,7 +367,10 @@ const CustomSearchSection = ({
                 {selectedSearch.lastSearchedAt && (
                   <span className="inline-flex items-center gap-1 text-[11px] text-black/50 dark:text-stone-400">
                     <Clock size={11} />
-                    {formatTimeDifference(selectedSearch.lastSearchedAt, locale)}
+                    {formatTimeDifference(
+                      selectedSearch.lastSearchedAt,
+                      locale,
+                    )}
                   </span>
                 )}
               </div>

@@ -9,6 +9,7 @@ The automated verification pipeline provides continuous integration checks for i
 ## Trigger Strategy & Scope
 
 The pipeline is triggered automatically on:
+
 - Any pull request opened or updated against primary development and production branches.
 - Direct pushes to the active development branch.
 
@@ -31,16 +32,21 @@ flowchart TD
 ```
 
 ### 1. Dependency Integrity Verification
+
 Dependencies are installed strictly from locked manifest definitions. Any mismatch between package requirements and committed lockfiles fails immediately, preventing supply-chain discrepancies or incomplete manual dependency updates.
 
 ### 2. Static Type & Module Resolution Checking
+
 TypeScript verification runs across all application modules, utility libraries, and route handlers. This stage validates:
+
 - Module import paths and missing module exports.
 - Component prop contracts and API request/response typing.
 - Security and database schema access signatures.
 
 ### 3. Full Production Compilation
+
 Next.js production compilation is executed to ensure:
+
 - Server and client component boundaries compile cleanly.
 - Webpack bundler succeeds without missing asset references.
 - Dynamic route segment configurations are structurally valid.

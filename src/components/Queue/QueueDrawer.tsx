@@ -1,6 +1,15 @@
 'use client';
 
-import { Dialog, DialogPanel, Switch, Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react';
+import {
+  Dialog,
+  DialogPanel,
+  Switch,
+  Tab,
+  TabGroup,
+  TabList,
+  TabPanel,
+  TabPanels,
+} from '@headlessui/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   X,
@@ -68,7 +77,9 @@ export const QueueDrawer = ({
     role: string;
     displayName?: string | null;
   } | null>(null);
-  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>('single');
+  const [instanceMode, setInstanceMode] = useState<'single' | 'multi'>(
+    'single',
+  );
   const [authLoaded, setAuthLoaded] = useState(false);
 
   const fetchAuth = async (): Promise<{ allowed: boolean }> => {
@@ -110,7 +121,8 @@ export const QueueDrawer = ({
   const canCancelTask = (task?: QueueTask | null) => {
     if (!task) return false;
     if (isAdmin) return true;
-    if (currentUser && task.userId && task.userId === currentUser.id) return true;
+    if (currentUser && task.userId && task.userId === currentUser.id)
+      return true;
     return false;
   };
 
@@ -189,16 +201,26 @@ export const QueueDrawer = ({
 
   useEffect(() => {
     if (relevantQueues.length > 0) {
-      if (selectedProviderId && relevantQueues.some((q) => q.providerId === selectedProviderId)) {
+      if (
+        selectedProviderId &&
+        relevantQueues.some((q) => q.providerId === selectedProviderId)
+      ) {
         setActiveTab(selectedProviderId);
-      } else if (!activeTab || !relevantQueues.some((q) => q.providerId === activeTab)) {
+      } else if (
+        !activeTab ||
+        !relevantQueues.some((q) => q.providerId === activeTab)
+      ) {
         setActiveTab(relevantQueues[0].providerId);
       }
     }
   }, [relevantQueues, selectedProviderId, activeTab]);
 
   const currentQueue = useMemo(() => {
-    return relevantQueues.find((q) => q.providerId === activeTab) || relevantQueues[0] || null;
+    return (
+      relevantQueues.find((q) => q.providerId === activeTab) ||
+      relevantQueues[0] ||
+      null
+    );
   }, [relevantQueues, activeTab]);
 
   // Live timer for active running task
@@ -234,7 +256,9 @@ export const QueueDrawer = ({
         toast.error(d?.error || 'Failed to cancel the task.');
       }
     } catch (err: any) {
-      toast.error(err?.message || 'An error occurred while cancelling the task.');
+      toast.error(
+        err?.message || 'An error occurred while cancelling the task.',
+      );
     } finally {
       setCancellingId(null);
     }
@@ -266,7 +290,9 @@ export const QueueDrawer = ({
         toast.error(d?.error || 'Failed to change queue settings.');
       }
     } catch (err: any) {
-      toast.error(err?.message || 'An error occurred while changing queue mode.');
+      toast.error(
+        err?.message || 'An error occurred while changing queue mode.',
+      );
     } finally {
       setToggling(false);
     }
@@ -310,7 +336,8 @@ export const QueueDrawer = ({
                       {t('queue.title') || 'Model Task Queue'}
                     </h3>
                     <p className="text-[11px] text-black/50 dark:text-stone-400 mt-0.5">
-                      {t('queue.subtitle') || 'VRAM optimization and sequential execution'}
+                      {t('queue.subtitle') ||
+                        'VRAM optimization and sequential execution'}
                     </p>
                   </div>
                 </div>
@@ -392,32 +419,32 @@ export const QueueDrawer = ({
                         )}
                       </div>
 
-                        <div className="flex items-center gap-2">
-                          {!isAdmin && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium border border-amber-500/20">
-                              {t('queue.adminBadge') || 'Admin only'}
-                            </span>
+                      <div className="flex items-center gap-2">
+                        {!isAdmin && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium border border-amber-500/20">
+                            {t('queue.adminBadge') || 'Admin only'}
+                          </span>
+                        )}
+                        <Switch
+                          checked={currentQueue.queueEnabled}
+                          disabled={toggling || !isAdmin}
+                          onChange={(val: boolean) =>
+                            handleToggleQueue(currentQueue.providerId, val)
+                          }
+                          className={cn(
+                            'group relative flex h-6 w-11 shrink-0 rounded-full p-1 duration-200 ease-in-out focus:outline-none transition-colors',
+                            !isAdmin
+                              ? 'cursor-not-allowed opacity-40 bg-stone-300 dark:bg-stone-700'
+                              : 'cursor-pointer bg-light-200 dark:bg-white/10 data-[checked]:bg-sky-500 dark:data-[checked]:bg-sky-500',
                           )}
-                          <Switch
-                            checked={currentQueue.queueEnabled}
-                            disabled={toggling || !isAdmin}
-                            onChange={(val: boolean) =>
-                              handleToggleQueue(currentQueue.providerId, val)
-                            }
-                            className={cn(
-                              "group relative flex h-6 w-11 shrink-0 rounded-full p-1 duration-200 ease-in-out focus:outline-none transition-colors",
-                              !isAdmin
-                                ? "cursor-not-allowed opacity-40 bg-stone-300 dark:bg-stone-700"
-                                : "cursor-pointer bg-light-200 dark:bg-white/10 data-[checked]:bg-sky-500 dark:data-[checked]:bg-sky-500"
-                            )}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none inline-block size-4 translate-x-0 rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out group-data-[checked]:translate-x-5"
-                            />
-                          </Switch>
-                        </div>
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none inline-block size-4 translate-x-0 rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out group-data-[checked]:translate-x-5"
+                          />
+                        </Switch>
                       </div>
+                    </div>
 
                     {/* Section: Active Running Task */}
                     <div className="space-y-2">
@@ -441,7 +468,9 @@ export const QueueDrawer = ({
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-1.5">
                               <span className="p-1 rounded-md bg-amber-500/20 text-amber-500">
-                                {getTaskTypeIcon(currentQueue.activeTask.taskType)}
+                                {getTaskTypeIcon(
+                                  currentQueue.activeTask.taskType,
+                                )}
                               </span>
                               <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-300">
                                 {currentQueue.activeTask.taskType}
@@ -470,7 +499,9 @@ export const QueueDrawer = ({
                                     currentQueue.providerId,
                                   )
                                 }
-                                disabled={cancellingId === currentQueue.activeTask.id}
+                                disabled={
+                                  cancellingId === currentQueue.activeTask.id
+                                }
                                 className="text-red-500 hover:text-red-600 text-xs font-medium transition"
                               >
                                 {cancellingId === currentQueue.activeTask.id ? (
@@ -485,7 +516,8 @@ export const QueueDrawer = ({
                       ) : (
                         <div className="p-5 rounded-xl border border-dashed border-light-200 dark:border-[#221c16] bg-light-secondary/10 dark:bg-[#120f0d] text-center">
                           <p className="text-xs text-black/40 dark:text-stone-500">
-                            {t('queue.noActiveTask') || 'No active task (provider is idle)'}
+                            {t('queue.noActiveTask') ||
+                              'No active task (provider is idle)'}
                           </p>
                         </div>
                       )}
@@ -533,14 +565,20 @@ export const QueueDrawer = ({
                                     {canCancelTask(task) && (
                                       <button
                                         onClick={() =>
-                                          handleCancelTask(task.id, currentQueue.providerId)
+                                          handleCancelTask(
+                                            task.id,
+                                            currentQueue.providerId,
+                                          )
                                         }
                                         disabled={cancellingId === task.id}
                                         title={t('queue.cancel') || 'Cancel'}
                                         className="p-1 text-black/40 dark:text-stone-500 hover:text-red-500 transition"
                                       >
                                         {cancellingId === task.id ? (
-                                          <Loader2 size={13} className="animate-spin" />
+                                          <Loader2
+                                            size={13}
+                                            className="animate-spin"
+                                          />
                                         ) : (
                                           <X size={13} />
                                         )}
@@ -579,7 +617,8 @@ export const QueueDrawer = ({
                       ) : (
                         <div className="p-4 rounded-xl border border-dashed border-light-200 dark:border-[#221c16] bg-light-secondary/10 dark:bg-[#120f0d] text-center">
                           <p className="text-xs text-black/40 dark:text-stone-500">
-                            {t('queue.noPendingTasks') || 'No pending tasks in queue.'}
+                            {t('queue.noPendingTasks') ||
+                              'No pending tasks in queue.'}
                           </p>
                         </div>
                       )}
@@ -599,11 +638,20 @@ export const QueueDrawer = ({
                             >
                               <div className="flex items-center gap-2 min-w-0 pr-2">
                                 {h.status === 'completed' ? (
-                                  <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
+                                  <CheckCircle2
+                                    size={13}
+                                    className="text-emerald-500 shrink-0"
+                                  />
                                 ) : h.status === 'cancelled' ? (
-                                  <XCircle size={13} className="text-stone-400 shrink-0" />
+                                  <XCircle
+                                    size={13}
+                                    className="text-stone-400 shrink-0"
+                                  />
                                 ) : (
-                                  <AlertCircle size={13} className="text-red-500 shrink-0" />
+                                  <AlertCircle
+                                    size={13}
+                                    className="text-red-500 shrink-0"
+                                  />
                                 )}
                                 <span className="truncate text-black/80 dark:text-stone-300">
                                   {formatTaskTitle(h.title)}
@@ -625,7 +673,8 @@ export const QueueDrawer = ({
                   </>
                 ) : (
                   <div className="py-12 text-center text-xs text-black/50 dark:text-stone-400">
-                    {t('queue.noLocalQueuesConfigured') || 'No local model providers configured (Ollama / LM Studio).'}
+                    {t('queue.noLocalQueuesConfigured') ||
+                      'No local model providers configured (Ollama / LM Studio).'}
                   </div>
                 )}
               </div>

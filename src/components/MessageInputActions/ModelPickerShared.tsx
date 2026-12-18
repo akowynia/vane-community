@@ -1,6 +1,13 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Dialog,
   DialogBackdrop,
@@ -118,7 +125,12 @@ export function buildModelQuotaMetrics(
     metrics.push({ id, label, used, limit, ratio, exceeded, warning });
   };
 
-  pushWindowMetric('5h', labels.limit5h, usage.tokensLast5h, limits.tokenLimit5h);
+  pushWindowMetric(
+    '5h',
+    labels.limit5h,
+    usage.tokensLast5h,
+    limits.tokenLimit5h,
+  );
   pushWindowMetric(
     '24h',
     labels.limitDaily,
@@ -146,7 +158,9 @@ export function buildModelQuotaMetrics(
   return metrics;
 }
 
-export function parseAuthMeToUsageSummary(meData: any): UsageSummaryData | null {
+export function parseAuthMeToUsageSummary(
+  meData: any,
+): UsageSummaryData | null {
   const user = meData?.user;
   if (!user) return null;
 
@@ -159,10 +173,14 @@ export function parseAuthMeToUsageSummary(meData: any): UsageSummaryData | null 
     tokensWeekly: stats.tokensWeekly || 0,
     tokensThisMonth: stats.tokensThisMonth || 0,
     tokenLimit5h: effective.tokenLimit5h ?? user.tokenLimit5h ?? null,
-    tokenLimitPerDay: effective.tokenLimitPerDay ?? user.tokenLimitPerDay ?? null,
-    tokenLimitWeekly: effective.tokenLimitWeekly ?? user.tokenLimitWeekly ?? null,
-    tokenLimitPerMonth: effective.tokenLimitPerMonth ?? user.tokenLimitPerMonth ?? null,
-    maxTokensPerRequest: effective.maxTokensPerRequest ?? user.maxTokensPerRequest ?? null,
+    tokenLimitPerDay:
+      effective.tokenLimitPerDay ?? user.tokenLimitPerDay ?? null,
+    tokenLimitWeekly:
+      effective.tokenLimitWeekly ?? user.tokenLimitWeekly ?? null,
+    tokenLimitPerMonth:
+      effective.tokenLimitPerMonth ?? user.tokenLimitPerMonth ?? null,
+    maxTokensPerRequest:
+      effective.maxTokensPerRequest ?? user.maxTokensPerRequest ?? null,
     limitsEnforced:
       typeof user.limitsEnforced === 'boolean'
         ? user.limitsEnforced
@@ -225,7 +243,9 @@ export function useProvidersAndUsage(options?: { lazy?: boolean }) {
   const lazy = options?.lazy ?? false;
   const [providers, setProviders] = useState<MinimalProvider[]>([]);
   const [isLoading, setIsLoading] = useState(!lazy);
-  const [usageSummary, setUsageSummary] = useState<UsageSummaryData | null>(null);
+  const [usageSummary, setUsageSummary] = useState<UsageSummaryData | null>(
+    null,
+  );
   const hasLoadedProvidersRef = useRef(false);
 
   const refreshUsage = useCallback(async () => {
@@ -241,7 +261,8 @@ export function useProvidersAndUsage(options?: { lazy?: boolean }) {
   }, []);
 
   const loadAll = useCallback(async (forceProviders = false) => {
-    const shouldFetchProviders = forceProviders || !hasLoadedProvidersRef.current;
+    const shouldFetchProviders =
+      forceProviders || !hasLoadedProvidersRef.current;
     try {
       if (shouldFetchProviders) {
         setIsLoading(true);
@@ -386,7 +407,8 @@ export const ModelUsageSummaryBanner = ({
           item.limit === 0
             ? 100
             : Math.min(100, Math.round((item.used / item.limit) * 100));
-        const isExceeded = usageSummary.limitsEnforced && item.used >= item.limit;
+        const isExceeded =
+          usageSummary.limitsEnforced && item.used >= item.limit;
         const isWarn = !isExceeded && pct >= 80;
 
         return (
@@ -610,7 +632,9 @@ export const ModelPickerModal = ({
   const hasAnyModelLimits = useMemo(() => {
     if (!usageSummary?.effectiveModelLimits) return false;
     return orderedProviders.some((p) =>
-      p.chatModels.some((m) => Boolean(usageSummary.effectiveModelLimits[m.key])),
+      p.chatModels.some((m) =>
+        Boolean(usageSummary.effectiveModelLimits[m.key]),
+      ),
     );
   }, [orderedProviders, usageSummary]);
 
@@ -626,7 +650,13 @@ export const ModelPickerModal = ({
         onlyLimited,
         effectiveModelLimits: usageSummary?.effectiveModelLimits,
       }),
-    [orderedProviders, activeProviderTab, onlyLimited, searchQuery, usageSummary],
+    [
+      orderedProviders,
+      activeProviderTab,
+      onlyLimited,
+      searchQuery,
+      usageSummary,
+    ],
   );
 
   const handleSelect = (providerId: string, modelKey: string) => {
@@ -823,11 +853,15 @@ export const ModelPickerModal = ({
                         className="text-black/30 dark:text-white/30"
                       />
                       <p className="text-sm text-black/60 dark:text-white/60">
-                        {searchQuery || onlyLimited || activeProviderTab !== 'all'
+                        {searchQuery ||
+                        onlyLimited ||
+                        activeProviderTab !== 'all'
                           ? t('chat.noModelsFound')
                           : t('chat.noChatModelsConfigured')}
                       </p>
-                      {(searchQuery || onlyLimited || activeProviderTab !== 'all') && (
+                      {(searchQuery ||
+                        onlyLimited ||
+                        activeProviderTab !== 'all') && (
                         <button
                           type="button"
                           onClick={() => {

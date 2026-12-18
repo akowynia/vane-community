@@ -25,7 +25,10 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { SearchEngineItem, SearchEnginesConfigResponse } from '@/lib/searxng/enginesManager';
+import {
+  SearchEngineItem,
+  SearchEnginesConfigResponse,
+} from '@/lib/searxng/enginesManager';
 
 export const SearchEngines = () => {
   const { t } = useTranslation();
@@ -34,8 +37,12 @@ export const SearchEngines = () => {
   const [savingEngine, setSavingEngine] = useState<string | null>(null);
   const [engines, setEngines] = useState<SearchEngineItem[]>([]);
   const [apiKeysInput, setApiKeysInput] = useState<Record<string, string>>({});
-  const [showPasswordMap, setShowPasswordMap] = useState<Record<string, boolean>>({});
-  const [expandedApiKeyEngine, setExpandedApiKeyEngine] = useState<string | null>(null);
+  const [showPasswordMap, setShowPasswordMap] = useState<
+    Record<string, boolean>
+  >({});
+  const [expandedApiKeyEngine, setExpandedApiKeyEngine] = useState<
+    string | null
+  >(null);
 
   const fetchConfig = async () => {
     try {
@@ -88,20 +95,25 @@ export const SearchEngines = () => {
 
       toast.success(
         keyValue.trim() === ''
-          ? (t('settings.saveSuccess') || 'API key removed.')
-          : (t('settings.saveSuccess') || 'API key saved successfully.')
+          ? t('settings.saveSuccess') || 'API key removed.'
+          : t('settings.saveSuccess') || 'API key saved successfully.',
       );
 
       await fetchConfig();
     } catch (err: any) {
       console.error(`Error saving API key for ${engineName}:`, err);
-      toast.error(err.message || (t('settings.saveError') || 'Failed to save API key'));
+      toast.error(
+        err.message || t('settings.saveError') || 'Failed to save API key',
+      );
     } finally {
       setSavingKeyFor(null);
     }
   };
 
-  const handleToggleEngine = async (engineName: string, currentDisabled: boolean) => {
+  const handleToggleEngine = async (
+    engineName: string,
+    currentDisabled: boolean,
+  ) => {
     const newEnabledState = currentDisabled; // if currently disabled=true, enable it
     setSavingEngine(engineName);
 
@@ -110,8 +122,8 @@ export const SearchEngines = () => {
       prev.map((eng) =>
         eng.name.toLowerCase() === engineName.toLowerCase()
           ? { ...eng, disabled: !newEnabledState }
-          : eng
-      )
+          : eng,
+      ),
     );
 
     try {
@@ -130,12 +142,14 @@ export const SearchEngines = () => {
       }
 
       toast.success(
-        t('settings.enginesSavedSuccess') || 'Search engine configuration updated.'
+        t('settings.enginesSavedSuccess') ||
+          'Search engine configuration updated.',
       );
     } catch (err: any) {
       console.error('Error updating engine:', err);
       toast.error(
-        t('settings.enginesSaveError') || 'Failed to update search engine configuration.'
+        t('settings.enginesSaveError') ||
+          'Failed to update search engine configuration.',
       );
       await fetchConfig();
     } finally {
@@ -157,7 +171,8 @@ export const SearchEngines = () => {
         if (eng.supportsApiKey) {
           isEnabled = eng.hasApiKey || !eng.isProblematic;
         } else {
-          isEnabled = !eng.isProblematic && eng.name.toLowerCase() !== 'google news';
+          isEnabled =
+            !eng.isProblematic && eng.name.toLowerCase() !== 'google news';
         }
       }
       engineMap[eng.name] = isEnabled;
@@ -175,12 +190,13 @@ export const SearchEngines = () => {
 
       if (!res.ok) throw new Error('Bulk update failed');
       toast.success(
-        t('settings.enginesSavedSuccess') || 'Search engines updated successfully.'
+        t('settings.enginesSavedSuccess') ||
+          'Search engines updated successfully.',
       );
     } catch (err) {
       console.error('Bulk update error:', err);
       toast.error(
-        t('settings.enginesSaveError') || 'Failed to update search engines.'
+        t('settings.enginesSaveError') || 'Failed to update search engines.',
       );
       await fetchConfig();
     } finally {
@@ -253,7 +269,9 @@ export const SearchEngines = () => {
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-light-secondary dark:bg-dark-secondary text-black/80 dark:text-white/80 hover:bg-light-200 dark:hover:bg-dark-200 border border-light-200 dark:border-dark-200 transition active:scale-95"
               >
                 <Sparkles className="w-3 h-3 text-amber-500" />
-                <span>{t('settings.enableStableOnly') || 'Enable stable only'}</span>
+                <span>
+                  {t('settings.enableStableOnly') || 'Enable stable only'}
+                </span>
               </button>
               <button
                 type="button"
@@ -279,9 +297,11 @@ export const SearchEngines = () => {
               const isEnabled = !eng.disabled;
               const isSavingThis = savingEngine === eng.name;
               const isExpanded = expandedApiKeyEngine === lowerName;
-              const showProblematicWarning = eng.isProblematic && !eng.hasApiKey;
+              const showProblematicWarning =
+                eng.isProblematic && !eng.hasApiKey;
               const isPasswordVisible = Boolean(showPasswordMap[lowerName]);
-              const currentInputKey = apiKeysInput[lowerName] ?? (eng.apiKeyMasked || '');
+              const currentInputKey =
+                apiKeysInput[lowerName] ?? (eng.apiKeyMasked || '');
 
               return (
                 <div key={eng.name} className="py-3 group space-y-2.5">
@@ -302,7 +322,9 @@ export const SearchEngines = () => {
                         <button
                           type="button"
                           onClick={() =>
-                            setExpandedApiKeyEngine(isExpanded ? null : lowerName)
+                            setExpandedApiKeyEngine(
+                              isExpanded ? null : lowerName,
+                            )
                           }
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border transition active:scale-95 ${
                             eng.hasApiKey
@@ -313,7 +335,7 @@ export const SearchEngines = () => {
                           <KeyRound className="w-3 h-3" />
                           <span>
                             {eng.hasApiKey
-                              ? (t('settings.apiKeyActive') || 'API Key Active')
+                              ? t('settings.apiKeyActive') || 'API Key Active'
                               : `+ ${t('settings.configureApiKey') || 'API Key'}`}
                           </span>
                           {isExpanded ? (
@@ -339,7 +361,8 @@ export const SearchEngines = () => {
                               'Prone to blocking (requires API key / residential IP)'}
                           </span>
                           <span className="lg:hidden">
-                            {t('settings.problematicEngineBadge') || 'Prone to blocking'}
+                            {t('settings.problematicEngineBadge') ||
+                              'Prone to blocking'}
                           </span>
                         </div>
                       )}
@@ -348,7 +371,9 @@ export const SearchEngines = () => {
                     <div className="flex items-center gap-2 shrink-0">
                       <Switch
                         checked={isEnabled}
-                        onChange={() => handleToggleEngine(eng.name, eng.disabled)}
+                        onChange={() =>
+                          handleToggleEngine(eng.name, eng.disabled)
+                        }
                         disabled={isSavingThis}
                         className="group relative flex h-5 w-10 shrink-0 cursor-pointer rounded-full bg-light-200 dark:bg-white/10 p-0.5 duration-200 ease-in-out focus:outline-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed data-[checked]:bg-sky-500 dark:data-[checked]:bg-sky-500"
                       >
@@ -382,7 +407,10 @@ export const SearchEngines = () => {
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-[11px] text-sky-500 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-300 font-medium shrink-0"
                             >
-                              <span>{t('settings.getOfficialApiKey') || 'Get official API key'}</span>
+                              <span>
+                                {t('settings.getOfficialApiKey') ||
+                                  'Get official API key'}
+                              </span>
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           )}
@@ -400,8 +428,9 @@ export const SearchEngines = () => {
                                 }))
                               }
                               placeholder={
-                                t('settings.pasteApiKeyForEngine', { name: eng.name }) ||
-                                `Paste API key for ${eng.name}`
+                                t('settings.pasteApiKeyForEngine', {
+                                  name: eng.name,
+                                }) || `Paste API key for ${eng.name}`
                               }
                               className="w-full rounded-lg border border-light-200 dark:border-dark-200 bg-light-primary dark:bg-dark-primary px-3 py-1.5 pr-10 !text-xs text-black/80 dark:text-white/80 placeholder:text-black/40 dark:placeholder:text-white/40 focus-visible:outline-none focus-visible:border-sky-500 transition-colors"
                             />
@@ -446,7 +475,10 @@ export const SearchEngines = () => {
                                     ...prev,
                                     [lowerName]: '',
                                   }));
-                                  setTimeout(() => handleSaveEngineApiKey(eng.name), 50);
+                                  setTimeout(
+                                    () => handleSaveEngineApiKey(eng.name),
+                                    50,
+                                  );
                                 }}
                                 disabled={savingKeyFor === lowerName}
                                 className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 border border-red-500/20 transition active:scale-95 disabled:opacity-60"

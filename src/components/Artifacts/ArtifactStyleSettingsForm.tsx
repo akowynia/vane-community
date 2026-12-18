@@ -275,7 +275,8 @@ export const ArtifactStyleSettingsForm: React.FC<
             onChange: setIncludeToc,
           },
           {
-            label: t('artifacts.includePageNumbersLabel') || 'Header & Page Numbers',
+            label:
+              t('artifacts.includePageNumbersLabel') || 'Header & Page Numbers',
             checked: includePageNumbers,
             onChange: setIncludePageNumbers,
           },
@@ -285,7 +286,8 @@ export const ArtifactStyleSettingsForm: React.FC<
             onChange: setIncludeSources,
           },
           {
-            label: t('artifacts.includeMetadataLabel') || 'Include Metadata Line',
+            label:
+              t('artifacts.includeMetadataLabel') || 'Include Metadata Line',
             checked: includeMetadata,
             onChange: setIncludeMetadata,
           },

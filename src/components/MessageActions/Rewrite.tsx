@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  ChevronDown,
-  LayoutGrid,
-  Loader2,
-  Repeat,
-  Search,
-} from 'lucide-react';
+import { ChevronDown, LayoutGrid, Loader2, Repeat, Search } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { AnimatePresence, motion } from 'motion/react';
