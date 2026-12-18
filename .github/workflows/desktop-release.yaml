@@ -14,6 +14,9 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: write
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
@@ -124,7 +127,11 @@ jobs:
         run: corepack enable
 
       - name: Install Project Dependencies
-        run: yarn install
+        shell: bash
+        run: |
+          yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000
+          node node_modules/electron/install.js
+          node node_modules/esbuild/install.js
 
       - name: Compile Next.js Standalone Application
         run: yarn build
@@ -150,6 +157,7 @@ jobs:
         with:
           name: ${{ matrix.artifact_name }}
           path: ${{ matrix.output_pattern }}
+          retention-days: 7
           if-no-files-found: warn
 
       - name: Attach Desktop Artifacts to GitHub Release
