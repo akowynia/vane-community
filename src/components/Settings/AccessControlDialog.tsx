@@ -173,6 +173,7 @@ export const AccessControlDialog = ({
   const [smtpPassword, setSmtpPassword] = useState('');
   const [smtpFrom, setSmtpFrom] = useState('');
   const [smtpHasPassword, setSmtpHasPassword] = useState(false);
+  const [smtpPasswordSaveCount, setSmtpPasswordSaveCount] = useState(0);
   const [smtpConfigured, setSmtpConfigured] = useState(false);
   const [smtpSaving, setSmtpSaving] = useState(false);
   const [smtpTestTo, setSmtpTestTo] = useState('');
@@ -766,7 +767,11 @@ export const AccessControlDialog = ({
       if (smtpPassword) {
         setSmtpHasPassword(true);
       }
+      if (!smtpHost.trim()) {
+        setSmtpHasPassword(false);
+      }
       setSmtpPassword('');
+      setSmtpPasswordSaveCount((c) => c + 1);
     } catch (err: any) {
       toast.error(
         err.message || t('accessControl.saveError') || 'Failed to save',
@@ -2849,10 +2854,18 @@ export const AccessControlDialog = ({
                               {t('accessControl.smtpPassword') || 'Password'}
                             </label>
                             <PasswordInput
+                              key={smtpPasswordSaveCount}
                               wrapperClassName="mt-1"
                               value={smtpPassword}
                               onChange={(e) => setSmtpPassword(e.target.value)}
-                              placeholder={smtpHasPassword ? '••••••••' : ''}
+                              disableToggle={smtpHasPassword && !smtpPassword}
+                              placeholder={
+                                smtpHasPassword
+                                  ? t(
+                                      'accessControl.smtpPasswordSavedPlaceholder',
+                                    ) || 'Saved (leave blank to keep)'
+                                  : ''
+                              }
                               autoComplete="new-password"
                               className="w-full px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                             />

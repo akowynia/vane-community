@@ -647,6 +647,7 @@ export const pt: Translations = {
     smtpAllowSelfSigned: 'Permitir certificados TLS autoassinados',
     smtpAllowSelfSignedDesc:
       'Ative apenas para servidores de e-mail locais confiáveis que usam certificados autoassinados.',
+    smtpPasswordSavedPlaceholder: 'Salva (deixe em branco para manter)',
     usernameLengthError: 'O nome de usuário deve ter entre 3 e 32 caracteres.',
     usernameInvalidCharsError:
       'O nome de usuário só pode conter letras minúsculas, dígitos e os caracteres "_" e "-".',
@@ -814,6 +815,8 @@ export const pt: Translations = {
     emailInvalid: 'Digite um endereço de e-mail válido.',
     showPassword: 'Mostrar senha',
     hidePassword: 'Ocultar senha',
+    savedPasswordCannotBeRevealed:
+      'Senhas salvas não podem ser exibidas. Digite uma nova senha para visualizar.',
     login: 'Entrar',
     logout: 'Sair',
     username: 'Nome de usuário',

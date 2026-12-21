@@ -656,6 +656,7 @@ export const es: Translations = {
     smtpAllowSelfSigned: 'Permitir certificados TLS autofirmados',
     smtpAllowSelfSignedDesc:
       'Actívalo solo para servidores de correo locales de confianza con certificados autofirmados.',
+    smtpPasswordSavedPlaceholder: 'Guardada (dejar en blanco para mantener)',
     usernameLengthError:
       'El nombre de usuario debe tener entre 3 y 32 caracteres.',
     usernameInvalidCharsError:
@@ -830,6 +831,8 @@ export const es: Translations = {
     emailInvalid: 'Introduce un correo electrónico válido.',
     showPassword: 'Mostrar contraseña',
     hidePassword: 'Ocultar contraseña',
+    savedPasswordCannotBeRevealed:
+      'Las contraseñas guardadas no se pueden mostrar. Introduce una nueva para previsualizarla.',
     login: 'Iniciar sesión',
     logout: 'Cerrar sesión',
     username: 'Nombre de usuario',

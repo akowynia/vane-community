@@ -655,6 +655,7 @@ export const fr: Translations = {
     smtpAllowSelfSigned: 'Autoriser les certificats TLS auto-signés',
     smtpAllowSelfSignedDesc:
       'À activer uniquement pour les serveurs de messagerie locaux de confiance utilisant des certificats auto-signés.',
+    smtpPasswordSavedPlaceholder: 'Enregistré (laisser vide pour conserver)',
     usernameLengthError:
       "Le nom d'utilisateur doit comporter entre 3 et 32 caractères.",
     usernameInvalidCharsError:
@@ -830,6 +831,8 @@ export const fr: Translations = {
     emailInvalid: 'Saisissez une adresse e-mail valide.',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
+    savedPasswordCannotBeRevealed:
+      'Les mots de passe enregistrés ne peuvent pas être affichés. Saisissez un nouveau mot de passe pour l’aperçu.',
     login: 'Connexion',
     logout: 'Déconnexion',
     username: 'Nom d’utilisateur',

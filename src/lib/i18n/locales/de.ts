@@ -654,6 +654,7 @@ export const de: Translations = {
     smtpAllowSelfSigned: 'Selbstsignierte TLS-Zertifikate zulassen',
     smtpAllowSelfSignedDesc:
       'Nur für vertrauenswürdige lokale Mailserver mit selbstsignierten Zertifikaten aktivieren.',
+    smtpPasswordSavedPlaceholder: 'Gespeichert (leer lassen zum Beibehalten)',
     usernameLengthError:
       'Der Benutzername muss zwischen 3 und 32 Zeichen lang sein.',
     usernameInvalidCharsError:
@@ -827,6 +828,8 @@ export const de: Translations = {
     emailInvalid: 'Gib eine gültige E-Mail-Adresse ein.',
     showPassword: 'Passwort anzeigen',
     hidePassword: 'Passwort verbergen',
+    savedPasswordCannotBeRevealed:
+      'Gespeicherte Passwörter können nicht angezeigt werden. Gib ein neues Passwort für die Vorschau ein.',
     login: 'Anmelden',
     logout: 'Abmelden',
     username: 'Benutzername',

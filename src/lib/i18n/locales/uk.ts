@@ -645,6 +645,7 @@ export const uk: Translations = {
     smtpAllowSelfSigned: 'Дозволити самопідписані TLS-сертифікати',
     smtpAllowSelfSignedDesc:
       'Вмикайте лише для довірених локальних поштових серверів із самопідписаними сертифікатами.',
+    smtpPasswordSavedPlaceholder: 'Збережено (залиште порожнім, щоб зберегти)',
     usernameLengthError: "Ім'я користувача має містити від 3 до 32 символів.",
     usernameInvalidCharsError:
       'Ім\'я користувача може містити лише малі літери, цифри та символи "_" і "-".',
@@ -816,6 +817,8 @@ export const uk: Translations = {
     emailInvalid: 'Введіть коректну адресу електронної пошти.',
     showPassword: 'Показати пароль',
     hidePassword: 'Приховати пароль',
+    savedPasswordCannotBeRevealed:
+      'Збережені паролі не можна показати. Введіть новий пароль для перегляду.',
     login: 'Увійти',
     logout: 'Вийти',
     username: "Ім'я користувача",

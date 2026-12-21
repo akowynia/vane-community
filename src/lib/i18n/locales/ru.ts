@@ -647,6 +647,8 @@ export const ru: Translations = {
     smtpAllowSelfSigned: 'Разрешить самоподписанные TLS-сертификаты',
     smtpAllowSelfSignedDesc:
       'Включайте только для доверенных локальных почтовых серверов с самоподписанными сертификатами.',
+    smtpPasswordSavedPlaceholder:
+      'Сохранено (оставьте пустым, чтобы сохранить)',
     usernameLengthError:
       'Имя пользователя должно содержать от 3 до 32 символов.',
     usernameInvalidCharsError:
@@ -820,6 +822,8 @@ export const ru: Translations = {
     emailInvalid: 'Введите корректный адрес электронной почты.',
     showPassword: 'Показать пароль',
     hidePassword: 'Скрыть пароль',
+    savedPasswordCannotBeRevealed:
+      'Сохранённые пароли нельзя показать. Введите новый пароль для просмотра.',
     login: 'Войти',
     logout: 'Выйти',
     username: 'Имя пользователя',

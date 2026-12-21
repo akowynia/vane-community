@@ -641,6 +641,7 @@ export const en: Translations = {
     smtpAllowSelfSigned: 'Allow self-signed TLS certificates',
     smtpAllowSelfSignedDesc:
       'Enable only for trusted local mail servers using self-signed certificates.',
+    smtpPasswordSavedPlaceholder: 'Saved (leave blank to keep)',
     usernameLengthError: 'Username must be between 3 and 32 characters.',
     usernameInvalidCharsError:
       'Username can only contain lowercase letters, digits, "_" and "-".',
@@ -807,6 +808,8 @@ export const en: Translations = {
     emailInvalid: 'Enter a valid email address.',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
+    savedPasswordCannotBeRevealed:
+      'Saved passwords cannot be revealed. Enter a new password to preview.',
     login: 'Log In',
     logout: 'Log Out',
     username: 'Username',

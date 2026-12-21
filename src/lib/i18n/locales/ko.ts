@@ -629,6 +629,7 @@ export const ko: Translations = {
     smtpAllowSelfSigned: '자체 서명 TLS 인증서 허용',
     smtpAllowSelfSignedDesc:
       '자체 서명 인증서를 사용하는 신뢰할 수 있는 로컬 메일 서버에서만 활성화하세요.',
+    smtpPasswordSavedPlaceholder: '저장됨(유지하려면 비워 두세요)',
     usernameLengthError: '사용자 이름은 3~32자여야 합니다.',
     usernameInvalidCharsError:
       '사용자 이름에는 소문자, 숫자, "_", "-"만 사용할 수 있습니다.',
@@ -795,6 +796,8 @@ export const ko: Translations = {
     emailInvalid: '유효한 이메일 주소를 입력하세요.',
     showPassword: '비밀번호 표시',
     hidePassword: '비밀번호 숨기기',
+    savedPasswordCannotBeRevealed:
+      '저장된 비밀번호는 표시할 수 없습니다. 미리 보려면 새 비밀번호를 입력하세요.',
     login: '로그인',
     logout: '로그아웃',
     username: '사용자 이름',

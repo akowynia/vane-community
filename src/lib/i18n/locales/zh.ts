@@ -616,6 +616,7 @@ export const zh: Translations = {
     smtpTestFailed: '发送测试邮件失败。',
     smtpAllowSelfSigned: '允许自签名 TLS 证书',
     smtpAllowSelfSignedDesc: '仅在受信任的本地邮件服务器使用自签名证书时启用。',
+    smtpPasswordSavedPlaceholder: '已保存（留空则保持不变）',
     usernameLengthError: '用户名长度必须在 3 到 32 个字符之间。',
     usernameInvalidCharsError:
       '用户名只能包含小写字母、数字以及 "_" 和 "-" 符号。',
@@ -769,6 +770,7 @@ export const zh: Translations = {
     emailInvalid: '请输入有效的电子邮箱地址。',
     showPassword: '显示密码',
     hidePassword: '隐藏密码',
+    savedPasswordCannotBeRevealed: '无法显示已保存的密码。输入新密码即可预览。',
     login: '登录',
     logout: '退出登录',
     username: '用户名',
