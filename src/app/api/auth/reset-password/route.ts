@@ -50,7 +50,7 @@ export const POST = async (req: NextRequest) => {
       return NextResponse.json(
         {
           message:
-            'The current password and a new password of at least 8 characters are required.',
+            'A valid reset token and a new password of at least 8 characters are required.',
         },
         { status: 400 },
       );

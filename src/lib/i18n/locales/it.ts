@@ -646,6 +646,9 @@ export const it: Translations = {
     smtpSaveSuccess: 'Impostazioni SMTP salvate.',
     smtpTestSent: 'E-mail di test inviata.',
     smtpTestFailed: 'Impossibile inviare l’e-mail di test.',
+    smtpAllowSelfSigned: 'Consenti certificati TLS autofirmati',
+    smtpAllowSelfSignedDesc:
+      'Abilita solo per server di posta locali attendibili che utilizzano certificati autofirmati.',
     usernameLengthError: 'Il nome utente deve contenere tra 3 e 32 caratteri.',
     usernameInvalidCharsError:
       'Il nome utente può contenere solo lettere minuscole, numeri e i caratteri "_" e "-".',
@@ -814,6 +817,8 @@ export const it: Translations = {
     emailSaveSuccess: 'Indirizzo e-mail salvato.',
     emailSaveFailed: 'Impossibile salvare l’indirizzo e-mail.',
     emailInvalid: 'Inserisci un indirizzo e-mail valido.',
+    showPassword: 'Mostra password',
+    hidePassword: 'Nascondi password',
     login: 'Accedi',
     logout: 'Esci',
     username: 'Nome utente',

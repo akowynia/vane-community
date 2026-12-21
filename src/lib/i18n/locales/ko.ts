@@ -626,6 +626,9 @@ export const ko: Translations = {
     smtpSaveSuccess: 'SMTP 설정이 저장되었습니다.',
     smtpTestSent: '테스트 메일이 전송되었습니다.',
     smtpTestFailed: '테스트 메일을 전송하지 못했습니다.',
+    smtpAllowSelfSigned: '자체 서명 TLS 인증서 허용',
+    smtpAllowSelfSignedDesc:
+      '자체 서명 인증서를 사용하는 신뢰할 수 있는 로컬 메일 서버에서만 활성화하세요.',
     usernameLengthError: '사용자 이름은 3~32자여야 합니다.',
     usernameInvalidCharsError:
       '사용자 이름에는 소문자, 숫자, "_", "-"만 사용할 수 있습니다.',
@@ -790,6 +793,8 @@ export const ko: Translations = {
     emailSaveSuccess: '이메일 주소가 저장되었습니다.',
     emailSaveFailed: '이메일 주소를 저장하지 못했습니다.',
     emailInvalid: '유효한 이메일 주소를 입력하세요.',
+    showPassword: '비밀번호 표시',
+    hidePassword: '비밀번호 숨기기',
     login: '로그인',
     logout: '로그아웃',
     username: '사용자 이름',

@@ -26,6 +26,15 @@ function hashResetToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 export const POST = async (req: NextRequest) => {
   const trustedProxies = configManager.getConfig('network.trustedProxies', []);
   const clientIp =
@@ -124,6 +133,9 @@ export const POST = async (req: NextRequest) => {
     });
 
     const resetUrl = `${req.nextUrl.origin}/reset-password?token=${token}`;
+    const safeDisplayName = escapeHtml(dbUser.displayName || dbUser.username);
+    const safeUsername = escapeHtml(dbUser.username);
+    const safeResetUrl = escapeHtml(resetUrl);
 
     const sendResult = await sendEmail({
       to: dbUser.email,
@@ -135,10 +147,10 @@ export const POST = async (req: NextRequest) => {
         `${resetUrl}\n\n` +
         `If you did not request this, you can safely ignore this email.\n`,
       html:
-        `<p>Hello ${dbUser.displayName || dbUser.username},</p>` +
-        `<p>A password reset was requested for your account <strong>${dbUser.username}</strong>.</p>` +
+        `<p>Hello ${safeDisplayName},</p>` +
+        `<p>A password reset was requested for your account <strong>${safeUsername}</strong>.</p>` +
         `<p>Open the link below to set a new password (valid for ${RESET_TOKEN_TTL_MINUTES} minutes):</p>` +
-        `<p><a href="${resetUrl}">${resetUrl}</a></p>` +
+        `<p><a href="${safeResetUrl}">${safeResetUrl}</a></p>` +
         `<p>If you did not request this, you can safely ignore this email.</p>`,
     });
 

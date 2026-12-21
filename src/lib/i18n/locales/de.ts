@@ -651,6 +651,9 @@ export const de: Translations = {
     smtpSaveSuccess: 'SMTP-Einstellungen gespeichert.',
     smtpTestSent: 'Test-E-Mail gesendet.',
     smtpTestFailed: 'Die Test-E-Mail konnte nicht gesendet werden.',
+    smtpAllowSelfSigned: 'Selbstsignierte TLS-Zertifikate zulassen',
+    smtpAllowSelfSignedDesc:
+      'Nur für vertrauenswürdige lokale Mailserver mit selbstsignierten Zertifikaten aktivieren.',
     usernameLengthError:
       'Der Benutzername muss zwischen 3 und 32 Zeichen lang sein.',
     usernameInvalidCharsError:
@@ -822,6 +825,8 @@ export const de: Translations = {
     emailSaveSuccess: 'E-Mail-Adresse gespeichert.',
     emailSaveFailed: 'Die E-Mail-Adresse konnte nicht gespeichert werden.',
     emailInvalid: 'Gib eine gültige E-Mail-Adresse ein.',
+    showPassword: 'Passwort anzeigen',
+    hidePassword: 'Passwort verbergen',
     login: 'Anmelden',
     logout: 'Abmelden',
     username: 'Benutzername',

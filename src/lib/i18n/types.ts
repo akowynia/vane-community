@@ -709,6 +709,8 @@ export interface Translations {
     smtpSaveSuccess?: string;
     smtpTestSent?: string;
     smtpTestFailed?: string;
+    smtpAllowSelfSigned?: string;
+    smtpAllowSelfSignedDesc?: string;
   };
   modelUsage?: {
     usage5h: string;
@@ -777,6 +779,8 @@ export interface Translations {
     emailSaveSuccess?: string;
     emailSaveFailed?: string;
     emailInvalid?: string;
+    showPassword?: string;
+    hidePassword?: string;
   };
   waypoints?: {
     notFoundToast?: string;

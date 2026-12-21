@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { KeyRound, Lock, X, CheckCircle2, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/lib/i18n';
+import PasswordInput from '@/components/ui/PasswordInput';
 
 const ResetPasswordForm = () => {
   const { t } = useTranslation();
@@ -112,42 +113,42 @@ const ResetPasswordForm = () => {
               <label className="text-xs text-stone-400">
                 {t('auth.newPassword') || 'New password'}
               </label>
-              <div className="relative mt-1">
-                <Lock
-                  size={14}
-                  className="absolute left-3 top-2.5 text-stone-500"
-                />
-                <input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="••••••••"
-                  autoComplete="new-password"
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
-                  required
-                  autoFocus
-                />
-              </div>
+              <PasswordInput
+                wrapperClassName="mt-1"
+                leftIcon={
+                  <Lock
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500"
+                  />
+                }
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="••••••••"
+                autoComplete="new-password"
+                className="w-full pl-9 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                required
+                autoFocus
+              />
             </div>
             <div>
               <label className="text-xs text-stone-400">
                 {t('auth.confirmNewPassword') || 'Confirm new password'}
               </label>
-              <div className="relative mt-1">
-                <Lock
-                  size={14}
-                  className="absolute left-3 top-2.5 text-stone-500"
-                />
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••••"
-                  autoComplete="new-password"
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
-                  required
-                />
-              </div>
+              <PasswordInput
+                wrapperClassName="mt-1"
+                leftIcon={
+                  <Lock
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500"
+                  />
+                }
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="••••••••"
+                autoComplete="new-password"
+                className="w-full pl-9 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                required
+              />
             </div>
             <button
               type="submit"

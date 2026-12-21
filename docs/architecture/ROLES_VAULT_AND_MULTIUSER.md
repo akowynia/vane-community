@@ -263,13 +263,14 @@ In `src/lib/security/rbac.ts`:
    - New `password_reset_tokens` table (`id`, `user_id` with cascade delete, `token_hash`, `expires_at`, `used_at`, `created_at`) plus an index on `token_hash`, created idempotently in all three migration layers (never during the Next.js build phase).
 
 3. **SMTP relay configuration (`src/app/api/config/smtp/route.ts`)**:
-   - `GET/POST /api/config/smtp` (admin-only via `requireAdmin`) stores host, port, encryption (`starttls`/`tls`/`none`), username, sender address, and a password.
+   - `GET/POST /api/config/smtp` (admin-only via `requireAdmin`) stores host, port, encryption (`starttls`/`tls`/`none`), an opt-in `allowSelfSigned` flag (default `false`), username, sender address, and a password.
    - The SMTP password is stored encrypted in the credential-vault format (`enc:v1:...`) via `configManager.setSmtpSettings`; it is masked with `MASKED_SECRET` in `getSanitizedConfig()` and a masked/empty password on update preserves the stored secret.
    - `POST /api/config/smtp/test` sends a test email to a chosen recipient.
    - Hosts are validated by `validateSmtpHost` (`src/lib/security/ssrf.ts`): cloud metadata hostnames/IPs are always blocked; loopback and LAN relays (e.g. a local Postfix/MailHog) remain allowed, mirroring the SearXNG policy.
 
 4. **Email sender (`src/lib/security/email.ts`)**:
    - `nodemailer`-based transport with 10s connect/greeting and 20s socket timeouts; the vault password is decrypted only in memory at send time.
+   - `encryption: 'none'` sets `ignoreTLS: true` so plaintext relays advertising opportunistic `STARTTLS` are not upgraded unexpectedly; TLS/STARTTLS certificate verification remains strict unless `allowSelfSigned` is explicitly enabled by the administrator.
 
 5. **Password reset flow (public endpoints under `/api/auth/`)**:
    - `POST /api/auth/forgot-password` `{ usernameOrEmail }`: looks up the account by username or email; when the account exists, is active, and has an email address, it invalidates previous tokens, issues a 32-byte base64url token, stores only its SHA-256 hash with a 30-minute expiry, and emails a `/reset-password?token=...` link.

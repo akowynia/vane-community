@@ -30,9 +30,16 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import Loader from '../ui/Loader';
+import PasswordInput from '../ui/PasswordInput';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import LoginDialog from '../Auth/LoginDialog';
+
+const DEFAULT_SMTP_PORTS: Record<'none' | 'starttls' | 'tls', string> = {
+  starttls: '587',
+  tls: '465',
+  none: '25',
+};
 
 interface UserItem {
   id: string;
@@ -161,6 +168,7 @@ export const AccessControlDialog = ({
   const [smtpEncryption, setSmtpEncryption] = useState<
     'none' | 'starttls' | 'tls'
   >('starttls');
+  const [smtpAllowSelfSigned, setSmtpAllowSelfSigned] = useState(false);
   const [smtpUsername, setSmtpUsername] = useState('');
   const [smtpPassword, setSmtpPassword] = useState('');
   const [smtpFrom, setSmtpFrom] = useState('');
@@ -263,6 +271,7 @@ export const AccessControlDialog = ({
             setSmtpHost(smtpData.smtp.host || '');
             setSmtpPort(String(smtpData.smtp.port || 587));
             setSmtpEncryption(smtpData.smtp.encryption || 'starttls');
+            setSmtpAllowSelfSigned(Boolean(smtpData.smtp.allowSelfSigned));
             setSmtpUsername(smtpData.smtp.username || '');
             setSmtpFrom(smtpData.smtp.fromAddress || '');
             setSmtpHasPassword(Boolean(smtpData.smtp.hasPassword));
@@ -703,8 +712,26 @@ export const AccessControlDialog = ({
     }
   };
 
+  const handleSmtpEncryptionChange = (
+    nextEncryption: 'none' | 'starttls' | 'tls',
+  ) => {
+    setSmtpEncryption(nextEncryption);
+    const trimmedPort = smtpPort.trim();
+    if (
+      trimmedPort === '' ||
+      Object.values(DEFAULT_SMTP_PORTS).includes(trimmedPort)
+    ) {
+      setSmtpPort(DEFAULT_SMTP_PORTS[nextEncryption]);
+    }
+  };
+
   const handleSaveSmtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedPort = smtpPort.trim();
+    const portValue =
+      trimmedPort === ''
+        ? Number(DEFAULT_SMTP_PORTS[smtpEncryption])
+        : Number(trimmedPort);
     setSmtpSaving(true);
     try {
       const res = await fetch('/api/config/smtp', {
@@ -712,8 +739,9 @@ export const AccessControlDialog = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           host: smtpHost,
-          port: Number(smtpPort) || 587,
+          port: portValue,
           encryption: smtpEncryption,
+          allowSelfSigned: smtpAllowSelfSigned,
           username: smtpUsername,
           password: smtpPassword,
           fromAddress: smtpFrom,
@@ -1332,8 +1360,8 @@ export const AccessControlDialog = ({
                                 className="space-y-3 pt-2"
                               >
                                 <div className="flex items-center space-x-2">
-                                  <input
-                                    type="password"
+                                  <PasswordInput
+                                    wrapperClassName="flex-1"
                                     value={soloAdminPassword}
                                     onChange={(e) =>
                                       setSoloAdminPassword(e.target.value)
@@ -1342,7 +1370,7 @@ export const AccessControlDialog = ({
                                       t('accessControl.newAdminPassword') ||
                                       'New admin password (min. 8 chars)'
                                     }
-                                    className="flex-1 px-3 py-2 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                                    className="w-full px-3 py-2 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                                     required
                                     autoFocus
                                   />
@@ -1454,12 +1482,12 @@ export const AccessControlDialog = ({
                               <label className="text-xs text-stone-400">
                                 {t('accessControl.password') || 'Password'}
                               </label>
-                              <input
-                                type="password"
+                              <PasswordInput
+                                wrapperClassName="mt-1"
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 placeholder="••••••••"
-                                className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                                className="w-full px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                                 required
                               />
                             </div>
@@ -2775,7 +2803,7 @@ export const AccessControlDialog = ({
                               type="text"
                               value={smtpPort}
                               onChange={(e) => setSmtpPort(e.target.value)}
-                              placeholder="587"
+                              placeholder={DEFAULT_SMTP_PORTS[smtpEncryption]}
                               className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                             />
                           </div>
@@ -2787,7 +2815,7 @@ export const AccessControlDialog = ({
                             <select
                               value={smtpEncryption}
                               onChange={(e) =>
-                                setSmtpEncryption(
+                                handleSmtpEncryptionChange(
                                   e.target.value as 'none' | 'starttls' | 'tls',
                                 )
                               }
@@ -2820,15 +2848,42 @@ export const AccessControlDialog = ({
                             <label className="text-xs text-stone-400">
                               {t('accessControl.smtpPassword') || 'Password'}
                             </label>
-                            <input
-                              type="password"
+                            <PasswordInput
+                              wrapperClassName="mt-1"
                               value={smtpPassword}
                               onChange={(e) => setSmtpPassword(e.target.value)}
                               placeholder={smtpHasPassword ? '••••••••' : ''}
-                              className="w-full mt-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                              autoComplete="new-password"
+                              className="w-full px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#382d20] bg-light-primary dark:bg-[#0c0a08] text-xs text-stone-200 focus:outline-none focus:border-[#b8864d]"
                             />
                           </div>
                         </div>
+
+                        <label
+                          className={`flex items-start space-x-2.5 rounded-lg border border-light-200 dark:border-[#261f18] bg-light-primary/60 dark:bg-[#0c0a08]/60 px-3 py-2 cursor-pointer ${
+                            smtpEncryption === 'none' ? 'opacity-50' : ''
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={smtpAllowSelfSigned}
+                            onChange={(e) =>
+                              setSmtpAllowSelfSigned(e.target.checked)
+                            }
+                            disabled={smtpEncryption === 'none'}
+                            className="mt-0.5 rounded border-stone-600 text-[#b8864d] focus:ring-[#b8864d]"
+                          />
+                          <div>
+                            <span className="block text-xs font-medium text-black dark:text-stone-200">
+                              {t('accessControl.smtpAllowSelfSigned') ||
+                                'Allow self-signed TLS certificates'}
+                            </span>
+                            <span className="block text-[11px] text-stone-400">
+                              {t('accessControl.smtpAllowSelfSignedDesc') ||
+                                'Enable only for trusted local mail servers using self-signed certificates.'}
+                            </span>
+                          </div>
+                        </label>
 
                         <div>
                           <label className="text-xs text-stone-400">
@@ -2902,8 +2957,7 @@ export const AccessControlDialog = ({
                   {t('accessControl.adminPasswordPrompt') ||
                     'Enabling network exposure in Single-User mode requires setting an admin password.'}
                 </p>
-                <input
-                  type="password"
+                <PasswordInput
                   value={networkAdminPassword}
                   onChange={(e) => setNetworkAdminPassword(e.target.value)}
                   placeholder={
@@ -2956,8 +3010,7 @@ export const AccessControlDialog = ({
                     username: resetPasswordUser.username,
                   })}
                 </p>
-                <input
-                  type="password"
+                <PasswordInput
                   value={resetPasswordValue}
                   onChange={(e) => setResetPasswordValue(e.target.value)}
                   placeholder={
@@ -3039,8 +3092,7 @@ export const AccessControlDialog = ({
                   <label className="block text-xs text-stone-300 mb-1">
                     {t('accessControl.password') || 'Password'}
                   </label>
-                  <input
-                    type="password"
+                  <PasswordInput
                     value={setupAdminPassword}
                     onChange={(e) => setSetupAdminPassword(e.target.value)}
                     placeholder={
@@ -3056,8 +3108,7 @@ export const AccessControlDialog = ({
                   <label className="block text-xs text-stone-300 mb-1">
                     {t('accessControl.confirmPassword') || 'Confirm Password'}
                   </label>
-                  <input
-                    type="password"
+                  <PasswordInput
                     value={setupConfirmPassword}
                     onChange={(e) => setSetupConfirmPassword(e.target.value)}
                     placeholder={

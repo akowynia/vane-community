@@ -17,6 +17,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/lib/i18n';
 import { clearPersistedBatchSession } from '@/lib/batch-search/storage';
+import PasswordInput from '@/components/ui/PasswordInput';
 
 interface LoginDialogProps {
   isOpen: boolean;
@@ -408,13 +409,13 @@ export const LoginDialog = ({
                         <label className="text-xs text-stone-400">
                           {t('auth.currentPassword') || 'Current password'}
                         </label>
-                        <input
-                          type="password"
+                        <PasswordInput
+                          wrapperClassName="mt-1"
                           value={currentPassword}
                           onChange={(e) => setCurrentPassword(e.target.value)}
                           placeholder="••••••••"
                           autoComplete="current-password"
-                          className="w-full mt-1 px-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                          className="w-full px-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                           required
                           autoFocus
                         />
@@ -423,13 +424,13 @@ export const LoginDialog = ({
                         <label className="text-xs text-stone-400">
                           {t('auth.newPassword') || 'New password'}
                         </label>
-                        <input
-                          type="password"
+                        <PasswordInput
+                          wrapperClassName="mt-1"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           placeholder="••••••••"
                           autoComplete="new-password"
-                          className="w-full mt-1 px-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                          className="w-full px-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                           required
                         />
                       </div>
@@ -438,15 +439,15 @@ export const LoginDialog = ({
                           {t('auth.confirmNewPassword') ||
                             'Confirm new password'}
                         </label>
-                        <input
-                          type="password"
+                        <PasswordInput
+                          wrapperClassName="mt-1"
                           value={confirmNewPassword}
                           onChange={(e) =>
                             setConfirmNewPassword(e.target.value)
                           }
                           placeholder="••••••••"
                           autoComplete="new-password"
-                          className="w-full mt-1 px-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                          className="w-full px-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
                           required
                         />
                       </div>
@@ -560,23 +561,21 @@ export const LoginDialog = ({
                   <label className="text-xs text-stone-400">
                     {t('auth.apiKey') || 'API Key'}
                   </label>
-                  <div className="relative mt-1">
-                    <KeyRound
-                      size={14}
-                      className="absolute left-3 top-2.5 text-stone-500"
-                    />
-                    <input
-                      type="password"
-                      value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
-                      placeholder={
-                        t('auth.apiKeyPlaceholder') || 'Enter API key'
-                      }
-                      autoComplete="off"
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
-                      required
-                    />
-                  </div>
+                  <PasswordInput
+                    wrapperClassName="mt-1"
+                    leftIcon={
+                      <KeyRound
+                        size={14}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500"
+                      />
+                    }
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    placeholder={t('auth.apiKeyPlaceholder') || 'Enter API key'}
+                    autoComplete="off"
+                    className="w-full pl-9 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                    required
+                  />
                 </div>
               ) : (
                 <>
@@ -606,20 +605,20 @@ export const LoginDialog = ({
                     <label className="text-xs text-stone-400">
                       {t('auth.password')}
                     </label>
-                    <div className="relative mt-1">
-                      <Lock
-                        size={14}
-                        className="absolute left-3 top-2.5 text-stone-500"
-                      />
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
-                        required
-                      />
-                    </div>
+                    <PasswordInput
+                      wrapperClassName="mt-1"
+                      leftIcon={
+                        <Lock
+                          size={14}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500"
+                        />
+                      }
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full pl-9 py-2 rounded-xl border border-light-200 dark:border-[#382d20] bg-light-secondary dark:bg-[#0c0a08] text-xs text-black dark:text-stone-200 focus:outline-none focus:border-[#b8864d]"
+                      required
+                    />
                   </div>
                 </>
               )}

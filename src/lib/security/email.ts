@@ -19,6 +19,7 @@ export interface SmtpSettings {
   host?: string;
   port?: number;
   encryption?: 'none' | 'starttls' | 'tls';
+  allowSelfSigned?: boolean;
   username?: string;
   password?: string;
   fromAddress?: string;
@@ -48,6 +49,7 @@ function buildTransport() {
   const host = (smtp.host || '').trim();
   const port = Number(smtp.port) || 25;
   const encryption = smtp.encryption || 'starttls';
+  const allowSelfSigned = Boolean(smtp.allowSelfSigned);
 
   const hostCheck = validateSmtpHost(host);
   if (!hostCheck.valid) {
@@ -65,6 +67,11 @@ function buildTransport() {
     port,
     secure: encryption === 'tls',
     requireTLS: encryption === 'starttls',
+    ignoreTLS: encryption === 'none',
+    tls:
+      encryption !== 'none' && allowSelfSigned
+        ? { rejectUnauthorized: false }
+        : undefined,
     auth: username && password ? { user: username, pass: password } : undefined,
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,

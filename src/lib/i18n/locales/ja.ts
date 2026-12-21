@@ -638,6 +638,9 @@ export const ja: Translations = {
     smtpSaveSuccess: 'SMTP 設定を保存しました。',
     smtpTestSent: 'テストメールを送信しました。',
     smtpTestFailed: 'テストメールを送信できませんでした。',
+    smtpAllowSelfSigned: '自己署名 TLS 証明書を許可',
+    smtpAllowSelfSignedDesc:
+      '自己署名証明書を使用する信頼できるローカルメールサーバーにのみ有効にしてください。',
     usernameLengthError: 'ユーザー名は3〜32文字である必要があります。',
     usernameInvalidCharsError:
       'ユーザー名には小文字、数字、および「_」「-」のみ使用できます。',
@@ -804,6 +807,8 @@ export const ja: Translations = {
     emailSaveSuccess: 'メールアドレスを保存しました。',
     emailSaveFailed: 'メールアドレスを保存できませんでした。',
     emailInvalid: '有効なメールアドレスを入力してください。',
+    showPassword: 'パスワードを表示',
+    hidePassword: 'パスワードを隠す',
     login: 'ログイン',
     logout: 'ログアウト',
     username: 'ユーザー名',

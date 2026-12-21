@@ -644,6 +644,9 @@ export const ru: Translations = {
     smtpSaveSuccess: 'Настройки SMTP сохранены.',
     smtpTestSent: 'Тестовое письмо отправлено.',
     smtpTestFailed: 'Не удалось отправить тестовое письмо.',
+    smtpAllowSelfSigned: 'Разрешить самоподписанные TLS-сертификаты',
+    smtpAllowSelfSignedDesc:
+      'Включайте только для доверенных локальных почтовых серверов с самоподписанными сертификатами.',
     usernameLengthError:
       'Имя пользователя должно содержать от 3 до 32 символов.',
     usernameInvalidCharsError:
@@ -815,6 +818,8 @@ export const ru: Translations = {
     emailSaveSuccess: 'Адрес электронной почты сохранён.',
     emailSaveFailed: 'Не удалось сохранить адрес электронной почты.',
     emailInvalid: 'Введите корректный адрес электронной почты.',
+    showPassword: 'Показать пароль',
+    hidePassword: 'Скрыть пароль',
     login: 'Войти',
     logout: 'Выйти',
     username: 'Имя пользователя',

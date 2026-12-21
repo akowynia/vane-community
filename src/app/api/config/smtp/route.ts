@@ -12,6 +12,7 @@ const SmtpSettingsSchema = z.object({
   host: z.string().max(255).default(''),
   port: z.coerce.number().int().min(1).max(65535).default(587),
   encryption: z.enum(['none', 'starttls', 'tls']).default('starttls'),
+  allowSelfSigned: z.boolean().optional().default(false),
   username: z.string().max(255).default(''),
   password: z.string().max(512).optional(),
   fromAddress: z.string().max(255).default(''),
@@ -34,6 +35,7 @@ export const GET = async (req: NextRequest) => {
           host: smtp.host || '',
           port: smtp.port || 587,
           encryption: smtp.encryption || 'starttls',
+          allowSelfSigned: Boolean(smtp.allowSelfSigned),
           username: smtp.username || '',
           fromAddress: smtp.fromAddress || '',
           hasPassword: Boolean(smtp.password),
@@ -67,8 +69,15 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    const { host, port, encryption, username, password, fromAddress } =
-      parsed.data;
+    const {
+      host,
+      port,
+      encryption,
+      allowSelfSigned,
+      username,
+      password,
+      fromAddress,
+    } = parsed.data;
 
     const trimmedHost = host.trim();
     const trimmedFrom = fromAddress.trim();
@@ -107,6 +116,7 @@ export const POST = async (req: NextRequest) => {
       host: trimmedHost,
       port,
       encryption,
+      allowSelfSigned,
       username,
       password: password || '',
       fromAddress: trimmedFrom,

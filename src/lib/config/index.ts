@@ -1413,6 +1413,7 @@ class ConfigManager {
     host: string;
     port: number;
     encryption: 'none' | 'starttls' | 'tls';
+    allowSelfSigned?: boolean;
     username: string;
     password?: string;
     fromAddress: string;
@@ -1428,6 +1429,7 @@ class ConfigManager {
     target.host = smtp.host.trim();
     target.port = smtp.port;
     target.encryption = smtp.encryption;
+    target.allowSelfSigned = Boolean(smtp.allowSelfSigned);
     target.username = (smtp.username || '').trim();
     target.fromAddress = (smtp.fromAddress || '').trim();
 
