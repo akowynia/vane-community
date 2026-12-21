@@ -3,6 +3,7 @@ export type ThemeCategory = 'modern' | 'retro';
 export type ThemeId =
   | 'dark'
   | 'light'
+  | 'slate-minimal'
   | 'cyberpunk'
   | 'nord'
   | 'retro-terminal'
@@ -58,6 +59,22 @@ export const THEMES: ThemeMetadata[] = [
       borderColor: '#d0d7de',
       accentColor: '#b8864d',
       textColor: '#0f172a',
+    },
+  },
+  {
+    id: 'slate-minimal',
+    nameKey: 'settings.themeSlateMinimal',
+    descKey: 'settings.themeSlateMinimalDesc',
+    category: 'modern',
+    isDark: true,
+    colors: {
+      primaryBg: '#0f1115',
+      secondaryBg: '#161920',
+      surfaceBg: '#1e232d',
+      borderColor: '#2a303c',
+      accentColor: '#6b8cae',
+      secondaryAccentColor: '#94a3b8',
+      textColor: '#e5e7eb',
     },
   },
   {

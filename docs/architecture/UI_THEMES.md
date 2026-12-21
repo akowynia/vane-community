@@ -12,15 +12,16 @@ The theme system provides a curated catalog of visual themes categorized into tw
 
 1. **Obsidian Dark (Default)**: Deep obsidian dark foundation paired with warm refined bronze and amber highlights. Designed for prolonged analytical sessions.
 2. **Minimal Light**: Clean, high-contrast crisp white and slate layout with tailored neutral gray contours.
-3. **Cyberpunk Neon**: High-tech neo-futuristic palette featuring deep midnight navy, electrifying neon cyan, and vivid magenta accents with subtle glowing contours.
-4. **Nordic Frost**: Serene Scandinavian aesthetic inspired by arctic glaciers, cool slate blues, and muted frost tones for maximum eye comfort.
+3. **Slate Minimal**: Matte charcoal-slate aesthetic with restrained steel-blue accents, zero neon glow, and toned-down background graphics for distraction-free professional workflows.
+4. **Cyberpunk Neon**: High-tech neo-futuristic palette featuring deep midnight navy, electrifying neon cyan, and vivid magenta accents with subtle glowing contours.
+5. **Nordic Frost**: Serene Scandinavian aesthetic inspired by arctic glaciers, cool slate blues, and muted frost tones for maximum eye comfort.
 
 ### Retro Themes
 
-5. **Retro CRT Terminal**: Authentic 1980s mainframe experience with monochrome green phosphor typography, deep phosphor CRT tube black, and simulated scanline raster overlays.
-6. **80s Synthwave**: Vibrant outrun arcade aesthetic with deep violet neon backgrounds, hot magenta borders, and sunset gold accents.
-7. **Vintage Paper**: Warm, tactile typewriter and aged parchment atmosphere with sepia leather tones and gentle cream surfaces.
-8. **Matrix Digital Rain**: Iconic cyber sci-fi aesthetic inspired by flowing green code rain over deep cybernetic matrices.
+6. **Retro CRT Terminal**: Authentic 1980s mainframe experience with monochrome green phosphor typography, deep phosphor CRT tube black, and simulated scanline raster overlays.
+7. **80s Synthwave**: Vibrant outrun arcade aesthetic with deep violet neon backgrounds, hot magenta borders, and sunset gold accents.
+8. **Vintage Paper**: Warm, tactile typewriter and aged parchment atmosphere with sepia leather tones and gentle cream surfaces.
+9. **Matrix Digital Rain**: Iconic cyber sci-fi aesthetic inspired by flowing green code rain over deep cybernetic matrices.
 
 ---
 
@@ -39,7 +40,7 @@ Themes do not rely on duplicate class compilation. Instead, the design tokens ar
 The client theme provider automatically coordinates two critical state elements:
 
 - Sets the `data-theme` attribute on the root document element for theme-specific CSS variables and decorative effects.
-- Dynamically manages the `.dark` and `.light` classes on the root element. Dark-based themes (Obsidian Dark, Cyberpunk, Nordic Frost, Retro Terminal, Synthwave, Matrix) ensure the dark mode selector remains active, maintaining complete visual consistency for all existing utilities. Light-based themes (Minimal Light, Vintage Paper) ensure the light mode palette is active.
+- Dynamically manages the `.dark` and `.light` classes on the root element. Dark-based themes (Obsidian Dark, Slate Minimal, Cyberpunk, Nordic Frost, Retro Terminal, Synthwave, Matrix) ensure the dark mode selector remains active, maintaining complete visual consistency for all existing utilities. Light-based themes (Minimal Light, Vintage Paper) ensure the light mode palette is active.
 
 ### Syntax Highlighting & Visual Diagram Harmony
 

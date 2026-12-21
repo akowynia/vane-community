@@ -8,6 +8,7 @@ interface VaneLogoProps {
 const VaneLogo: React.FC<VaneLogoProps> = ({ className = '', size = 26 }) => {
   return (
     <svg
+      data-vane-logo="true"
       width={size}
       height={size}
       viewBox="0 0 32 32"

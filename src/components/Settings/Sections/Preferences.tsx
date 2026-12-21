@@ -1,5 +1,6 @@
 import { UIConfigField } from '@/lib/config/types';
 import SettingsField from '../SettingsField';
+import HomeWidgetsConfigurator from '@/components/HomeWidgets/HomeWidgetsConfigurator';
 
 const Preferences = ({
   fields,
@@ -24,6 +25,7 @@ const Preferences = ({
             dataAdd="preferences"
           />
         ))}
+      <HomeWidgetsConfigurator />
     </div>
   );
 };

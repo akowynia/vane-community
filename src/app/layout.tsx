@@ -129,7 +129,9 @@ export default async function RootLayout({
             __html: `
               (function() {
                 try {
-                  var t = localStorage.getItem('theme') || 'dark';
+                  var allowed = ['dark', 'light', 'slate-minimal', 'cyberpunk', 'nord', 'retro-terminal', 'synthwave', 'vintage-paper', 'matrix'];
+                  var rawTheme = localStorage.getItem('theme') || 'dark';
+                  var t = allowed.indexOf(rawTheme) !== -1 ? rawTheme : 'dark';
                   var isLight = t === 'light' || t === 'vintage-paper';
                   var el = document.documentElement;
                   if (isLight) {

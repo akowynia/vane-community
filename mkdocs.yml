@@ -102,6 +102,7 @@ nav:
           - Chat Artifacts & Document Workspace: architecture/CHAT_ARTIFACTS.md
           - PDF Export Customization: architecture/PDF_EXPORT_CUSTOMIZATION.md
           - UI Themes: architecture/UI_THEMES.md
+          - Home Screen Widgets: architecture/HOME_WIDGETS.md
           - Localization System: architecture/LOCALIZATION.md
           - Beta Options: architecture/BETA_OPTIONS.md
       - Security & DevOps:

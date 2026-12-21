@@ -21,7 +21,6 @@ const providerConfigFields: UIConfigField[] = [
     description: 'The base URL for Lemonade AMD AI Server',
     required: true,
     placeholder: 'http://localhost:13305/v1',
-    default: 'http://localhost:13305/v1',
     env: 'LEMONADE_BASE_URL',
     scope: 'server',
   },

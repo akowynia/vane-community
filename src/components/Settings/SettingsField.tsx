@@ -20,6 +20,7 @@ import {
 import { Switch } from '@headlessui/react';
 import { useTranslation } from '@/lib/i18n';
 import { THEMES, ThemeCategory, ThemeId } from '@/lib/theme';
+import { setLegacyWidgetVisibility } from '@/lib/widgets/homeWidgets';
 
 const fieldTitleKeys: Record<string, string> = {
   theme: 'settings.theme',
@@ -60,6 +61,7 @@ const fieldDescKeys: Record<string, string> = {
 const optionLabelKeys: Record<string, string> = {
   light: 'settings.themeLight',
   dark: 'settings.themeDark',
+  'slate-minimal': 'settings.themeSlateMinimal',
   cyberpunk: 'settings.themeCyberpunk',
   nord: 'settings.themeNord',
   'retro-terminal': 'settings.themeRetroTerminal',
@@ -1050,7 +1052,13 @@ const SettingsSwitch = ({
     try {
       if (field.scope === 'client') {
         localStorage.setItem(field.key, String(newValue));
-        emitClientConfigChanged();
+        if (field.key === 'showWeatherWidget') {
+          setLegacyWidgetVisibility('weather', newValue);
+        } else if (field.key === 'showNewsWidget') {
+          setLegacyWidgetVisibility('news', newValue);
+        } else {
+          emitClientConfigChanged();
+        }
       } else {
         const res = await fetch('/api/config', {
           method: 'POST',
@@ -1125,6 +1133,20 @@ const SettingsField = ({
   useEffect(() => {
     setVal(value);
   }, [value]);
+
+  useEffect(() => {
+    if (field.scope !== 'client' || typeof window === 'undefined') return;
+    const syncClientField = () => {
+      const stored = localStorage.getItem(field.key);
+      if (stored !== null) {
+        setVal(stored);
+      }
+    };
+    window.addEventListener('client-config-changed', syncClientField);
+    return () => {
+      window.removeEventListener('client-config-changed', syncClientField);
+    };
+  }, [field.key, field.scope]);
 
   switch (field.type) {
     case 'select':

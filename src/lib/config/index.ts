@@ -12,6 +12,7 @@ import {
 } from '../security/ssrf';
 import vault from '../security/vault';
 import { hashPassword } from '../security/password';
+import { ALL_THEME_IDS } from '../theme';
 
 export const MASKED_SECRET = '••••••••';
 
@@ -178,6 +179,10 @@ class ConfigManager {
           {
             name: 'Light (Minimal)',
             value: 'light',
+          },
+          {
+            name: 'Slate Minimal (Professional)',
+            value: 'slate-minimal',
           },
           {
             name: 'Cyberpunk (Neon)',
@@ -964,16 +969,7 @@ class ConfigManager {
 
     // Strict type and value validation per config key
     if (key === 'preferences.theme') {
-      const allowedThemes = new Set([
-        'dark',
-        'light',
-        'cyberpunk',
-        'nord',
-        'retro-terminal',
-        'synthwave',
-        'vintage-paper',
-        'matrix',
-      ]);
+      const allowedThemes = new Set<string>(ALL_THEME_IDS);
       if (!allowedThemes.has(val)) {
         throw new Error(
           `Theme must be one of: ${Array.from(allowedThemes).join(', ')}.`,

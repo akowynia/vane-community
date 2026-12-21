@@ -38,12 +38,24 @@ const EmptyChatMessageInput = () => {
       }
     };
 
+    const handlePrefillQuery = (e: Event) => {
+      const customEvent = e as CustomEvent<{ text?: string }>;
+      if (typeof customEvent.detail?.text === 'string') {
+        setMessage(customEvent.detail.text);
+        setTimeout(() => {
+          inputRef.current?.focus();
+        }, 0);
+      }
+    };
+
     document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('vane-prefill-query', handlePrefillQuery);
 
     inputRef.current?.focus();
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('vane-prefill-query', handlePrefillQuery);
     };
   }, []);
 

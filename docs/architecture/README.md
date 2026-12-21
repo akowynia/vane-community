@@ -62,6 +62,7 @@ For a high level flow, see [WORKING.md](WORKING.md). For deeper implementation d
 - [MCP Dedicated Docker Container](MCP_DOCKER_IMAGE.md)
 - [Presenton MCP Integration & Research-to-Presentation](PRESENTON_MCP_RESEARCH_PRESENTATIONS.md)
 - [Multi-Theme Architecture (Modern & Retro Themes)](UI_THEMES.md)
+- [Home Screen Widgets & Customization](HOME_WIDGETS.md)
 - [PDF Export Styles & Branding Customization](PDF_EXPORT_CUSTOMIZATION.md)
 - [Model Reasoning & Thinking Process Isolation](MODEL_REASONING_AND_THINKING_ISOLATION.md)
 - [Bulk & Selective Deletion Mode](BULK_DELETE_MODE.md)

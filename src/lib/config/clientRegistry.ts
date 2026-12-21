@@ -20,6 +20,12 @@ export const getShowWeatherWidget = () =>
 export const getShowNewsWidget = () =>
   getClientConfig('showNewsWidget', 'true') === 'true';
 
+export {
+  loadHomeWidgetsConfig,
+  saveHomeWidgetsConfig,
+  setLegacyWidgetVisibility,
+} from '@/lib/widgets/homeWidgets';
+
 export const getEnablePresentations = () =>
   getClientConfig('enablePresentations', 'true') === 'true';
 

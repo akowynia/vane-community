@@ -1,6 +1,180 @@
 import { NextRequest } from 'next/server';
+import { z } from 'zod';
 import configManager from '@/lib/config';
 import { resolveRequestUser } from '@/lib/security/rbac';
+
+const weatherPostSchema = z.object({
+  lat: z.number().finite().min(-90).max(90),
+  lng: z.number().finite().min(-180).max(180),
+  measureUnit: z.enum(['Imperial', 'Metric']).default('Metric'),
+});
+
+const geocodeQuerySchema = z.string().trim().min(2).max(100);
+
+function mapWeatherCode(code: number, isDay: boolean) {
+  const dayOrNight = isDay ? 'day' : 'night';
+  switch (code) {
+    case 0:
+      return { icon: `clear-${dayOrNight}`, condition: 'Clear' };
+    case 1:
+      return { icon: `cloudy-1-${dayOrNight}`, condition: 'Mainly Clear' };
+    case 2:
+      return { icon: `cloudy-1-${dayOrNight}`, condition: 'Partly Cloudy' };
+    case 3:
+      return { icon: `cloudy-1-${dayOrNight}`, condition: 'Cloudy' };
+    case 45:
+    case 48:
+      return { icon: `fog-${dayOrNight}`, condition: 'Fog' };
+    case 51:
+      return { icon: `rainy-1-${dayOrNight}`, condition: 'Light Drizzle' };
+    case 53:
+      return { icon: `rainy-1-${dayOrNight}`, condition: 'Moderate Drizzle' };
+    case 55:
+      return { icon: `rainy-1-${dayOrNight}`, condition: 'Dense Drizzle' };
+    case 56:
+      return {
+        icon: `frost-${dayOrNight}`,
+        condition: 'Light Freezing Drizzle',
+      };
+    case 57:
+      return {
+        icon: `frost-${dayOrNight}`,
+        condition: 'Dense Freezing Drizzle',
+      };
+    case 61:
+      return { icon: `rainy-2-${dayOrNight}`, condition: 'Slight Rain' };
+    case 63:
+      return { icon: `rainy-2-${dayOrNight}`, condition: 'Moderate Rain' };
+    case 65:
+      return { icon: `rainy-2-${dayOrNight}`, condition: 'Heavy Rain' };
+    case 66:
+      return { icon: 'rain-and-sleet-mix', condition: 'Light Freezing Rain' };
+    case 67:
+      return { icon: 'rain-and-sleet-mix', condition: 'Heavy Freezing Rain' };
+    case 71:
+      return { icon: `snowy-2-${dayOrNight}`, condition: 'Slight Snow Fall' };
+    case 73:
+      return { icon: `snowy-2-${dayOrNight}`, condition: 'Moderate Snow Fall' };
+    case 75:
+      return { icon: `snowy-2-${dayOrNight}`, condition: 'Heavy Snow Fall' };
+    case 77:
+      return { icon: `snowy-1-${dayOrNight}`, condition: 'Snow' };
+    case 80:
+      return {
+        icon: `rainy-3-${dayOrNight}`,
+        condition: 'Slight Rain Showers',
+      };
+    case 81:
+      return {
+        icon: `rainy-3-${dayOrNight}`,
+        condition: 'Moderate Rain Showers',
+      };
+    case 82:
+      return { icon: `rainy-3-${dayOrNight}`, condition: 'Heavy Rain Showers' };
+    case 85:
+      return {
+        icon: `snowy-3-${dayOrNight}`,
+        condition: 'Slight Snow Showers',
+      };
+    case 86:
+      return {
+        icon: `snowy-3-${dayOrNight}`,
+        condition: 'Moderate Snow Showers',
+      };
+    case 87:
+      return { icon: `snowy-3-${dayOrNight}`, condition: 'Heavy Snow Showers' };
+    case 95:
+      return {
+        icon: `scattered-thunderstorms-${dayOrNight}`,
+        condition: 'Thunderstorm',
+      };
+    case 96:
+      return {
+        icon: 'severe-thunderstorm',
+        condition: 'Thunderstorm with Slight Hail',
+      };
+    case 99:
+      return {
+        icon: 'severe-thunderstorm',
+        condition: 'Thunderstorm with Heavy Hail',
+      };
+    default:
+      return { icon: `clear-${dayOrNight}`, condition: 'Clear' };
+  }
+}
+
+export const GET = async (req: Request) => {
+  try {
+    const user = await resolveRequestUser(req as NextRequest);
+    const instanceMode = configManager.getConfig('instanceMode', 'single');
+    if (instanceMode === 'multi' && !user) {
+      return Response.json(
+        { results: [], message: 'Authentication required.' },
+        { status: 401 },
+      );
+    }
+
+    const url = new URL(req.url);
+    const parsedQuery = geocodeQuerySchema.safeParse(
+      url.searchParams.get('q') || '',
+    );
+    if (!parsedQuery.success) {
+      return Response.json(
+        { results: [], message: 'Query must be between 2 and 100 characters.' },
+        { status: 400 },
+      );
+    }
+
+    const geocodeUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(parsedQuery.data)}&count=5&format=json`;
+    const res = await fetch(geocodeUrl, {
+      method: 'GET',
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!res.ok) {
+      return Response.json(
+        { results: [], message: 'Failed to search locations.' },
+        { status: 502 },
+      );
+    }
+
+    let data: any;
+    try {
+      data = await res.json();
+    } catch {
+      return Response.json(
+        { results: [], message: 'Invalid location service response.' },
+        { status: 502 },
+      );
+    }
+
+    const results = Array.isArray(data?.results)
+      ? data.results
+          .filter(
+            (r: any) =>
+              typeof r?.name === 'string' &&
+              typeof r?.latitude === 'number' &&
+              typeof r?.longitude === 'number',
+          )
+          .slice(0, 5)
+          .map((r: any) => ({
+            name: String(r.name),
+            admin1: typeof r.admin1 === 'string' ? r.admin1 : '',
+            country: typeof r.country === 'string' ? r.country : '',
+            latitude: r.latitude,
+            longitude: r.longitude,
+          }))
+      : [];
+
+    return Response.json({ results }, { status: 200 });
+  } catch (err) {
+    console.error('Error searching weather locations:', err);
+    return Response.json(
+      { results: [], message: 'Failed to search locations.' },
+      { status: 500 },
+    );
+  }
+};
 
 export const POST = async (req: Request) => {
   try {
@@ -13,31 +187,45 @@ export const POST = async (req: Request) => {
       );
     }
 
-    const body: {
-      lat: number;
-      lng: number;
-      measureUnit: 'Imperial' | 'Metric';
-    } = await req.json();
+    const rawBody = await req.json().catch(() => null);
+    const parsedBody = weatherPostSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return Response.json({ message: 'Invalid request.' }, { status: 400 });
+    }
 
-    if (typeof body.lat !== 'number' || typeof body.lng !== 'number') {
+    const { lat, lng, measureUnit } = parsedBody.data;
+    const isMetric = measureUnit === 'Metric';
+
+    const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(String(lat))}&longitude=${encodeURIComponent(String(lng))}&current=weather_code,temperature_2m,apparent_temperature,is_day,relative_humidity_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto${
+      isMetric ? '' : '&temperature_unit=fahrenheit'
+    }${isMetric ? '' : '&wind_speed_unit=mph'}`;
+
+    const res = await fetch(forecastUrl, {
+      method: 'GET',
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!res.ok) {
       return Response.json(
-        {
-          message: 'Invalid request.',
-        },
-        { status: 400 },
+        { message: 'Weather provider unavailable.' },
+        { status: 502 },
       );
     }
 
-    const res = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${body.lat}&longitude=${body.lng}&current=weather_code,temperature_2m,is_day,relative_humidity_2m,wind_speed_10m&timezone=auto${
-        body.measureUnit === 'Metric' ? '' : '&temperature_unit=fahrenheit'
-      }${body.measureUnit === 'Metric' ? '' : '&wind_speed_unit=mph'}`,
-    );
+    let data: any;
+    try {
+      data = await res.json();
+    } catch {
+      return Response.json(
+        { message: 'Invalid weather service response.' },
+        { status: 502 },
+      );
+    }
 
-    const data = await res.json();
-
-    if (data.error) {
-      console.error(`Error fetching weather data: ${data.reason}`);
+    if (!data || data.error || !data.current) {
+      console.error(
+        `Error fetching weather data: ${data?.reason || 'unknown'}`,
+      );
       return Response.json(
         {
           message: 'An error has occurred.',
@@ -46,163 +234,43 @@ export const POST = async (req: Request) => {
       );
     }
 
-    const weather: {
-      temperature: number;
-      condition: string;
-      humidity: number;
-      windSpeed: number;
-      icon: string;
-      temperatureUnit: 'C' | 'F';
-      windSpeedUnit: 'm/s' | 'mph';
-    } = {
+    const mappedCurrent = mapWeatherCode(
+      Number(data.current.weather_code),
+      data.current.is_day === 1,
+    );
+
+    const dailyForecast = Array.isArray(data.daily?.time)
+      ? data.daily.time.slice(0, 3).map((date: string, index: number) => {
+          const code = Number(data.daily.weather_code?.[index] ?? 0);
+          const mapped = mapWeatherCode(code, true);
+          return {
+            date,
+            icon: mapped.icon,
+            condition: mapped.condition,
+            tempMax: Math.round(
+              Number(data.daily.temperature_2m_max?.[index] ?? 0),
+            ),
+            tempMin: Math.round(
+              Number(data.daily.temperature_2m_min?.[index] ?? 0),
+            ),
+          };
+        })
+      : [];
+
+    const weather = {
       temperature: data.current.temperature_2m,
-      condition: '',
+      apparentTemperature:
+        typeof data.current.apparent_temperature === 'number'
+          ? data.current.apparent_temperature
+          : data.current.temperature_2m,
+      condition: mappedCurrent.condition,
       humidity: data.current.relative_humidity_2m,
       windSpeed: data.current.wind_speed_10m,
-      icon: '',
-      temperatureUnit: body.measureUnit === 'Metric' ? 'C' : 'F',
-      windSpeedUnit: body.measureUnit === 'Metric' ? 'm/s' : 'mph',
+      icon: mappedCurrent.icon,
+      temperatureUnit: isMetric ? ('C' as const) : ('F' as const),
+      windSpeedUnit: isMetric ? ('m/s' as const) : ('mph' as const),
+      daily: dailyForecast,
     };
-
-    const code = data.current.weather_code;
-    const isDay = data.current.is_day === 1;
-    const dayOrNight = isDay ? 'day' : 'night';
-
-    switch (code) {
-      case 0:
-        weather.icon = `clear-${dayOrNight}`;
-        weather.condition = 'Clear';
-        break;
-
-      case 1:
-        weather.icon = `cloudy-1-${dayOrNight}`;
-        weather.condition = 'Mainly Clear';
-        break;
-      case 2:
-        weather.icon = `cloudy-1-${dayOrNight}`;
-        weather.condition = 'Partly Cloudy';
-        break;
-      case 3:
-        weather.icon = `cloudy-1-${dayOrNight}`;
-        weather.condition = 'Cloudy';
-        break;
-
-      case 45:
-        weather.icon = `fog-${dayOrNight}`;
-        weather.condition = 'Fog';
-        break;
-      case 48:
-        weather.icon = `fog-${dayOrNight}`;
-        weather.condition = 'Fog';
-        break;
-
-      case 51:
-        weather.icon = `rainy-1-${dayOrNight}`;
-        weather.condition = 'Light Drizzle';
-        break;
-      case 53:
-        weather.icon = `rainy-1-${dayOrNight}`;
-        weather.condition = 'Moderate Drizzle';
-        break;
-      case 55:
-        weather.icon = `rainy-1-${dayOrNight}`;
-        weather.condition = 'Dense Drizzle';
-        break;
-
-      case 56:
-        weather.icon = `frost-${dayOrNight}`;
-        weather.condition = 'Light Freezing Drizzle';
-        break;
-      case 57:
-        weather.icon = `frost-${dayOrNight}`;
-        weather.condition = 'Dense Freezing Drizzle';
-        break;
-
-      case 61:
-        weather.icon = `rainy-2-${dayOrNight}`;
-        weather.condition = 'Slight Rain';
-        break;
-      case 63:
-        weather.icon = `rainy-2-${dayOrNight}`;
-        weather.condition = 'Moderate Rain';
-        break;
-      case 65:
-        weather.condition = 'Heavy Rain';
-        weather.icon = `rainy-2-${dayOrNight}`;
-        break;
-
-      case 66:
-        weather.icon = 'rain-and-sleet-mix';
-        weather.condition = 'Light Freezing Rain';
-        break;
-      case 67:
-        weather.condition = 'Heavy Freezing Rain';
-        weather.icon = 'rain-and-sleet-mix';
-        break;
-
-      case 71:
-        weather.icon = `snowy-2-${dayOrNight}`;
-        weather.condition = 'Slight Snow Fall';
-        break;
-      case 73:
-        weather.icon = `snowy-2-${dayOrNight}`;
-        weather.condition = 'Moderate Snow Fall';
-        break;
-      case 75:
-        weather.condition = 'Heavy Snow Fall';
-        weather.icon = `snowy-2-${dayOrNight}`;
-        break;
-
-      case 77:
-        weather.condition = 'Snow';
-        weather.icon = `snowy-1-${dayOrNight}`;
-        break;
-
-      case 80:
-        weather.icon = `rainy-3-${dayOrNight}`;
-        weather.condition = 'Slight Rain Showers';
-        break;
-      case 81:
-        weather.icon = `rainy-3-${dayOrNight}`;
-        weather.condition = 'Moderate Rain Showers';
-        break;
-      case 82:
-        weather.condition = 'Heavy Rain Showers';
-        weather.icon = `rainy-3-${dayOrNight}`;
-        break;
-
-      case 85:
-        weather.icon = `snowy-3-${dayOrNight}`;
-        weather.condition = 'Slight Snow Showers';
-        break;
-      case 86:
-        weather.icon = `snowy-3-${dayOrNight}`;
-        weather.condition = 'Moderate Snow Showers';
-        break;
-      case 87:
-        weather.condition = 'Heavy Snow Showers';
-        weather.icon = `snowy-3-${dayOrNight}`;
-        break;
-
-      case 95:
-        weather.condition = 'Thunderstorm';
-        weather.icon = `scattered-thunderstorms-${dayOrNight}`;
-        break;
-
-      case 96:
-        weather.icon = 'severe-thunderstorm';
-        weather.condition = 'Thunderstorm with Slight Hail';
-        break;
-      case 99:
-        weather.condition = 'Thunderstorm with Heavy Hail';
-        weather.icon = 'severe-thunderstorm';
-        break;
-
-      default:
-        weather.icon = `clear-${dayOrNight}`;
-        weather.condition = 'Clear';
-        break;
-    }
 
     return Response.json(weather);
   } catch (err) {

@@ -55,6 +55,32 @@ html[data-theme='dark'] {
   --color-scrollbar-hover: 61 52 42;
 }
 
+/* Slate Minimal Theme (Professional, matte charcoal & muted steel-slate) */
+html.dark.slate-minimal,
+html.slate-minimal,
+html[data-theme='slate-minimal'],
+:root[data-theme='slate-minimal'] {
+  --color-dark-50: 15 17 21;
+  --color-dark-100: 22 25 32;
+  --color-dark-200: 30 35 45;
+  --color-dark-300: 42 48 60;
+
+  --color-bronze-50: 241 245 249;
+  --color-bronze-100: 226 232 240;
+  --color-bronze-200: 203 213 225;
+  --color-bronze-300: 148 163 184;
+  --color-bronze-400: 120 144 172;
+  --color-bronze-500: 107 140 174;
+  --color-bronze-600: 82 114 148;
+  --color-bronze-700: 64 90 118;
+  --color-bronze-800: 45 64 84;
+  --color-bronze-900: 30 42 56;
+
+  --color-accent-primary: 107 140 174;
+  --color-scrollbar-thumb: 38 44 56;
+  --color-scrollbar-hover: 55 63 79;
+}
+
 /* Cyberpunk Neon Theme */
 html.dark.cyberpunk,
 html.cyberpunk,
@@ -330,6 +356,36 @@ html[data-theme='matrix'] .border-bronze-500 {
 }
 
 /* Compatibility theme overrides for hardcoded container backgrounds */
+html.slate-minimal [class*='bg-[#090807]'],
+html.slate-minimal [class*='bg-[#0f0d0a]'],
+html.slate-minimal [class*='bg-[#0c0a08]'] {
+  background-color: rgb(var(--color-dark-50)) !important;
+}
+
+html.slate-minimal [class*='bg-[#181513]'],
+html.slate-minimal [class*='bg-[#1b1713]'],
+html.slate-minimal [class*='bg-[#181411]'],
+html.slate-minimal [class*='bg-[#161412]'],
+html.slate-minimal [class*='bg-[#1b1612]'],
+html.slate-minimal [class*='bg-[#161310]'],
+html.slate-minimal [class*='bg-[#15110d]'],
+html.slate-minimal [class*='bg-[#18130f]'],
+html.slate-minimal [class*='bg-[#1a1511]'] {
+  background-color: rgb(var(--color-dark-100)) !important;
+}
+
+html.slate-minimal [class*='bg-[#221c15]'],
+html.slate-minimal [class*='bg-[#25201a]'],
+html.slate-minimal [class*='bg-[#282017]'],
+html.slate-minimal [class*='bg-[#1e1711]'],
+html.slate-minimal [class*='bg-[#201b16]'] {
+  background-color: rgb(var(--color-dark-200)) !important;
+}
+
+html.slate-minimal [class*='hover:bg-[#161310]']:hover {
+  background-color: rgb(var(--color-dark-200) / 0.7) !important;
+}
+
 html.cyberpunk [class*='bg-[#090807]'],
 html.cyberpunk [class*='bg-[#181513]'],
 html.cyberpunk [class*='bg-[#1b1713]'],
@@ -361,6 +417,24 @@ html.vintage-paper [class*='bg-[#181411]'] {
 }
 
 /* Theme overrides for hardcoded borders */
+html.slate-minimal [class*='border-[#221c16]'],
+html.slate-minimal [class*='border-[#2e2720]'],
+html.slate-minimal [class*='border-[#2d251d]'],
+html.slate-minimal [class*='border-[#28221b]'],
+html.slate-minimal [class*='border-[#2a221b]'],
+html.slate-minimal [class*='border-[#3d342a]'],
+html.slate-minimal [class*='border-[#382d20]'],
+html.slate-minimal [class*='border-[#1e1914]'],
+html.slate-minimal [class*='border-[#261f18]'],
+html.slate-minimal [class*='border-[#2f251c]'],
+html.slate-minimal [class*='border-[#28211a]'] {
+  border-color: rgb(var(--color-dark-300)) !important;
+}
+
+html.slate-minimal [class*='hover:border-[#3d342a]']:hover {
+  border-color: rgb(71 85 105) !important;
+}
+
 html.cyberpunk [class*='border-[#221c16]'],
 html.cyberpunk [class*='border-[#2e2720]'],
 html.cyberpunk [class*='border-[#2d251d]'],
@@ -386,6 +460,8 @@ html.vintage-paper [class*='border-[#2d251d]'] {
 }
 
 /* Theme accent text color overrides */
+html.slate-minimal [class~='text-[#b8864d]'],
+html.slate-minimal [class~='dark:text-[#b8864d]'],
 html.cyberpunk [class*='text-[#b8864d]'],
 html.nord [class*='text-[#b8864d]'],
 html.retro-terminal [class*='text-[#b8864d]'],
@@ -395,7 +471,14 @@ html.matrix [class*='text-[#b8864d]'] {
   color: rgb(var(--color-accent-primary)) !important;
 }
 
+html.slate-minimal [class~='hover:text-[#b8864d]']:hover,
+html.slate-minimal [class~='dark:hover:text-[#b8864d]']:hover {
+  color: rgb(var(--color-accent-primary)) !important;
+}
+
 /* Theme accent border color overrides */
+html.slate-minimal [class~='border-[#b8864d]'],
+html.slate-minimal [class~='dark:border-[#b8864d]'],
 html.cyberpunk [class*='border-[#b8864d]'],
 html.nord [class*='border-[#b8864d]'],
 html.retro-terminal [class*='border-[#b8864d]'],
@@ -405,12 +488,21 @@ html.matrix [class*='border-[#b8864d]'] {
   border-color: rgb(var(--color-accent-primary)) !important;
 }
 
+html.slate-minimal [class~='border-[#b8864d]/30'],
+html.slate-minimal [class~='border-[#b8864d]/40'],
+html.slate-minimal [class~='border-[#b8864d]/50'],
+html.slate-minimal [class~='border-[#b8864d]/70'] {
+  border-color: rgb(var(--color-accent-primary) / 0.45) !important;
+}
+
 /* Ensure main layout background matches dark theme palette */
+html.slate-minimal main,
 html.cyberpunk main,
 html.nord main,
 html.retro-terminal main,
 html.synthwave main,
 html.matrix main,
+html[data-theme='slate-minimal'] main,
 html[data-theme='cyberpunk'] main,
 html[data-theme='nord'] main,
 html[data-theme='retro-terminal'] main,
@@ -420,11 +512,13 @@ html[data-theme='matrix'] main {
 }
 
 /* Ensure light utility fallbacks map to dark theme palette */
+html.slate-minimal .bg-light-primary,
 html.cyberpunk .bg-light-primary,
 html.nord .bg-light-primary,
 html.retro-terminal .bg-light-primary,
 html.synthwave .bg-light-primary,
 html.matrix .bg-light-primary,
+html[data-theme='slate-minimal'] .bg-light-primary,
 html[data-theme='cyberpunk'] .bg-light-primary,
 html[data-theme='nord'] .bg-light-primary,
 html[data-theme='retro-terminal'] .bg-light-primary,
@@ -433,11 +527,13 @@ html[data-theme='matrix'] .bg-light-primary {
   background-color: rgb(var(--color-dark-50)) !important;
 }
 
+html.slate-minimal .bg-light-secondary,
 html.cyberpunk .bg-light-secondary,
 html.nord .bg-light-secondary,
 html.retro-terminal .bg-light-secondary,
 html.synthwave .bg-light-secondary,
 html.matrix .bg-light-secondary,
+html[data-theme='slate-minimal'] .bg-light-secondary,
 html[data-theme='cyberpunk'] .bg-light-secondary,
 html[data-theme='nord'] .bg-light-secondary,
 html[data-theme='retro-terminal'] .bg-light-secondary,
@@ -447,6 +543,8 @@ html[data-theme='matrix'] .bg-light-secondary {
 }
 
 /* Ensure high-contrast headings in dark themes */
+html.slate-minimal h1,
+html.slate-minimal h2,
 html.cyberpunk h1,
 html.cyberpunk h2,
 html.nord h1,
@@ -457,6 +555,8 @@ html.synthwave h1,
 html.synthwave h2,
 html.matrix h1,
 html.matrix h2,
+html[data-theme='slate-minimal'] h1,
+html[data-theme='slate-minimal'] h2,
 html[data-theme='cyberpunk'] h1,
 html[data-theme='cyberpunk'] h2,
 html[data-theme='nord'] h1,
@@ -471,12 +571,14 @@ html[data-theme='matrix'] h2 {
 }
 
 /* SVG stroke and fill overrides for compass and brand assets */
+html.slate-minimal [stroke='#b8864d'],
 html.cyberpunk [stroke='#b8864d'],
 html.nord [stroke='#b8864d'],
 html.retro-terminal [stroke='#b8864d'],
 html.synthwave [stroke='#b8864d'],
 html.vintage-paper [stroke='#b8864d'],
 html.matrix [stroke='#b8864d'],
+html[data-theme='slate-minimal'] [stroke='#b8864d'],
 html[data-theme='cyberpunk'] [stroke='#b8864d'],
 html[data-theme='nord'] [stroke='#b8864d'],
 html[data-theme='retro-terminal'] [stroke='#b8864d'],
@@ -486,12 +588,14 @@ html[data-theme='matrix'] [stroke='#b8864d'] {
   stroke: rgb(var(--color-accent-primary)) !important;
 }
 
+html.slate-minimal [fill='#b8864d'],
 html.cyberpunk [fill='#b8864d'],
 html.nord [fill='#b8864d'],
 html.retro-terminal [fill='#b8864d'],
 html.synthwave [fill='#b8864d'],
 html.vintage-paper [fill='#b8864d'],
 html.matrix [fill='#b8864d'],
+html[data-theme='slate-minimal'] [fill='#b8864d'],
 html[data-theme='cyberpunk'] [fill='#b8864d'],
 html[data-theme='nord'] [fill='#b8864d'],
 html[data-theme='retro-terminal'] [fill='#b8864d'],
@@ -501,17 +605,89 @@ html[data-theme='matrix'] [fill='#b8864d'] {
   fill: rgb(var(--color-accent-primary)) !important;
 }
 
+html.slate-minimal [class*='text-[#f3d5ab]'],
 html.cyberpunk [class*='text-[#f3d5ab]'],
 html.nord [class*='text-[#f3d5ab]'],
 html.retro-terminal [class*='text-[#f3d5ab]'],
 html.synthwave [class*='text-[#f3d5ab]'],
 html.matrix [class*='text-[#f3d5ab]'],
+html[data-theme='slate-minimal'] [class*='text-[#f3d5ab]'],
 html[data-theme='cyberpunk'] [class*='text-[#f3d5ab]'],
 html[data-theme='nord'] [class*='text-[#f3d5ab]'],
 html[data-theme='retro-terminal'] [class*='text-[#f3d5ab]'],
 html[data-theme='synthwave'] [class*='text-[#f3d5ab]'],
 html[data-theme='matrix'] [class*='text-[#f3d5ab]'] {
   color: rgb(var(--color-accent-primary)) !important;
+}
+
+/* Calm, zero-glow refinements for Slate Minimal */
+html.slate-minimal .compass-ambient-glow,
+html[data-theme='slate-minimal'] .compass-ambient-glow {
+  display: none !important;
+}
+
+html.slate-minimal .compass-svg,
+html[data-theme='slate-minimal'] .compass-svg {
+  opacity: 0.2 !important;
+  filter: grayscale(100%) brightness(0.95);
+}
+
+html.slate-minimal svg[data-vane-logo='true'],
+html[data-theme='slate-minimal'] svg[data-vane-logo='true'] {
+  filter: grayscale(100%) brightness(1.15);
+}
+
+html.slate-minimal [class~='bg-[#b8864d]'],
+html.slate-minimal [class~='dark:bg-[#b8864d]'],
+html[data-theme='slate-minimal'] [class~='bg-[#b8864d]'],
+html[data-theme='slate-minimal'] [class~='dark:bg-[#b8864d]'] {
+  background-color: rgb(var(--color-accent-primary)) !important;
+}
+
+html.slate-minimal [class~='bg-[#b8864d]/10'],
+html.slate-minimal [class~='bg-[#b8864d]/15'],
+html.slate-minimal [class~='bg-[#b8864d]/20'] {
+  background-color: rgb(var(--color-accent-primary) / 0.14) !important;
+}
+
+html.slate-minimal [class~='hover:bg-[#b8864d]/10']:hover,
+html.slate-minimal [class~='dark:hover:bg-[#b8864d]/15']:hover {
+  background-color: rgb(var(--color-accent-primary) / 0.15) !important;
+}
+
+html.slate-minimal [class*='from-[#b8864d]'],
+html[data-theme='slate-minimal'] [class*='from-[#b8864d]'] {
+  background-image: none !important;
+  background-color: rgb(var(--color-dark-200)) !important;
+  color: #e5e7eb !important;
+}
+
+html.slate-minimal
+  form
+  button[type='submit'][class*='from-[#b8864d]']:not(:disabled),
+html[data-theme='slate-minimal']
+  form
+  button[type='submit'][class*='from-[#b8864d]']:not(:disabled) {
+  background-image: none !important;
+  background-color: rgb(var(--color-accent-primary)) !important;
+  color: #ffffff !important;
+}
+
+html.slate-minimal [class*='focus-within:border-[#b8864d]']:focus-within,
+html[data-theme='slate-minimal']
+  [class*='focus-within:border-[#b8864d]']:focus-within {
+  border-color: rgb(var(--color-accent-primary) / 0.7) !important;
+}
+
+html.slate-minimal [class*='focus-within:ring-[#b8864d]']:focus-within,
+html[data-theme='slate-minimal']
+  [class*='focus-within:ring-[#b8864d]']:focus-within {
+  --tw-ring-color: rgb(var(--color-accent-primary) / 0.25) !important;
+}
+
+html.slate-minimal form .animate-ping,
+html[data-theme='slate-minimal'] form .animate-ping {
+  display: none !important;
 }
 
 /* Fail-safe: prevent orphaned Mermaid error SVGs from leaking into body */

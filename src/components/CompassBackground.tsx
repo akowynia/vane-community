@@ -44,7 +44,7 @@ const CompassBackground: React.FC<CompassBackgroundProps> = ({
     >
       {/* Central warm radial ambient glow */}
       <div
-        className="absolute w-[800px] h-[800px] rounded-full"
+        className="compass-ambient-glow absolute w-[800px] h-[800px] rounded-full"
         style={{
           background:
             'radial-gradient(circle, rgba(200, 150, 90, 0.16) 0%, rgba(184, 134, 77, 0.08) 32%, rgba(184, 134, 77, 0.02) 55%, transparent 72%)',
@@ -54,7 +54,7 @@ const CompassBackground: React.FC<CompassBackgroundProps> = ({
 
       <svg
         viewBox="0 0 1000 1000"
-        className="w-[950px] h-[950px] max-w-none opacity-85 text-[#b8864d] transition-opacity duration-700"
+        className="compass-svg w-[950px] h-[950px] max-w-none opacity-85 text-[#b8864d] transition-opacity duration-700"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >

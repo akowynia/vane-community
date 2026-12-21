@@ -61,7 +61,9 @@ const AddProvider = ({
           field.default ||
           (selectedProvider === 'ollama' && field.key === 'baseURL'
             ? 'http://host.docker.internal:11434'
-            : '');
+            : selectedProvider === 'lemonade' && field.key === 'baseURL'
+              ? 'http://localhost:13305/v1'
+              : '');
       }
     });
 

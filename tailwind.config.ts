@@ -36,7 +36,7 @@ const config: Config = {
   ],
   darkMode: [
     'class',
-    ':is(.dark, .cyberpunk, .nord, .retro-terminal, .synthwave, .matrix, [data-theme="dark"], [data-theme="cyberpunk"], [data-theme="nord"], [data-theme="retro-terminal"], [data-theme="synthwave"], [data-theme="matrix"])',
+    ':is(.dark, .slate-minimal, .cyberpunk, .nord, .retro-terminal, .synthwave, .matrix, [data-theme="dark"], [data-theme="slate-minimal"], [data-theme="cyberpunk"], [data-theme="nord"], [data-theme="retro-terminal"], [data-theme="synthwave"], [data-theme="matrix"])',
   ],
   theme: {
     extend: {
