@@ -107,6 +107,8 @@ const CANVAS_BINDINGS = {
   'darwin-x64': 'canvas-darwin-x64',
   'win32-x64': 'canvas-win32-x64-msvc',
   'win32-arm64': 'canvas-win32-arm64-msvc',
+  'linux-x64': 'canvas-linux-x64-gnu',
+  'linux-arm64': 'canvas-linux-arm64-gnu',
 };
 
 function canvasNapiRoots(packagedNodeModules) {
@@ -169,7 +171,8 @@ function assertOnnxRuntimeBins(packagedNodeModules, platform, arch) {
           entry.startsWith(sharedLibName) &&
           (entry.endsWith('.dll') ||
             entry.endsWith('.dylib') ||
-            entry.endsWith('.so')),
+            entry.endsWith('.so') ||
+            /\.so\.\d+/.test(entry)),
       ),
     `afterPack verification failed: missing onnxruntime shared library in ${binDir} (embedding ranking crashes without it)`,
   );
@@ -341,6 +344,9 @@ module.exports = async function afterPack(context) {
       fs.existsSync(expectedPythonExe),
       `afterPack verification failed: missing embedded Python binary ${expectedPythonExe}`,
     );
+    if (platform !== 'win32') {
+      fs.chmodSync(expectedPythonExe, 0o755);
+    }
     assert(
       fs.existsSync(path.join(packagedSearxngDir, 'runner.py')),
       'afterPack verification failed: missing SearXNG runner.py',

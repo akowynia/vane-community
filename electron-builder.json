@@ -58,5 +58,36 @@
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
     "shortcutName": "Vane-Community"
+  },
+  "linux": {
+    "icon": "electron/icon.png",
+    "executableName": "vane-community",
+    "category": "Network;Utility;",
+    "maintainer": "Artur Kowynia <akowynia@users.noreply.github.com>",
+    "vendor": "Vane-Community",
+    "synopsis": "Privacy-focused AI answering engine and deep research platform",
+    "description": "Vane-Community is a privacy-focused, local-first AI answering engine and deep research platform.",
+    "desktop": {
+      "entry": {
+        "Name": "Vane-Community",
+        "Comment": "Privacy-focused AI answering engine and deep research platform",
+        "StartupWMClass": "Vane-Community",
+        "Categories": "Network;Utility;"
+      }
+    },
+    "target": [
+      {
+        "target": "AppImage",
+        "arch": ["x64", "arm64"]
+      },
+      {
+        "target": "deb",
+        "arch": ["x64", "arm64"]
+      },
+      {
+        "target": "tar.gz",
+        "arch": ["x64", "arm64"]
+      }
+    ]
   }
 }

@@ -53,4 +53,8 @@ module.exports = {
   portable: {
     artifactName: `\${productName}-\${version}-${variant}-portable-\${arch}.\${ext}`,
   },
+  linux: {
+    ...baseConfig.linux,
+    artifactName: `\${productName}-\${version}-${variant}-linux-\${arch}.\${ext}`,
+  },
 };

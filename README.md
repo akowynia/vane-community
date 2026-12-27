@@ -65,7 +65,7 @@ Vane-Community v1.0.0 adds a substantial set of new capabilities on top of the b
 
 🔒 **Hardened security** - SSRF protection (including DNS-rebinding and cloud metadata defenses), constant-time API key checks, CSRF origin validation, and automatic secret masking in API responses. See [Security Architecture](docs/architecture/SECURITY.md).
 
-🖥️ **Desktop App** _(Beta)_ - Standalone native desktop application for macOS and Windows (`full` with bundled SearXNG or `slim` for external SearXNG) — no Docker required. Currently in **Beta**. See [Desktop Application Architecture](docs/architecture/DESKTOP_APPLICATION_ARCHITECTURE.md).
+🖥️ **Desktop App** _(Beta)_ - Standalone native desktop application for macOS, Windows, and Linux (`full` with bundled SearXNG or `slim` for external SearXNG) — no Docker required. Currently in **Beta**. See [Desktop Application Architecture](docs/architecture/DESKTOP_APPLICATION_ARCHITECTURE.md).
 
 🌍 **Full internationalization** - The entire app, including the setup wizard, is available in 12 languages. See [Localization System](docs/architecture/LOCALIZATION.md).
 
@@ -173,7 +173,7 @@ Then run it the same way as above — just swap the image name in `docker run` f
 
 ---
 
-### Desktop Application _(Beta)_ — macOS & Windows
+### Desktop Application _(Beta)_ — macOS, Windows & Linux
 
 > [!WARNING]
 > **Beta Notice:** The native Desktop Application is currently in **Beta**. While core search, chat, local models, and embedded SearXNG work end-to-end, you may still encounter occasional platform-specific quirks. For production or multi-user server deployments, Docker remains the recommended option.
@@ -183,9 +183,10 @@ Download the installers from the [GitHub Releases](https://github.com/akowynia/v
 - **Full Edition** (recommended for standalone desktop use): Includes an embedded Python 3.12 + SearXNG runtime — works out of the box without Docker.
   - macOS: `.dmg` / `.zip` (`arm64` Apple Silicon & `x64` Intel)
   - Windows: `-setup-x64.exe` installer and `-portable-x64.exe` (`x64`)
+  - Linux: `.AppImage`, `.deb`, and `.tar.gz` (`x64` & `arm64`)
 - **Slim Edition**: Lightweight desktop package without bundled SearXNG — connect it to your existing external or Docker SearXNG instance in **Settings → Search**.
 
-**First-launch note (unsigned Beta builds):** Beta installers are not yet notarized/code-signed. On macOS, you may need to right-click the app → **Open** (or allow it in _System Settings → Privacy & Security_); on Windows, click **More info → Run anyway** if SmartScreen prompts.
+**First-launch notes:** Beta installers are not yet notarized/code-signed. On macOS, you may need to right-click the app → **Open** (or allow it in _System Settings → Privacy & Security_); on Windows, click **More info → Run anyway** if SmartScreen prompts. On Linux, mark `.AppImage` files executable (`chmod +x`) before launching; on Ubuntu 24.04+ and Debian-based distributions, prefer the `.deb` package because it installs the AppArmor profile required for the Chromium sandbox. If `libfuse2` is not installed, launch the AppImage with `--appimage-extract-and-run`.
 
 ---
 

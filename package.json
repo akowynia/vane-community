@@ -1,6 +1,8 @@
 {
   "name": "vane-community",
   "version": "1.4.0",
+  "description": "Privacy-focused, local-first AI answering engine and deep research platform",
+  "homepage": "https://github.com/akowynia/vane-community",
   "license": "MIT",
   "author": "akowynia",
   "main": "electron/main.cjs",
@@ -20,6 +22,8 @@
     "desktop:dist": "electron-builder --config electron-builder.config.cjs",
     "desktop:build": "next build --webpack && node electron/build-desktop.mjs --full && electron-builder --config electron-builder.config.cjs",
     "desktop:build:slim": "next build --webpack && node electron/build-desktop.mjs --slim && electron-builder --config electron-builder.config.cjs",
+    "desktop:build:linux": "next build --webpack && node electron/build-desktop.mjs --full && electron-builder --config electron-builder.config.cjs --linux",
+    "desktop:build:linux:slim": "next build --webpack && node electron/build-desktop.mjs --slim && electron-builder --config electron-builder.config.cjs --linux",
     "skills:sync": "node scripts/sync-agent-skills.mjs",
     "skills:check": "node scripts/sync-agent-skills.mjs --check"
   },

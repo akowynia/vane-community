@@ -12,6 +12,7 @@ const path = require('path');
 const fs = require('fs');
 const http = require('http');
 const net = require('net');
+const os = require('os');
 const crypto = require('crypto');
 
 let mainWindow = null;
@@ -531,10 +532,17 @@ function resolveServerScript() {
 }
 
 function buildAugmentedPath(existingPath) {
-  if (process.platform !== 'darwin') {
+  if (process.platform === 'win32') {
     return existingPath || '';
   }
-  const extraDirs = ['/opt/homebrew/bin', '/usr/local/bin'];
+  const extraDirs =
+    process.platform === 'darwin'
+      ? ['/opt/homebrew/bin', '/usr/local/bin']
+      : [
+          '/usr/local/bin',
+          '/usr/bin',
+          path.join(os.homedir(), '.local', 'bin'),
+        ];
   const parts = (existingPath || '').split(':').filter(Boolean);
   for (const dir of extraDirs) {
     if (!parts.includes(dir)) {
@@ -1040,6 +1048,7 @@ function setupSecurityFilter() {
 }
 
 function createMainWindow() {
+  const windowIconPath = path.join(__dirname, 'icon.png');
   mainWindow = new BrowserWindow({
     width: 1360,
     height: 900,
@@ -1047,6 +1056,9 @@ function createMainWindow() {
     minHeight: 640,
     title: 'Vane-Community (Desktop Beta)',
     backgroundColor: '#0f172a',
+    ...(process.platform === 'linux' && fs.existsSync(windowIconPath)
+      ? { icon: windowIconPath }
+      : {}),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -1212,7 +1224,12 @@ function registerIpcHandlers() {
       return;
     }
     const resolved = path.resolve(fullPath);
-    const allowedRoots = [app.getPath('userData'), app.getPath('downloads')];
+    const allowedRoots = [app.getPath('userData')];
+    try {
+      allowedRoots.push(app.getPath('downloads'));
+    } catch {
+      // Minimal Linux desktop environments may not define an XDG downloads directory
+    }
     if (allowedRoots.some((root) => isPathInsideBase(resolved, root))) {
       shell.showItemInFolder(resolved);
     } else {
@@ -1292,9 +1309,9 @@ function setupApplicationMenu() {
       label: 'Window',
       submenu: [
         { role: 'minimize' },
-        { role: 'zoom' },
         ...(isMac
           ? [
+              { role: 'zoom' },
               { type: 'separator' },
               { role: 'front' },
               { type: 'separator' },

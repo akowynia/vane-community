@@ -24,6 +24,16 @@ const TARGET_RUNTIME_SPECS = {
     uvPlatform: 'x86_64-pc-windows-msvc',
     pythonRelExe: 'python.exe',
   },
+  'linux-x64': {
+    uvPython: 'cpython-3.12-linux-x86_64-gnu',
+    uvPlatform: 'x86_64-manylinux_2_28',
+    pythonRelExe: path.join('bin', 'python3.12'),
+  },
+  'linux-arm64': {
+    uvPython: 'cpython-3.12-linux-aarch64-gnu',
+    uvPlatform: 'aarch64-manylinux_2_28',
+    pythonRelExe: path.join('bin', 'python3.12'),
+  },
 };
 
 const EXCLUDED_TOP_LEVEL_ENTRIES = new Set([
@@ -191,6 +201,8 @@ function resolveCliOptions() {
     targetArchs = ['darwin-arm64', 'darwin-x64'];
   } else if (process.platform === 'win32') {
     targetArchs = ['win32-x64'];
+  } else if (process.platform === 'linux') {
+    targetArchs = ['linux-x64', 'linux-arm64'];
   } else {
     targetArchs = [`${process.platform}-${process.arch}`];
   }
@@ -243,6 +255,19 @@ function findInstalledPythonDir(installRoot, uvPython) {
       const candidate = path.join(installRoot, entry);
       if (fs.statSync(candidate).isDirectory()) {
         return candidate;
+      }
+    }
+  }
+  const suffix = uvPython.startsWith('cpython-3.12-')
+    ? uvPython.slice('cpython-3.12-'.length)
+    : null;
+  if (suffix) {
+    for (const entry of entries) {
+      if (/^cpython-3\.12\.\d+-/.test(entry) && entry.endsWith(suffix)) {
+        const candidate = path.join(installRoot, entry);
+        if (fs.statSync(candidate).isDirectory()) {
+          return candidate;
+        }
       }
     }
   }
@@ -432,6 +457,8 @@ const ONNX_TARGET_DIRS = {
   'darwin-arm64': path.join('darwin', 'arm64'),
   'darwin-x64': path.join('darwin', 'x64'),
   'win32-x64': path.join('win32', 'x64'),
+  'linux-x64': path.join('linux', 'x64'),
+  'linux-arm64': path.join('linux', 'arm64'),
 };
 
 function ensureOnnxRuntimeBins(rootDir, standaloneDir, targetArchs) {
@@ -693,6 +720,8 @@ const CANVAS_NATIVE_PACKAGES = {
   'darwin-arm64': 'canvas-darwin-arm64',
   'darwin-x64': 'canvas-darwin-x64',
   'win32-x64': 'canvas-win32-x64-msvc',
+  'linux-x64': 'canvas-linux-x64-gnu',
+  'linux-arm64': 'canvas-linux-arm64-gnu',
 };
 
 // Cross-target desktop builds (e.g. a Windows package assembled on a macOS
