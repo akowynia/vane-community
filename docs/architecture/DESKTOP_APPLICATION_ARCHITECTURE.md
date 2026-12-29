@@ -1,17 +1,17 @@
-# Desktop Application Architecture (macOS & Windows) — Beta
+# Desktop Application Architecture (macOS, Windows & Linux) — Beta
 
-> **Release Status — Beta:** The standalone Desktop Application (`full` and `slim` editions for macOS and Windows) is currently distributed as a **Beta** release. Core functionality is feature-complete, while OS packaging, code signing/notarization, and platform edge cases continue to be refined based on community feedback.
+> **Release Status — Beta:** The standalone Desktop Application (`full` and `slim` editions for macOS, Windows, and Linux) is currently distributed as a **Beta** release. Core functionality is feature-complete, while OS packaging, code signing/notarization, and platform edge cases continue to be refined based on community feedback.
 
 ## 1. Executive Summary & Architectural Motivation
 
-Vane-Community has historically operated as a containerized solution packaged via Docker. While Docker provides consistent runtime environments for multi-tier microservices (Next.js, Python SearXNG, Playwright, and local scraper containers), desktop end-users on macOS and Windows face friction:
+Vane-Community has historically operated as a containerized solution packaged via Docker. While Docker provides consistent runtime environments for multi-tier microservices (Next.js, Python SearXNG, Playwright, and local scraper containers), desktop end-users on macOS, Windows, and Linux face friction:
 
 - Requirement to install and keep Docker Desktop running.
 - High memory and CPU overhead caused by virtualized Linux kernels (especially on Windows WSL2 and macOS Hypervisor).
 - Complex volume binding and host-gateway networking configurations.
 - Absence of native OS features such as dock/taskbar badges, system tray controls, native notifications, and automatic background updates.
 
-This architecture defines the blueprint for transforming Vane-Community into a first-class, standalone native desktop application for macOS and Windows, while preserving the existing container distribution pipeline for server and self-hosted environments.
+This architecture defines the blueprint for transforming Vane-Community into a first-class, standalone native desktop application for macOS, Windows, and Linux, while preserving the existing container distribution pipeline for server and self-hosted environments.
 
 ---
 
@@ -34,7 +34,7 @@ Electron is selected as the primary desktop framework because:
 
 1. Vane-Community relies heavily on server-side Next.js route handlers, Server-Sent Events (SSE) streaming for real-time AI responses, and native C++ modules (`better-sqlite3`).
 2. Electron natively embeds the Node.js runtime, allowing the Next.js standalone server to run inside a dedicated `utilityProcess` worker without requiring user-installed runtimes.
-3. It provides OS-level security primitives, hardened sandboxing, and native integration for macOS and Windows.
+3. It provides OS-level security primitives, hardened sandboxing, and native integration for macOS, Windows, and Linux.
 
 ---
 
@@ -115,6 +115,7 @@ In the containerized setup, data resides in container volumes. On the desktop, f
 
 - **macOS**: Standard Application Support directory resolved via native application path APIs.
 - **Windows**: Standard Local AppData or Roaming AppData directory resolved via native application path APIs.
+- **Linux**: Standard XDG configuration directory resolved via native application path APIs (`userData`).
 
 ### 4.2. Database & Assets Architecture
 
@@ -129,11 +130,12 @@ In the containerized setup, data resides in container volumes. On the desktop, f
 Packaging a Next.js standalone server inside Electron requires careful separation of build artifacts and native binaries:
 
 1. **Clean Staging**: A dedicated staging script copies the compiled standalone output with symlink dereferencing, static client assets, public assets, and database migrations while stripping any local development database, configuration, key, or environment files.
-2. **Native Canvas Binding Staging**: The Next.js file tracer only copies `@napi-rs/canvas` platform binaries that exist on the build host, so cross-target builds (e.g. a Windows package assembled on a macOS host) would ship without the required binding. Because `pdf-parse` loads `@napi-rs/canvas` eagerly, a missing platform binding crashes every search route at require time (HTTP 500). The staging script therefore fetches missing per-target bindings (`canvas-darwin-arm64`, `canvas-darwin-x64`, `canvas-win32-x64-msvc`) from the npm registry into a local cache and stages them next to the canvas JS package in both `node_modules/@napi-rs` and the nested copy inside `pdf-parse/node_modules/@napi-rs`. The same mechanism stages `onnxruntime-node` per-target shared libraries (`onnxruntime.dll`, `DirectML.dll`), which the file tracer drops for Windows targets; without them the embedding-based result ranking fails at runtime.
-3. **Embedded SearXNG Compatibility Patches**: The staging script patches the pinned SearXNG source at build time: the Unix-only `pwd` import in `searx/valkeydb.py` is guarded (Windows lacks the module, which killed the embedded server at startup), and `searx/network/client.py` honors the `VANE_SEARXNG_DNS_SERVERS` environment variable. The desktop runner probes c-ares DNS resolution (curl_cffi bypasses the OS resolver) and exports fallback public resolvers when auto-discovery fails — for example on Windows VMs with NAT DNS, where every search engine would otherwise fail with `DNSError` and return zero results. Both patches assert the expected upstream layout and fail the build loudly if the pinned SearXNG commit changes.
+2. **Native Canvas Binding Staging**: The Next.js file tracer only copies `@napi-rs/canvas` platform binaries that exist on the build host, so cross-target builds (e.g. Windows or Linux packages assembled on a macOS host) would ship without the required binding. Because `pdf-parse` loads `@napi-rs/canvas` eagerly, a missing platform binding crashes every search route at require time (HTTP 500). The staging script therefore fetches missing per-target bindings (`canvas-darwin-arm64`, `canvas-darwin-x64`, `canvas-win32-x64-msvc`, `canvas-linux-x64-gnu`, `canvas-linux-arm64-gnu`) from the npm registry into a local cache and stages them next to the canvas JS package in both the top-level and nested `pdf-parse` dependency scopes. The same mechanism stages `onnxruntime-node` per-target shared libraries (`onnxruntime.dll`, `DirectML.dll`, and versioned `libonnxruntime.so.*` libraries on Linux), preventing runtime initialization failures.
+3. **Embedded SearXNG Compatibility Patches & Linux Wheels**: The staging script patches the pinned SearXNG source at build time: the Unix-only `pwd` import in the Valkey module is guarded (Windows lacks the module, which killed the embedded server at startup), and the network client honors the `VANE_SEARXNG_DNS_SERVERS` environment variable. The desktop runner probes c-ares DNS resolution (curl_cffi bypasses the OS resolver) and exports fallback public resolvers when auto-discovery fails — for example on Windows VMs with NAT DNS, where every search engine would otherwise fail with `DNSError` and return zero results. Both patches assert the expected upstream layout and fail the build loudly if the pinned SearXNG commit changes. For Linux (`x64` and `arm64`), the `full` variant bundles portable Python 3.12 runtimes with binary wheels targeting `manylinux_2_28` for broad glibc compatibility across major distributions.
 4. **Slim Application Archive**: The Electron ASAR archive excludes root workspace `node_modules` and build helper scripts, keeping the main archive minimal while isolating server runtime dependencies inside standalone resources.
-5. **After-Pack Native Sync & Verification**: An `afterPack` packaging hook copies the staged standalone dependencies into the packaged resources directory (overcoming `electron-builder` filtering behavior), prunes foreign-platform native prebuilds (`better-sqlite3`, `onnxruntime-node`, and `@napi-rs/canvas` bindings) to match the target OS and CPU architecture, and runs fail-fast assertions verifying server entrypoint, static assets, migrations, native `.node` prebuilds (including the target `@napi-rs/canvas` binding and the `onnxruntime` shared library), and absence of sensitive runtime files.
+5. **After-Pack Native Sync & Verification**: An `afterPack` packaging hook copies the staged standalone dependencies into the packaged resources directory (overcoming `electron-builder` filtering behavior), prunes foreign-platform native prebuilds (`better-sqlite3`, `onnxruntime-node`, and `@napi-rs/canvas` bindings) to match the target OS and CPU architecture, enforces executable permissions on the bundled non-Windows Python binary, and runs fail-fast assertions verifying server entrypoint, static assets, migrations, native `.node` prebuilds (including the target `@napi-rs/canvas` binding and versioned `onnxruntime` shared library matching `.dll`, `.dylib`, `.so`, or `.so.<ver>`), and absence of sensitive runtime files.
 6. **macOS Hardened Runtime Entitlements**: Entitlements grant JIT, unsigned executable memory, library validation relaxation (required for loading bundled native `.node` addons under Hardened Runtime), and local network client/server access while omitting unnecessary debugger entitlements.
+7. **Linux Distribution Targets**: The Linux packager emits `AppImage`, `deb`, and `tar.gz` artifacts for both `x64` and `arm64` architectures across both `full` and `slim` variants, with a standardized desktop entry (`StartupWMClass`) and executable name (`vane-community`).
 
 ---
 
@@ -160,18 +162,23 @@ graph LR
 ### 6.2. Electron Renderer & IPC Hardening
 
 - `contextIsolation = true`, `sandbox = true`, `nodeIntegration = false`, `webSecurity = true`.
-- **Navigation Guarding**: External `http` and `https` links are intercepted via window open and navigation handlers and opened in the user's default OS browser via `shell.openExternal`.
-- **Filesystem Path Confinement**: IPC requests to reveal items in the OS file manager validate that resolved target paths reside strictly inside the application user data or downloads directories.
+- **Linux Sandbox Preservation**: The application never hardcodes `--no-sandbox`. Debian (`.deb`) packages include `electron-builder`'s AppArmor user-namespace profile so the Chromium sandbox operates cleanly on Ubuntu 24.04+ and other restricted distributions.
+- **Navigation Guarding**: External `http` and `https` links are intercepted via window open and navigation handlers and opened in the user's default OS browser via `shell.openExternal` (which delegates to `xdg-open` on Linux).
+- **Filesystem Path Confinement**: IPC requests to reveal items in the OS file manager validate that resolved target paths reside strictly inside the application user data or downloads directories (resolving the XDG downloads directory inside a defensive `try/catch` guard on minimal Linux environments).
 
 ---
 
 ## 7. Edge Cases & Tester Mindset Analysis
 
-| Edge Case                             | Failure Mode                                                                                | Mitigation & Recovery Strategy                                                                                                                            |
-| :------------------------------------ | :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **App Moved to Read-Only Directory**  | Server crashes if dependencies or uploads attempt to read/write relative to the app bundle. | Standalone dependencies are explicitly verified inside packaged resources; `DATA_DIR` and `UPLOADS_DIR` always resolve to writable user data directories. |
-| **Port Collision**                    | Another application occupies port 3000.                                                     | Electron requests port `0` from the OS kernel, dynamically assigning an unused ephemeral loopback port.                                                   |
-| **Duplicate App Launch**              | Second launch causes SQLite write contention.                                               | Single-instance lock restores and focuses the existing window and exits the duplicate process immediately.                                                |
-| **Premature Server Crash**            | UI hangs on a blank or black window.                                                        | Splash screen renders immediately; health check aborts as soon as the server exits and renders a recovery view with sanitized logs and retry controls.    |
-| **Dock Re-activation While Starting** | Clicking the macOS Dock icon before startup finishes loads an invalid port.                 | Window creation inspects `serverState` and loads the splash, ready URL, or error view accordingly.                                                        |
-| **Orphaned Background Server**        | App terminates abruptly, leaving a dangling Node server.                                    | Running inside Electron's `utilityProcess` ensures OS-managed teardown alongside explicit quit cleanup.                                                   |
+| Edge Case                             | Failure Mode                                                                                | Mitigation & Recovery Strategy                                                                                                                                    |
+| :------------------------------------ | :------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **App Moved to Read-Only Directory**  | Server crashes if dependencies or uploads attempt to read/write relative to the app bundle. | Standalone dependencies are explicitly verified inside packaged resources; `DATA_DIR` and `UPLOADS_DIR` always resolve to writable user data directories.         |
+| **Port Collision**                    | Another application occupies port 3000.                                                     | Electron requests port `0` from the OS kernel, dynamically assigning an unused ephemeral loopback port.                                                           |
+| **Duplicate App Launch**              | Second launch causes SQLite write contention.                                               | Single-instance lock restores and focuses the existing window and exits the duplicate process immediately.                                                        |
+| **Premature Server Crash**            | UI hangs on a blank or black window.                                                        | Splash screen renders immediately; health check aborts as soon as the server exits and renders a recovery view with sanitized logs and retry controls.            |
+| **Dock Re-activation While Starting** | Clicking the macOS Dock icon before startup finishes loads an invalid port.                 | Window creation inspects `serverState` and loads the splash, ready URL, or error view accordingly.                                                                |
+| **Orphaned Background Server**        | App terminates abruptly, leaving a dangling Node server.                                    | Running inside Electron's `utilityProcess` ensures OS-managed teardown alongside explicit quit cleanup.                                                           |
+| **Linux AppImage Read-Only Mount**    | AppImage mounts resources as read-only SquashFS, breaking writes relative to the bundle.    | All mutable state (SQLite, uploads, logs, SearXNG settings and secret) lives under XDG `userData`; bytecode generation is disabled (`PYTHONDONTWRITEBYTECODE=1`). |
+| **Ubuntu 24.04+ AppArmor & FUSE**     | Unprivileged user namespaces or missing `libfuse2` prevent sandboxed AppImage startup.      | Recommend `.deb` installation on Ubuntu/Debian (bundles the AppArmor profile); AppImage users without FUSE can pass `--appimage-extract-and-run`.                 |
+| **Minimal Linux Without XDG Dirs**    | Missing XDG downloads configuration throws inside Electron path lookup.                     | Downloads root resolution is wrapped in a defensive `try/catch`, keeping `userData` confinement active without crashing IPC handlers.                             |
+| **X11 / Wayland Window Icon & PATH**  | Desktop entry launchers start with a stripped `PATH` or omit taskbar icons.                 | Main window explicitly supplies the bundled PNG icon on Linux, and the supervisor appends standard local binary directories to `PATH` (for Ollama, etc.).         |

@@ -1,4 +1,4 @@
-name: Build Desktop Applications (macOS & Windows)
+name: Build Desktop Applications (macOS, Windows & Linux)
 
 on:
   workflow_dispatch:
@@ -9,6 +9,10 @@ on:
         default: ''
       variant:
         description: 'Desktop variant (all, full, slim)'
+        required: false
+        default: 'all'
+      platform:
+        description: 'Target platform (all, macos, windows, linux)'
         required: false
         default: 'all'
   release:
@@ -35,36 +39,67 @@ jobs:
         shell: bash
         run: |
           variant="${{ inputs.variant || 'all' }}"
+          platform="${{ inputs.platform || 'all' }}"
           if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
             variant="all"
+            platform="all"
           fi
           case "$variant" in
-            full|slim) ;;
+            full|slim|all) ;;
             *) echo "Unknown variant '$variant'; building all variants." >&2; variant="all" ;;
           esac
-
-          case "$variant" in
-            full)
-              include='[
-                {"os":"macos-latest","target_flag":"--mac","variant":"full","artifact_name":"desktop-macos-full","output_pattern":"dist-desktop/*-full-*.dmg\ndist-desktop/*-full-*.zip"},
-                {"os":"windows-latest","target_flag":"--win","variant":"full","artifact_name":"desktop-windows-full","output_pattern":"dist-desktop/*-full-*.exe"}
-              ]'
-              ;;
-            slim)
-              include='[
-                {"os":"macos-latest","target_flag":"--mac","variant":"slim","artifact_name":"desktop-macos-slim","output_pattern":"dist-desktop/*-slim-*.dmg\ndist-desktop/*-slim-*.zip"},
-                {"os":"windows-latest","target_flag":"--win","variant":"slim","artifact_name":"desktop-windows-slim","output_pattern":"dist-desktop/*-slim-*.exe"}
-              ]'
-              ;;
-            *)
-              include='[
-                {"os":"macos-latest","target_flag":"--mac","variant":"full","artifact_name":"desktop-macos-full","output_pattern":"dist-desktop/*-full-*.dmg\ndist-desktop/*-full-*.zip"},
-                {"os":"macos-latest","target_flag":"--mac","variant":"slim","artifact_name":"desktop-macos-slim","output_pattern":"dist-desktop/*-slim-*.dmg\ndist-desktop/*-slim-*.zip"},
-                {"os":"windows-latest","target_flag":"--win","variant":"full","artifact_name":"desktop-windows-full","output_pattern":"dist-desktop/*-full-*.exe"},
-                {"os":"windows-latest","target_flag":"--win","variant":"slim","artifact_name":"desktop-windows-slim","output_pattern":"dist-desktop/*-slim-*.exe"}
-              ]'
-              ;;
+          case "$platform" in
+            macos|windows|linux|all) ;;
+            *) echo "Unknown platform '$platform'; building all platforms." >&2; platform="all" ;;
           esac
+
+          include=$(VARIANT="$variant" PLATFORM="$platform" node -e '
+            const variantFilter = process.env.VARIANT || "all";
+            const platformFilter = process.env.PLATFORM || "all";
+            const variants = variantFilter === "all" ? ["full", "slim"] : [variantFilter];
+            const platforms = platformFilter === "all" ? ["macos", "windows", "linux"] : [platformFilter];
+
+            const templates = {
+              macos: (v) => ({
+                os: "macos-latest",
+                target_flag: "--mac",
+                variant: v,
+                artifact_name: `desktop-macos-${v}`,
+                output_pattern: `dist-desktop/*-${v}-*.dmg\ndist-desktop/*-${v}-*.zip`,
+              }),
+              windows: (v) => ({
+                os: "windows-latest",
+                target_flag: "--win",
+                variant: v,
+                artifact_name: `desktop-windows-${v}`,
+                output_pattern: `dist-desktop/*-${v}-*.exe`,
+              }),
+              linux: (v) => ({
+                os: "ubuntu-latest",
+                target_flag: "--linux",
+                variant: v,
+                artifact_name: `desktop-linux-${v}`,
+                output_pattern: `dist-desktop/*-${v}-linux-*.AppImage\ndist-desktop/*-${v}-linux-*.deb\ndist-desktop/*-${v}-linux-*.tar.gz`,
+              }),
+            };
+
+            const matrix = [];
+            for (const p of platforms) {
+              for (const v of variants) {
+                matrix.push(templates[p](v));
+              }
+            }
+            process.stdout.write(JSON.stringify(matrix, null, 2));
+          ')
+
+          # Validate generated matrix JSON before exposing it to downstream jobs
+          printf '%s' "$include" | node -e '
+            const fs = require("fs");
+            const parsed = JSON.parse(fs.readFileSync(0, "utf8"));
+            if (!Array.isArray(parsed) || parsed.length === 0) {
+              throw new Error("Generated build matrix is empty");
+            }
+          '
 
           # Multiline values need the heredoc delimiter syntax in $GITHUB_OUTPUT
           {
