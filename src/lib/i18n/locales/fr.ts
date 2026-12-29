@@ -15,6 +15,7 @@ export const fr: Translations = {
     undo: 'Annuler',
     version: 'Version',
     basedOnVane: 'Basé sur Vane v{version}',
+    githubReportIssue: 'GitHub / Signaler un problème',
     error: 'Erreur',
     success: 'Succès',
     ok: 'OK',

@@ -34,6 +34,7 @@ export interface Translations {
     undo?: string;
     version: string;
     basedOnVane: string;
+    githubReportIssue: string;
     error: string;
     success: string;
     ok: string;

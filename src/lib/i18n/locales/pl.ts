@@ -15,6 +15,7 @@ export const pl: Translations = {
     undo: 'Cofnij',
     version: 'Wersja',
     basedOnVane: 'Bazowane na Vane v{version}',
+    githubReportIssue: 'GitHub / Zgłoś problem',
     error: 'Błąd',
     success: 'Sukces',
     ok: 'OK',

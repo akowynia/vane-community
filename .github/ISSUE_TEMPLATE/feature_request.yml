@@ -1,0 +1,51 @@
+name: Feature Request
+description: Propose a focused capability, improvement, or DX enhancement.
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Search / SearXNG / Scrapers
+        - Model providers / Local queue
+        - Waypoints / Crons / Webhooks
+        - Scratchpad / Presentations
+        - MCP server or client
+        - Auth / RBAC / Security
+        - Desktop App (Beta)
+        - UI / Localization (i18n)
+        - Documentation / Developer experience
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Describe the concrete technical problem or workflow gap.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior you want, including any edge cases or config options.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Alternatives or additional context
+      description: Links to related issues, docs, or mockups (optional).
+
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Contribution
+      options:
+        - label: I am willing to submit a pull request for this change.

@@ -15,6 +15,7 @@ export const ko: Translations = {
     undo: '실행 취소',
     version: '버전',
     basedOnVane: 'Vane v{version} 기반',
+    githubReportIssue: 'GitHub / 문제 신고',
     error: '오류',
     success: '성공',
     ok: '확인',

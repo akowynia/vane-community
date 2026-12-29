@@ -15,6 +15,7 @@ export const zh: Translations = {
     undo: '撤销',
     version: '版本',
     basedOnVane: '基于 Vane v{version}',
+    githubReportIssue: 'GitHub / 反馈问题',
     error: '错误',
     success: '成功',
     ok: '确定',

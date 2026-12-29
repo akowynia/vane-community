@@ -1,0 +1,66 @@
+name: Bug Report
+description: Report reproducible unexpected behavior or a regression in Vane-Community.
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. **Do not include API keys, passwords, session cookies, or private credentials** in logs or screenshots.
+        For security vulnerabilities, use [Private Vulnerability Reporting](https://github.com/akowynia/vane-community/security/advisories/new) instead of a public issue.
+
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment method
+      options:
+        - Docker Full (bundled SearXNG)
+        - Docker Slim (external SearXNG)
+        - Docker MCP (standalone MCP server)
+        - Desktop App Beta — macOS
+        - Desktop App Beta — Windows
+        - Desktop App Beta — Linux (.deb / .AppImage / .tar.gz)
+        - From source (yarn / npm)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: e.g. v1.4.0, latest, or commit SHA
+    validations:
+      required: true
+
+  - type: input
+    id: setup
+    attributes:
+      label: AI provider and SearXNG setup
+      placeholder: e.g. Ollama (qwen2.5:14b) + bundled SearXNG, single-user mode
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and exact steps to reproduce it.
+      placeholder: |
+        1. Go to ...
+        2. Run query / click ...
+        3. Observe error ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or screenshots
+      description: Redact any secrets, tokens, or personal hostnames before pasting.
+      render: text

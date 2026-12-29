@@ -15,6 +15,7 @@ export const ja: Translations = {
     undo: '元に戻す',
     version: 'バージョン',
     basedOnVane: 'Vane v{version} をベース',
+    githubReportIssue: 'GitHub / 問題を報告',
     error: 'エラー',
     success: '成功',
     ok: 'OK',

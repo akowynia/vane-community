@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/akowynia/vane-community/security/advisories/new
+    about: Report security issues privately instead of opening a public issue.
+  - name: Questions & Ideas (GitHub Discussions)
+    url: https://github.com/akowynia/vane-community/discussions
+    about: Ask setup questions, share configurations, and discuss ideas.
+  - name: Official Documentation
+    url: https://akowynia.github.io/vane-community/
+    about: Installation guides, architecture notes, and API reference.

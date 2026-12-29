@@ -15,6 +15,7 @@ export const uk: Translations = {
     undo: 'Скасувати',
     version: 'Версія',
     basedOnVane: 'На основі Vane v{version}',
+    githubReportIssue: 'GitHub / Повідомити про проблему',
     error: 'Помилка',
     success: 'Успішно',
     ok: 'OK',

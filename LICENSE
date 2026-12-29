@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2026 ItzCrazyKns
+Copyright (c) 2026 akowynia (Vane-Community)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,9 +20,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Note: This project (Vane-Community) originated as a fork of the above-copyrighted
-software (v1.12.2). Since v1.0.0 of Vane-Community, the project has been
-maintained and developed independently by akowynia (https://github.com/akowynia).

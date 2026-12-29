@@ -285,8 +285,8 @@ const SettingsDialogue = ({
                       rel="noopener noreferrer"
                       className="text-xs text-black/70 dark:text-white/70 flex flex-row space-x-1 items-center transition duration-200 hover:text-black/90 hover:dark:text-white/90"
                     >
-                      <span>GitHub</span>
-                      <ExternalLink size={12} />
+                      <span>{t('common.githubReportIssue')}</span>
+                      <ExternalLink size={12} className="shrink-0" />
                     </a>
                   </div>
                 </div>
@@ -343,6 +343,20 @@ const SettingsDialogue = ({
                         </div>
                       </div>
                     )}
+                  <div className="flex lg:hidden items-center justify-between px-5 py-2.5 border-t border-light-200/60 dark:border-dark-200/60 text-[11px] text-black/60 dark:text-white/60 flex-shrink-0">
+                    <span>
+                      {t('common.version')}: {process.env.NEXT_PUBLIC_VERSION}
+                    </span>
+                    <a
+                      href="https://github.com/akowynia/vane-community"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex flex-row items-center space-x-1 transition duration-200 hover:text-black/90 hover:dark:text-white/90"
+                    >
+                      <span>{t('common.githubReportIssue')}</span>
+                      <ExternalLink size={11} className="shrink-0" />
+                    </a>
+                  </div>
                 </div>
               </div>
             )}

@@ -15,6 +15,7 @@ export const ru: Translations = {
     undo: 'Отменить',
     version: 'Версия',
     basedOnVane: 'На основе Vane v{version}',
+    githubReportIssue: 'GitHub / Сообщить о проблеме',
     error: 'Ошибка',
     success: 'Успешно',
     ok: 'OK',
